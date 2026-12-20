@@ -312,7 +312,7 @@ The colors come from the palette and not from the note (invariant 9). This repla
 
 ## D034 — The truck loses its speed quickly without a throttle
 
-2026-12-20 · Proposed
+2026-12-20 · Accepted
 
 **Why:** The dev asked for it. `rollingBrake` goes from 5 to 60. Space and S still stop the truck much faster (1.65 s from
 20 m/s).
@@ -320,7 +320,7 @@ The colors come from the palette and not from the note (invariant 9). This repla
 
 ## D035 — A drift assist, and a top speed that is difficult to reach without nitro
 
-2026-12-20 · Proposed
+2026-12-20 · Accepted
 
 **Why:** The dev said that the truck stops unnaturally in a turn with the brake, and asked for more drift in all turns. The
 dev also asked for a higher top speed that is difficult to reach without nitro. An assist now guides the slide angle.
@@ -333,11 +333,42 @@ still stop the truck.
 
 ## D036 — The truck turns and drifts while the boost holds its nose up
 
-2026-12-20 · Proposed
+2026-12-20 · Accepted
 
 **Why:** The dev said that it is difficult to turn with nitro, and asked to permit a turn while the front is up. The nose lift
 (D027) holds the front tires in the air, so they gave no side force. Now each front wheel in the air gives a side force that
 follows the steer. The slide angle is also larger with boost (`boostSine`). The nose lift does not change.
 **Rejected:** A smaller nose lift while the player steers, because the dev likes the lift. A side force of 75,000 N, because the
 slide becomes large and a slalom reaches 46 m/s.
+**Look at it again when:** The dev plays the build.
+
+## D037 — The engine sound is synthetic exhaust pulses, not a simple waveform
+
+2026-12-20 · Accepted
+
+**Why:** The first sound was a sawtooth with noise, and the dev rejected it because it did not sound like a V8. Now each
+cylinder makes its own pulse, in the firing order of a V8 with one bank quieter than the other. This gives the uneven
+rumble. Distortion and fixed exhaust resonances give the growl. Refer to [audio.md](./game/audio.md).
+**Rejected:** A sawtooth with a different filter, because all its pulses are equal. Recorded loops now, because each file
+needs a license check, and Phase 7 plans them.
+**Look at it again when:** Phase 7 starts.
+
+## D038 — The truck turns slightly less strongly
+
+2026-12-20 · Accepted
+
+**Why:** The dev said that the turns are a little too severe. A 90° turn now takes 10–17% longer, with and without nitro. The
+wheels also turn more slowly, so a turn starts more softly. This changes the values of D032, D035 and D036, not their rules.
+**Rejected:** A change of only one value, because the turn then stays almost the same.
+**Look at it again when:** The dev plays the build.
+
+## D039 — The turn with boost starts gradually and has no stops
+
+2026-12-20 · Accepted
+
+**Why:** The dev said that the truck suddenly turns at some point with nitro. The side force of D036 went from zero to full in
+one tick, when the front tires left the ground. Then the damping of the drift started suddenly, and the rotation went from
+228°/s to 22°/s and up again. Now the force grows over 0.2 s, and the damping with boost is continuous.
+**Rejected:** A force that also fades out after the landing, because the tires have grip again and the truck jumps to the side.
+The continuous damping without boost, because it makes the drift with a brake smaller.
 **Look at it again when:** The dev plays the build.

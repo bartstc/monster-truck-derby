@@ -14,10 +14,27 @@ Browsers block audio before the first input of the user. Create or resume the `A
 The rpm is not real: `rpm = idle + (|wheelSpeed| / maxSpeed) · (redline − idle)`, with a short decrease at every 30% of
 the range, like a gear change.
 
-- **Phase 1:** a synthesizer. The firing frequency of a four-stroke engine is `rpm / 60 × cylinders / 2`. A V8 at
-  1000 rpm has 66.7 Hz. Use a sawtooth, a lowpass that opens with the throttle, and noise.
+- **Phase 1:** a synthesizer (D037). The firing frequency of a four-stroke engine is `rpm / 60 × cylinders / 2`. A V8 at
+  1000 rpm has 66.7 Hz.
 - **Phase 7:** 4–6 loops at different rpm. Crossfade the two nearest loops, and change the pitch of each by
   `rpm / loopRpm`.
+
+The synthesizer makes one loop of 32 engine cycles at the start. Each cylinder gives a pulse with noise, in the firing
+order 1-8-4-3-6-5-7-2. One bank is quieter, and each pulse has a small random change. The chain is:
+
+```text
+pulses + noise (pitch = rpm) → distortion → exhaust resonances → lowpass → volume
+```
+
+- The resonances do not move with the rpm, because the exhaust pipe does not change its size.
+- The throttle adds rpm, distortion and high frequencies. While the truck brakes, the engine has no load.
+- The maximum speed for the rpm is the top speed with boost, so nitro still makes the pitch higher.
+- The values are in `src/data/engine-sound.json`. The tuning panel changes `mix` live. `loop` needs a new match.
+- A hidden tab stops the sound, because the frame loop stops there too.
+- The sound goes directly to the output. The buses come with the second sound.
+
+**Mute.** A button in the top right corner of a match mutes the sound. Its state is in `src/ui/stores/sound-store.ts`.
+`game/` gives it to the audio layer. A reload of the page removes it.
 
 ## Crashes
 

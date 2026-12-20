@@ -34,7 +34,7 @@ Folders with a star do not exist yet. The phase that needs them creates them.
     │   ├── modes/ *   # Round flow, winner
     │   └── math/      # det.ts, deterministic math
     ├── render/        # Three.js: scene, passes, camera, effects
-    ├── audio/ *       # Web Audio
+    ├── audio/         # Web Audio
     ├── input/         # Keyboard, key bindings
     ├── ui/            # Menus, HUD, results, stores
     ├── debug/         # Tuning panel, stats, physics lines (dev only)
@@ -161,10 +161,11 @@ The target is 60 fps on a laptop with an integrated GPU at 1080p, with 8 trucks,
 They exist only in development, behind `import.meta.env.DEV`.
 
 - lil-gui changes the tuning live. Copy the good values to `src/data/` manually.
+- `stats.js` shows the frame rate in the top left corner.
 - Keys: F2 physics lines, F3 pixel pipeline off, F4 free camera.
 
-URL parameters set the start state. `?seed=123` comes in Phase 1, `bots=7` in Phase 4 and `replay=<file>` in Phase 6. F4
-comes after Phase 1.
+URL parameters set the start state. `?seed=123` sets the generator of the sim, and an invalid or missing seed gives 1.
+`bots=7` comes in Phase 4 and `replay=<file>` in Phase 6. F4 comes after Phase 1.
 
 ## Architecture Checklist
 

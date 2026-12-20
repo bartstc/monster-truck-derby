@@ -24,11 +24,11 @@ The phase has three milestones: drive, look, and the rest. The dev plays each on
 
 This phase also creates `src/sim/math/det.ts`, when the steering first needs it.
 
-- [ ] The truck drives, drifts with the handbrake and bounces on a ramp.
+- [x] The truck drives, drifts with the handbrake and bounces on a ramp.
 - [ ] A recording of 10 s shows no shimmer on static geometry, at a stable 60 fps.
 - [ ] The tracks fade.
 - [ ] The dev accepts the truck look with the checklist in [truck-look.md](./truck-look.md).
-- [ ] The golden hash test passes in Node.
+- [x] The golden hash test passes in Node.
 - [x] The dev decided that the game has no jump (D024).
 
 ## Phase 2 — Look

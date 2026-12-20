@@ -67,7 +67,7 @@ A temporary script measured these facts with Rapier 0.21.0:
 - **Drift with a brake.** With Space or S and full steer, all tires have less grip and the brake is 80% weaker. From 22 m/s,
   the slide angle reaches 53°, and the speed is 15 m/s after 0.7 s and 10 m/s after 1 s. Without the drift assist, the
   truck turned by approximately 150° and stopped in less than 1 s (D035).
-- **Drift in a turn.** A full turn at 22 m/s has a slide angle of 18–20°. At 12 m/s it is 10–12°. Before D035, the slide was
+- **Drift in a turn.** A full turn has a slide angle of 18° at most from 22 m/s, and 13° from 12 m/s (D038). Before D035, the slide was
   7° at 22 m/s. A lower friction slip gives either no slide or a spin. A low side friction stiffness (0.15 front, 0.1
   rear) gives a slide that grows with the speed.
 - **Top speed.** Without boost, the truck needs 3.3 s to 25 m/s and 5.7 s to 30 m/s. It comes near 32 m/s only after 9 s,
@@ -77,6 +77,7 @@ A temporary script measured these facts with Rapier 0.21.0:
 - **Engine force.** With 18,000 N for each rear wheel, the truck goes from 0 to 10 m/s in 0.9 s, and in 0.4 s with boost
   (×1.5). Before, the times were 1.7 s and 0.9 s. With 22,000 N, the boost turns the truck over on its back.
 - **Turns.** The grip of the front tires limits a turn, not the wheel angle. A larger angle makes the turn wider (D032).
+  With full steer, the path turns by 90° in 0.97 s from 22 m/s and in 0.92 s from 12 m/s. Before D038, it needed 0.83 s.
 - **Steer sign.** With +Z forward, a positive wheel angle turns the truck to +X, and this is its left side. A command
   with a positive steer means right, so the sim changes the sign.
 
@@ -117,8 +118,10 @@ force of the tires also slows a truck that slides, so the throttle gives a part 
 **Steer with the nose up (D036).** While the boost is active, each front wheel in the air gives a side force at the front axle
 (`airWheelSteerN`). It grows with the speed up to `fastSpeed`. It acts at a right angle to the movement, so it adds no
 speed. With boost, the target of the slide is `boostSine`. A slide above `turnSine` gives no more speed back, because a
-slalom with boost would then add too much speed. With boost and full steer together, the path turns by 90° in 0.92 s from
-22 m/s, in 0.70 s from 12 m/s and in 0.68 s from standstill. Before, it needed 1.6–1.75 s.
+slalom with boost would then add too much speed. With boost and full steer together, the path turns by 90° in 1.13 s from
+22 m/s, in 0.88 s from 12 m/s and in 0.87 s from standstill (D039). Without this force, it needed 1.6–1.75 s.
+The force grows over 0.2 s (`airSteerRatePerSecond`), and it stops when the tires touch the ground. With boost, the damping
+of the drift slows each change of the slide angle, and it does not start suddenly (D039).
 
 - **Air control.** When no wheel touches, apply torque from steer and throttle (pitch ±4,000 N·m, yaw ±3,000 N·m). Add
   a weak torque toward upright, so that most jumps land on the wheels. Forward throttle lifts the nose (D017).

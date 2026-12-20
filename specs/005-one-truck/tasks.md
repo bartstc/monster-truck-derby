@@ -58,7 +58,7 @@ last_updated: 2026-12-20
 
 - [x] Milestone 1: the dev drives, drifts, jumps from the ramp, and decides about the jump (key E).
 - [ ] Milestone 2: a recording of 10 s shows no shimmer on static geometry at a stable 60 fps, the tracks fade, and the dev accepts the truck with the checklist in [truck-look.md](../../docs/game/truck-look.md).
-- [ ] Milestone 3: the golden hash test passes in Node.
+- [x] Milestone 3: the golden hash test passes in Node.
 
 ## 5. References
 
