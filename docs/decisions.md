@@ -228,3 +228,13 @@ The body now has round arches, a curved hood and roof, a roll cage and tubes. Th
 The rear still slides in a turn. The brake lights are on only while the truck brakes, so they go off when S drives it to
 the rear.
 **Rejected:** A handbrake that only removes the grip of the rear wheels.
+
+## D026 — Violet outlines, cyan against magenta light, a wet floor and cloud shadows
+
+2026-12-20 · Accepted
+
+**Why:** The dev asked to try these four parts of the style notes before the rest of Phase 2. Each effect has its own
+strength in `src/data/render.json`, so the dev can remove one and keep the others. The reflections are real, from a third
+draw of the scene, so each truck, flame and neon line reflects without extra code.
+**Rejected:** Painted reflections, because they do not follow the trucks. Sprites and depth blur, for the reasons in the
+roadmap.

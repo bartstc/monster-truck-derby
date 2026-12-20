@@ -1,11 +1,34 @@
 {
-  "outline": { "depthEdgeStrength": 0.95, "normalEdgeStrength": 0.25 },
+  "outline": {
+    "depthEdgeStrength": 0.95,
+    "normalEdgeStrength": 0.25,
+    "violetShare": 0.8
+  },
   "light": {
     "sunX": -0.35,
     "sunY": 1,
     "sunZ": 0.6,
     "sunIntensity": 3,
+    "sunCyanShare": 0.6,
+    "rimX": 1,
+    "rimY": 0,
+    "rimZ": -0.5,
+    "rimIntensity": 3,
     "ambientIntensity": 5
+  },
+  "wetFloor": {
+    "reflectionStrength": 0.5,
+    "puddleDarkness": 0.12,
+    "puddleSize": 7,
+    "puddleShare": 0.5,
+    "spread": 3
+  },
+  "clouds": {
+    "darkness": 0.2,
+    "size": 22,
+    "share": 0.4,
+    "speedX": 0.8,
+    "speedZ": 0.5
   },
   "rearGlow": { "brakeIntensity": 25, "boostIntensity": 25, "distance": 7 },
   "tracks": { "segmentLength": 0.5, "fadeSeconds": 9, "widthShare": 0.8 }

@@ -34,7 +34,13 @@ strengths are in `src/data/render.json`. Then `UpscalePass` crops the border, ap
 the picture to the canvas. The canvas has the size of the scaled picture in device pixels. Phase 2 replaces it with our own scene pass, because we need
 outlines in palette colors, an ID for each material, and access to the depth and the normals.
 
+**Order in a frame.** `ReflectionPass` draws the scene upside down, without the floor and the tracks. Then the scene pass
+draws the normal scene, and the floor reads the reflection picture.
+
 ## Outlines
+
+**What exists now.** `addOutlineColor` patches `RenderPixelatedPass`, and mixes the darkest violet into the silhouettes
+(D026). The share is `outline.violetShare`.
 
 We use the method of t3ssel8r, which David Holland documents:
 
@@ -95,6 +101,22 @@ of the trucks. Thus, the camera calculates a small range around the visible floo
 - Each material has a highlight, a middle and a shadow color from the palette.
 - One directional light, a cold moon, with a 1024 shadow map and hard shadows (`shadow.radius = 0`).
 - Six dynamic point or spot lights at most, for lamps and fires. Neon signs are unlit colors that go into the bloom.
+
+**Cyan against magenta** (D026). The sun has a share of cyan (`light.sunCyanShare`). A magenta light without a shadow comes
+from the opposite side. Its direction is horizontal, so it lights the trucks and the walls, but not the floor.
+
+## Floor
+
+`FloorEffects` patches the material of the floor. All values are in `src/data/render.json`.
+
+- **Puddles** (`wetFloor`). Noise in world space selects the wet areas, which are a little darker. They show the
+  reflection picture. Each pair of pixel rows moves to the side by whole pixels, and short dashes are missing. The
+  pattern uses the grid of the camera, so it stays on the ground.
+- **Cloud shadows** (`clouds`). Large noise areas move slowly and make the floor darker in two steps. The time is the
+  time of the sim.
+
+A strength of 0 removes an effect: `reflectionStrength`, `puddleDarkness`, `darkness`, `violetShare`, `sunCyanShare`
+and `rimIntensity`.
 
 ## Atmosphere
 

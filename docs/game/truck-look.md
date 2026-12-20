@@ -81,7 +81,7 @@ The axles and the shock absorbers follow the suspension of each wheel. The body 
 - **Lights.** The boost shows two flames from the pipes under the rear bumper. They are blocks with clear steps, and their length changes every 5 ticks. The
   brake shows bright rear lamps and a light strip between them. Both also turn on one magenta
   point light behind the truck. Its values are `rearGlow` in `src/data/render.json`.
-- **Outline.** The pixel pass makes it. Do not model it. In Phase 2 it gets a palette color.
+- **Outline.** The pixel pass makes it. Do not model it. It has the darkest violet (D026).
 
 | Surface                  | Ramp of `neon-night.json`                                              |
 | ------------------------ | ---------------------------------------------------------------------- |

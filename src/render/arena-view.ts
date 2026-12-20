@@ -56,6 +56,8 @@ const createRampGeometry = (ramp: RampData): BufferGeometry => {
 /** The static arena, from simple shapes. */
 export class ArenaView {
   readonly object = new Group();
+  readonly floor: Mesh;
+  readonly floorMaterial: Material;
   private readonly geometries: BufferGeometry[] = [];
   private readonly materials: Material[] = [];
   private readonly tiles: DataTexture;
@@ -63,7 +65,9 @@ export class ArenaView {
   constructor(arena: ArenaData) {
     const size = arena.halfSize * 2;
     this.tiles = createTileTexture(size / (TILE * 2));
-    const floor = this.material(new MeshLambertMaterial({ map: this.tiles }));
+    this.floorMaterial = this.material(
+      new MeshLambertMaterial({ map: this.tiles })
+    );
     const { navy, magenta, cyan } = neonNight.ramps;
     const wall = this.color(navy[1]);
     const ramp = this.color(magenta[0]);
@@ -71,8 +75,14 @@ export class ArenaView {
     const neonX = this.material(new MeshBasicMaterial({ color: magenta[1] }));
     const neonZ = this.material(new MeshBasicMaterial({ color: cyan[1] }));
 
-    this.add(new PlaneGeometry(size, size), floor, 0, 0, 0).rotation.x =
-      -Math.PI / 2;
+    this.floor = this.add(
+      new PlaneGeometry(size, size),
+      this.floorMaterial,
+      0,
+      0,
+      0
+    );
+    this.floor.rotation.x = -Math.PI / 2;
 
     const { thickness, visibleHeight: height } = arena.wall;
     const offset = arena.halfSize + thickness / 2;

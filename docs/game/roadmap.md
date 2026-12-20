@@ -93,10 +93,9 @@ A Colyseus room that runs `sim/` in Node, prediction of the own truck, interpola
 
 These ideas have no phase yet.
 
-- **Look, from two style notes of the dev.** Candidates for Phase 2: outlines in a dark violet or navy, a cyan light with a
-  magenta light from the opposite side, a wet floor with broken neon reflections, and slow cloud shadows. Try each one
-  alone, and keep it only if the dev likes it more than the current look. Not useful for us: sprites that face the
-  camera, because a truck needs all directions, and depth of field, because it blurs the pixels.
+- **Look, from two style notes of the dev.** The violet outlines, the cyan and magenta light, the wet floor and the cloud
+  shadows exist now (D026). Not useful for us: sprites that face the camera, because a truck needs all directions, and
+  depth of field, because it blurs the pixels.
 
 - **Gravity arena.** A map similar to the game "Atomic Heart: The Cube", where the match plays with gravity and with the
   ground. For example, the direction of gravity changes, or parts of the floor move and turn. Make our own design, and

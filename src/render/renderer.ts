@@ -21,17 +21,25 @@ import { RenderPixelatedPass } from "three/addons/postprocessing/RenderPixelated
 import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import { type ArenaData } from "@/sim/arena";
+import { DT } from "@/sim/constants";
 import { type EntityId, type SimState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { ArenaView } from "./arena-view";
 import { ART_BORDER, ART_H, ART_W, integerScale } from "./art-resolution";
+import {
+  type CloudTuning,
+  FloorEffects,
+  type WetFloorTuning,
+} from "./floor-effects";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
 import {
   composePaintAtlas,
   createPaintTexture,
   type PaintAtlas,
 } from "./paint-map";
+import { addOutlineColor } from "./passes/outline-color";
+import { ReflectionPass } from "./passes/reflection-pass";
 import { UpscalePass } from "./passes/upscale-pass";
 import { TireTracks, type TrackTuning } from "./tire-tracks";
 import { type RearGlowTuning, TruckView } from "./truck-view";
@@ -44,15 +52,29 @@ const TARGET_H = ART_H + ART_BORDER * 2;
 
 /** The data in `src/data/render.json`. */
 export interface RenderTuning {
-  outline: { depthEdgeStrength: number; normalEdgeStrength: number };
+  outline: {
+    depthEdgeStrength: number;
+    normalEdgeStrength: number;
+    /** Share of the dark violet in a silhouette. 0 gives an almost black line. */
+    violetShare: number;
+  };
   light: {
     /** Direction from the arena to the sun. */
     sunX: number;
     sunY: number;
     sunZ: number;
     sunIntensity: number;
+    /** Share of the cyan in the color of the sun. */
+    sunCyanShare: number;
+    /** Direction from the arena to the magenta light. With Y = 0 it does not light the floor. */
+    rimX: number;
+    rimY: number;
+    rimZ: number;
+    rimIntensity: number;
     ambientIntensity: number;
   };
+  wetFloor: WetFloorTuning;
+  clouds: CloudTuning;
   rearGlow: RearGlowTuning;
   tracks: TrackTuning;
 }
@@ -79,7 +101,11 @@ export class Renderer {
   private readonly webgl = new WebGLRenderer({ antialias: false });
   private readonly followCamera: FollowCamera;
   private readonly arenaView: ArenaView;
-  private readonly sun = new DirectionalLight(neonNight.ramps.chrome[1]);
+  private readonly sun = new DirectionalLight();
+  private readonly sunWhite = new Color(neonNight.ramps.chrome[1]);
+  private readonly sunCyan = new Color(neonNight.ramps.cyan[2]);
+  /** Lights the sides of the trucks that the sun does not light. It has no shadow. */
+  private readonly rim = new DirectionalLight(neonNight.ramps.magenta[1]);
   private readonly ambient = new AmbientLight(neonNight.ramps.chrome[0]);
   private readonly sunDistance: number;
   private readonly trucks = new Map<EntityId, TruckEntry>();
@@ -96,6 +122,9 @@ export class Renderer {
   });
   private readonly shadeTexture: Texture;
   private readonly pixelatedPass: RenderPixelatedPass;
+  private readonly outlineTint: { value: number };
+  private readonly reflectionPass: ReflectionPass;
+  private readonly floorEffects: FloorEffects;
   private readonly upscalePass = new UpscalePass();
   private readonly pixelTarget = new WebGLRenderTarget(TARGET_W, TARGET_H, {
     magFilter: NearestFilter,
@@ -124,6 +153,18 @@ export class Renderer {
     );
     this.scene.add(this.tracks.object);
 
+    this.reflectionPass = new ReflectionPass(TARGET_W, TARGET_H, [
+      this.arenaView.floor,
+      this.tracks.object,
+    ]);
+    this.floorEffects = new FloorEffects(
+      this.arenaView.floorMaterial,
+      this.followCamera.gridCell,
+      this.reflectionPass.texture,
+      tuning.wetFloor,
+      tuning.clouds
+    );
+
     this.paintAtlas = composePaintAtlas(truckPaint, neonNight.ramps);
     this.paintTexture = createPaintTexture(this.paintAtlas);
     this.shadeTexture = createShadeTexture(SHADE_STEPS);
@@ -141,6 +182,10 @@ export class Renderer {
       this.followCamera.camera
     );
     this.pixelatedPass.setSize(TARGET_W, TARGET_H);
+    this.outlineTint = addOutlineColor(
+      this.pixelatedPass.pixelatedMaterial,
+      new Color(neonNight.ramps.violet[0])
+    );
 
     this.scene.background = new Color(neonNight.ramps.navy[0]);
     this.webgl.shadowMap.enabled = true;
@@ -148,6 +193,8 @@ export class Renderer {
     // The pipeline draws the scene two times, but one shadow map is sufficient.
     this.webgl.shadowMap.autoUpdate = false;
     this.webgl.setPixelRatio(1);
+    // Only the reflection picture has no background. Black adds nothing to the floor.
+    this.webgl.setClearAlpha(0);
     this.webgl.domElement.style.imageRendering = "pixelated";
     container.append(this.webgl.domElement);
 
@@ -198,6 +245,14 @@ export class Renderer {
       }
     }
     this.applyTuning();
+    this.floorEffects.update(curr.tick * DT, this.pixelPipeline);
+    if (this.pixelPipeline && this.tuning.wetFloor.reflectionStrength > 0) {
+      this.reflectionPass.render(
+        this.webgl,
+        this.scene,
+        this.followCamera.camera
+      );
+    }
     this.webgl.shadowMap.needsUpdate = true;
     if (this.pixelPipeline) this.drawPixelated();
     else this.webgl.render(this.scene, this.followCamera.camera);
@@ -212,10 +267,12 @@ export class Renderer {
     this.glowMaterial.dispose();
     this.paintTexture.dispose();
     this.shadeTexture.dispose();
+    this.reflectionPass.dispose();
     this.pixelatedPass.dispose();
     this.upscalePass.dispose();
     this.pixelTarget.dispose();
     this.sun.dispose();
+    this.rim.dispose();
     this.webgl.dispose();
     this.webgl.forceContextLoss();
     this.webgl.domElement.remove();
@@ -233,10 +290,14 @@ export class Renderer {
     const { outline, light } = this.tuning;
     this.pixelatedPass.depthEdgeStrength = outline.depthEdgeStrength;
     this.pixelatedPass.normalEdgeStrength = outline.normalEdgeStrength;
+    this.outlineTint.value = outline.violetShare;
     this.sun.intensity = light.sunIntensity;
+    this.sun.color.lerpColors(this.sunWhite, this.sunCyan, light.sunCyanShare);
     this.sun.position
       .set(light.sunX, light.sunY, light.sunZ)
       .setLength(this.sunDistance);
+    this.rim.intensity = light.rimIntensity;
+    this.rim.position.set(light.rimX, light.rimY, light.rimZ);
     this.ambient.intensity = light.ambientIntensity;
   }
 
@@ -248,7 +309,7 @@ export class Renderer {
     this.trucks.delete(id);
   }
 
-  /** One sun with a hard shadow over the full arena. */
+  /** One sun with a hard shadow over the full arena, and the magenta light from the other side. */
   private addLight(): void {
     const { sun, sunDistance: reach } = this;
     sun.castShadow = true;
@@ -260,7 +321,7 @@ export class Renderer {
     camera.right = camera.top = reach;
     camera.near = 0;
     camera.far = reach * 3;
-    this.scene.add(sun, this.ambient);
+    this.scene.add(sun, this.rim, this.ambient);
   }
 
   private readonly resize = (): void => {
