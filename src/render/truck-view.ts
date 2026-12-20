@@ -60,6 +60,8 @@ export class TruckView {
   /** Same order as `TruckState.wheels`. */
   private readonly wheels: Mesh[] = [];
   private readonly struts: InstancedMesh;
+  /** The meshes that change their material for a wreck. */
+  private readonly painted: Mesh[] = [];
   /** Visible only during the boost. */
   private readonly flames: Mesh;
   private readonly brakeLamps: Mesh;
@@ -76,7 +78,8 @@ export class TruckView {
 
   constructor(
     private readonly size: TruckTuning["body"],
-    material: Material,
+    private readonly material: Material,
+    private readonly wreckMaterial: Material,
     glowMaterial: Material,
     hiddenMaterial: Material,
     atlas: PaintAtlas,
@@ -92,7 +95,9 @@ export class TruckView {
     this.geometries = [body, wheel, strut, flame, lamps];
 
     this.exhaust = new Vector3(exhaustX(size), exhaustY(size), exhaustZ(size));
-    this.object.add(new Mesh(body, material));
+    const bodyMesh = new Mesh(body, material);
+    this.painted.push(bodyMesh);
+    this.object.add(bodyMesh);
     for (let i = 0; i < 4; i++) {
       const mesh = new Mesh(wheel, material);
       // Steer first, and then spin around the axle.
@@ -100,10 +105,12 @@ export class TruckView {
       mesh.position.x = i % 2 === 0 ? size.wheelX : -size.wheelX;
       mesh.position.z = i < 2 ? size.wheelZ : -size.wheelZ;
       this.wheels.push(mesh);
+      this.painted.push(mesh);
       this.object.add(mesh);
     }
     this.struts = new InstancedMesh(strut, material, STRUT_COUNT);
     this.struts.frustumCulled = false;
+    this.painted.push(this.struts);
     this.object.add(this.struts);
 
     for (const child of this.object.children) {
@@ -154,8 +161,11 @@ export class TruckView {
       rotation.x = MathUtils.lerp(from.spinRad, to.spinRad, alpha);
     }
     this.updateStruts();
+    const wreck = curr.hp === 0;
+    const paint = wreck ? this.wreckMaterial : this.material;
+    for (const mesh of this.painted) mesh.material = paint;
     this.updateLights(curr, tick);
-    this.updateGroundLight(curr.boostActive, tick);
+    this.updateGroundLight(curr.boostActive && !wreck, tick);
   }
 
   dispose(): void {

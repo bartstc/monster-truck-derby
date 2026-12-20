@@ -30,6 +30,7 @@ import { FloorEffects, type WetFloorTuning } from "./floor-effects";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
 import { GroundLight, type GroundLightTuning } from "./ground-light";
 import { HiddenMaterial } from "./hidden-material";
+import { HpBar } from "./hp-bar";
 import { EFFECT_LAYER, SURFACE_LAYER } from "./layers";
 import {
   type LampLightTuning,
@@ -60,6 +61,7 @@ import {
 } from "./surface-materials";
 import { TireTracks, type TrackTuning } from "./tire-tracks";
 import { type RearGlowTuning, TruckView } from "./truck-view";
+import { WreckFire, type WreckFireTuning } from "./wreck-fire";
 
 const SHADOW_MAP_SIZE = 1024;
 
@@ -101,11 +103,16 @@ export interface RenderTuning {
   groundLight: GroundLightTuning;
   tracks: TrackTuning;
   exhaustSmoke: SmokeTuning;
+  wreckFire: WreckFireTuning;
+  wreckSmoke: SmokeTuning;
 }
 
 interface TruckEntry {
   view: TruckView;
   groundLight: GroundLight;
+  hpBar: HpBar;
+  /** The truck exploded, and it has 0 HP. */
+  wrecked: boolean;
   size: TruckTuning["body"];
 }
 
@@ -137,9 +144,15 @@ export class Renderer {
   private readonly trucks = new Map<EntityId, TruckEntry>();
   private readonly tracks: TireTracks;
   private readonly smoke: ExhaustSmoke;
+  private readonly wreckSmoke: ExhaustSmoke;
+  private readonly wreckFire: WreckFire;
+  /** The smoke of a wreck rises from the hood. Relative to the chassis. */
+  private readonly hood = new Vector3(0.5, 1, 1.2);
   private readonly paintAtlas: PaintAtlas;
   private readonly paintTexture: Texture;
   private readonly truckMaterial: Material;
+  /** A wreck has the same shape, but darker. */
+  private readonly wreckMaterial: Material;
   private readonly hiddenMaterial: HiddenMaterial;
   /** For flames and brake lamps. The bloom pass uses the alpha of 1. */
   private readonly glowMaterial: Material = new MeshBasicMaterial({
@@ -205,7 +218,19 @@ export class Renderer {
       ramps.navy[2],
       tuning.exhaustSmoke
     );
+    // Dark smoke, and fire from the bright end of the flames to the dark end.
+    this.wreckSmoke = new ExhaustSmoke(
+      ramps.navy[0],
+      ramps.ink[0],
+      tuning.wreckSmoke
+    );
+    this.wreckFire = new WreckFire(
+      [ramps.chrome[1], ramps.magenta[2], ramps.magenta[1], ramps.magenta[0]],
+      tuning.wreckFire
+    );
     this.scene.add(
+      this.wreckSmoke.object,
+      this.wreckFire.object,
       this.arenaView.object,
       this.propsView.object,
       this.lightBudget.object,
@@ -232,6 +257,13 @@ export class Renderer {
       vertexColors: true,
       // The body is an open shell.
       side: DoubleSide,
+    });
+    this.wreckMaterial = this.surfaces.create({
+      id: SURFACE_ID.truck,
+      map: this.paintTexture,
+      vertexColors: true,
+      side: DoubleSide,
+      color: ramps.navy[1],
     });
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
@@ -284,6 +316,7 @@ export class Renderer {
     const view = new TruckView(
       size,
       this.truckMaterial,
+      this.wreckMaterial,
       this.glowMaterial,
       this.hiddenMaterial,
       this.paintAtlas,
@@ -291,12 +324,17 @@ export class Renderer {
       this.tuning.rearGlow,
       groundLight
     );
-    this.trucks.set(id, { view, size, groundLight });
-    this.scene.add(view.object);
+    const { ramps } = neonNight;
+    const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
+    this.trucks.set(id, { view, size, groundLight, hpBar, wrecked: false });
+    this.scene.add(view.object, hpBar.object);
+    this.notReflected.push(hpBar.object);
     this.rearGlows.push(view.rearGlow);
     this.groundLights.add(groundLight.object);
     this.tracks.clear();
     this.smoke.clear();
+    this.wreckSmoke.clear();
+    this.wreckFire.clear();
     this.followCamera.cut();
   }
 
@@ -307,6 +345,7 @@ export class Renderer {
     alpha: number,
     deltaSeconds: number
   ): void {
+    const seconds = (curr.tick - 1 + alpha) * DT;
     for (let i = 0; i < curr.trucks.length; i++) {
       const truck = curr.trucks[i];
       const entry = this.trucks.get(truck.id);
@@ -315,7 +354,8 @@ export class Renderer {
       const { view, size } = entry;
       view.update(prev.trucks[i], truck, alpha, curr.tick);
       this.tracks.update(truck, size, curr.tick);
-      this.smoke.emit(truck, view.exhaust, curr.tick);
+      if (truck.hp > 0) this.smoke.emit(truck, view.exhaust, curr.tick);
+      else this.burn(entry, truck, seconds, curr.tick);
       // The first truck is the player.
       if (i === 0) {
         this.focus.copy(view.object.position);
@@ -327,8 +367,10 @@ export class Renderer {
         );
       }
     }
-    const seconds = (curr.tick - 1 + alpha) * DT;
+    this.updateHpBars(curr);
     this.smoke.update(seconds);
+    this.wreckSmoke.update(seconds);
+    this.wreckFire.update(seconds);
     this.applyTuning();
     this.surfaces.update(seconds, this.tuning.bloom.neonBrightness);
     this.floorEffects.update(this.pixelPipeline);
@@ -355,8 +397,11 @@ export class Renderer {
     this.lightBudget.dispose();
     this.tracks.dispose();
     this.smoke.dispose();
+    this.wreckSmoke.dispose();
+    this.wreckFire.dispose();
     this.surfaces.dispose();
     this.glowMaterial.dispose();
+    this.wreckMaterial.dispose();
     this.hiddenMaterial.dispose();
     this.paintTexture.dispose();
     this.reflectionPass.dispose();
@@ -422,10 +467,40 @@ export class Renderer {
     this.ambient.intensity = light.ambientIntensity;
   }
 
+  /** The explosion at the elimination, and then fire and smoke until the respawn. */
+  private burn(
+    entry: TruckEntry,
+    truck: Readonly<SimState["trucks"][number]>,
+    seconds: number,
+    tick: number
+  ): void {
+    const { position } = entry.view.object;
+    if (!entry.wrecked) {
+      entry.wrecked = true;
+      this.wreckFire.blast(position, seconds);
+    }
+    this.wreckFire.burn(truck.id, position, seconds);
+    this.wreckSmoke.emit(truck, this.hood, tick);
+  }
+
+  /** After the camera update, because the bars face the camera. The player has no bar. */
+  private updateHpBars({ trucks }: Readonly<SimState>): void {
+    const { quaternion } = this.followCamera.camera;
+    for (let i = 1; i < trucks.length; i++) {
+      const entry = this.trucks.get(trucks[i].id);
+      if (!entry) continue;
+      const { hp, maxHp } = trucks[i];
+      const position = entry.view.object.position;
+      entry.hpBar.update(position, this.focus, quaternion, hp / maxHp);
+    }
+  }
+
   private removeTruck(id: EntityId): void {
     const entry = this.trucks.get(id);
     if (!entry) return;
-    this.scene.remove(entry.view.object);
+    this.scene.remove(entry.view.object, entry.hpBar.object);
+    this.notReflected.splice(this.notReflected.indexOf(entry.hpBar.object), 1);
+    entry.hpBar.dispose();
     this.groundLights.remove(entry.groundLight.object);
     this.rearGlows.splice(this.rearGlows.indexOf(entry.view.rearGlow), 1);
     entry.view.dispose();

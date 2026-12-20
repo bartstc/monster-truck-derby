@@ -22,5 +22,21 @@
     "radius": 0.28,
     "riseSpeed": 1.2,
     "backSpeed": 1.8
+  },
+  "wreckFire": {
+    "blastCount": 60,
+    "blastSpeed": 9,
+    "blastLifeSeconds": 1.2,
+    "flameIntervalSeconds": 0.04,
+    "flameLifeSeconds": 0.7,
+    "flameRiseSpeed": 3,
+    "blockSize": 0.45
+  },
+  "wreckSmoke": {
+    "intervalSeconds": 0.1,
+    "lifeSeconds": 2.4,
+    "radius": 0.9,
+    "riseSpeed": 2.5,
+    "backSpeed": 0
   }
 }
