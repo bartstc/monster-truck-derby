@@ -14,6 +14,13 @@ const TUNING = {
   distance: 100,
   followRatePerSecond: 6,
   lookAheadSeconds: 0.5,
+  impactZoomShare: 0.12,
+  impactZoomInSeconds: 0.08,
+  impactZoomOutSeconds: 0.4,
+  impactShakePixels: 3,
+  impactShakeSeconds: 0.3,
+  largeHitDamage: 120,
+  hitstopSeconds: 0.07,
 };
 const STILL = { x: 0, y: 0, z: 0 };
 const LANDMARK = { x: 1.23, y: 0.4, z: -2.1 };

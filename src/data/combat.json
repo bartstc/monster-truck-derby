@@ -17,5 +17,17 @@
     "share": 0.15,
     "minSpeed": 12,
     "maxNormalY": 0.5
+  },
+  "fire": {
+    "hpShare": 0.1,
+    "damagePerSecond": 5
+  },
+  "landing": {
+    "minFallSpeed": 3
+  },
+  "knockback": {
+    "speedPerDamage": 0.03,
+    "maxSpeed": 7,
+    "upShare": 0.45
   }
 }

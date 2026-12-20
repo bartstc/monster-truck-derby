@@ -444,3 +444,21 @@ center of the attacker.
 and then the wreck burns with dark smoke until the respawn. The sim has no change, and the colors come from the palette.
 **Rejected:** An explosion impulse in the sim, because it changes the physics and the golden hash.
 **Look at it again when:** Milestone 3 adds the hitstop, the shake and the crash sounds.
+
+## D047 — The sim sends a `landed` event
+
+2026-12-20 · Accepted
+
+**Why:** The landing sound needs the moment and the fall speed. A truck with no wheel contact before the step and a wheel
+contact after it sends `landed`, if it fell faster than 3 m/s. The dev approved the new event.
+**Rejected:** The audio layer finds the landing from the snapshots, because the sim already knows the contacts.
+**Look at it again when:** Bots get their own landing sounds, or a landing gives damage.
+
+## D048 — A ram pushes the hit truck
+
+2026-12-20 · Proposed
+
+**Why:** The dev wants a hit to feel like a blast. The physics alone gives only a small push. The sim gives the hit truck
+an impulse away from the attacker and up, by the damage. A crush has no push. A strong hit also throws fire and panels.
+**Cost:** The trucks fly more, so a truck can turn over more often.
+**Look at it again when:** Bots ram, or the push is too strong in a playtest.

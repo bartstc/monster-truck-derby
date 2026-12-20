@@ -163,6 +163,9 @@ if (isCrush(att, def)) dmg *= tuning.crushMultiplier;
 
 A hit against a wall does 0.15 of the formula to the truck, when the speed is more than 12 m/s.
 
+A ram pushes the hit truck away from the attacker and a little up: 0.03 m/s for each point of damage, at most 7 m/s
+(`knockback` in `combat.json`, D048).
+
 ### Crush from above
 
 A crush needs all three conditions:
@@ -184,6 +187,7 @@ ram damages both trucks, and each truck gets its share of the closing speed. The
 - D044: a truck has one HP value. At 50% HP, 25% HP and at the elimination, panels fly off as a visual
   effect only. The parts have no HP and are not bodies.
 - A truck with 0 HP is a wreck: it gets no commands and no assists, and it gets no more damage.
+- Below 10% HP the truck burns and loses 5 HP each second until its elimination (`fire` in `combat.json`).
 - At the elimination, the wreck explodes and then burns with dark smoke until the respawn (D046). This is only visual.
 - Smoke starts at 50% HP, black smoke at 25%, and fire with damage at 10%.
 

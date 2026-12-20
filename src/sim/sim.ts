@@ -2,7 +2,9 @@ import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
 
 import { type ArenaData, createArena } from "./arena";
 import { TRUCK_GROUPS } from "./collision-groups";
+import { burnTrucks } from "./combat/burn-trucks";
 import { type CombatTuning } from "./combat/damage";
+import { detectLandings } from "./combat/detect-landings";
 import { resolveHits } from "./combat/resolve-hits";
 import { DT } from "./constants";
 import { initRapier } from "./rapier";
@@ -118,6 +120,8 @@ export class Sim {
       this.combat,
       this.events
     );
+    burnTrucks(this.trucks, this.combat.fire, this.events);
+    detectLandings(this.prev, this.curr, this.combat.landing, this.events);
   }
 
   /** The lines of all colliders, for the debug tools. */

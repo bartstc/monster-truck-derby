@@ -1,8 +1,10 @@
 import { EngineSound } from "@/audio/engine-sound";
+import { ImpactSound } from "@/audio/impact-sound";
 import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
 import engineSoundData from "@/data/engine-sound.json";
+import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import renderData from "@/data/render.json";
 import defaultTruck from "@/data/trucks/default.json";
@@ -12,7 +14,7 @@ import { Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { Sim } from "@/sim/sim";
-import { type InputCommand } from "@/sim/types";
+import { type InputCommand, type SimEvent } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 import { useHudStore } from "@/ui/stores/hud-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
@@ -36,11 +38,16 @@ export class Game {
   private readonly renderTuning = structuredClone(renderData);
   private readonly weather = createWeather(DEFAULT_WEATHER);
   private readonly soundTuning = structuredClone(engineSoundData);
+  private readonly impactTuning = structuredClone(impactSoundData);
   private readonly params = readMatchParams(window.location.search);
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
   private readonly engineSound: EngineSound;
+  private readonly impactSound: ImpactSound;
+  /** The picture stays the same until this time, in ms. */
+  private hitstopUntilMs = 0;
+  private nowMs = 0;
   private readonly keyboard = new Keyboard(window, keyBindings);
   private readonly command: InputCommand = {
     tick: 0,
@@ -66,6 +73,7 @@ export class Game {
       ...this.weather,
     });
     this.engineSound = new EngineSound(this.truckTuning, this.soundTuning);
+    this.impactSound = new ImpactSound(this.impactTuning);
   }
 
   /** Loads the physics, and then starts the loop. Does nothing after `dispose()`. */
@@ -84,6 +92,7 @@ export class Game {
     this.keyboard.dispose();
     this.debugTools?.dispose();
     this.engineSound.dispose();
+    this.impactSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
   }
@@ -132,6 +141,7 @@ export class Game {
         camera: this.cameraTuning,
         render: this.renderTuning,
         engineSound: this.soundTuning.mix,
+        impactSound: this.impactTuning,
       },
       weather: this.weather,
       arena: this.arena,
@@ -146,16 +156,34 @@ export class Game {
     this.keyboard.read(this.command);
     this.command.tick = this.sim.curr.tick;
     this.sim.step(this.commands);
+    for (const event of this.sim.events) this.react(event, this.sim.curr.tick);
     const [player] = this.sim.curr.trucks;
     if (this.sim.curr.tick % HUD_TICKS === 0) {
       useHudStore.setState({ hp: player.hp, maxHp: player.maxHp });
     }
   };
 
+  /** Effects and sounds. Only presentation: nothing here changes the sim. */
+  private react(event: Readonly<SimEvent>, tick: number): void {
+    const { muted } = useSoundStore.getState();
+    if (event.t === "landed" && event.e === PLAYER_ID) {
+      this.impactSound.land(event.fallSpeed, muted);
+    }
+    if (event.t !== "hit") return;
+    this.renderer.hit(event.pos, event.dmg, tick);
+    this.impactSound.hit(event.impulse, muted);
+    const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
+    const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
+    if (!player || (event.dmg < largeHitDamage && !event.crush)) return;
+    this.renderer.impact(Math.min(1, event.dmg / (largeHitDamage * 2.5)));
+    this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
+  }
+
   private readonly frame = (nowMs: number): void => {
     this.frameId = requestAnimationFrame(this.frame);
     if (!this.sim) return;
 
+    this.nowMs = nowMs;
     const deltaSeconds = (nowMs - (this.lastFrameMs ?? nowMs)) / 1000;
     this.lastFrameMs = nowMs;
     const alpha = this.clock.advance(nowMs, this.step);
@@ -165,6 +193,8 @@ export class Game {
     const { muted } = useSoundStore.getState();
     const silent = muted || truck.hp === 0;
     this.engineSound.update(prevTruck, truck, this.command.throttle, silent);
+    // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
+    if (nowMs < this.hitstopUntilMs) return;
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
   };
 }

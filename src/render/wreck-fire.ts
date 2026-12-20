@@ -1,11 +1,14 @@
 import {
   BoxGeometry,
   Color,
+  CustomBlending,
   DynamicDrawUsage,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
+  OneFactor,
   Vector3,
+  ZeroFactor,
 } from "three";
 
 import { EFFECT_LAYER } from "./layers";
@@ -46,11 +49,7 @@ interface Block {
 export class WreckFire {
   readonly object: InstancedMesh;
   private readonly geometry = new BoxGeometry(1, 1, 1);
-  // AIDEV-NOTE: The alpha of 1 gives the full bloom, as with the flames of the boost.
-  private readonly material = new MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-  });
+  private readonly material: MeshBasicMaterial;
   private readonly blocks: Block[];
   /** From the youngest to the oldest block. */
   private readonly colors: Color[];
@@ -64,8 +63,21 @@ export class WreckFire {
 
   constructor(
     colors: readonly string[],
-    private readonly tuning: WreckFireTuning
+    private readonly tuning: WreckFireTuning,
+    glow = true
   ) {
+    // AIDEV-NOTE: The alpha of 1 gives the full bloom, as with the flames of the boost. Without glow, the alpha is 0.
+    this.material = new MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      ...(!glow && {
+        blending: CustomBlending,
+        blendSrc: OneFactor,
+        blendDst: ZeroFactor,
+        blendSrcAlpha: ZeroFactor,
+        blendDstAlpha: ZeroFactor,
+      }),
+    });
     this.colors = colors.map((color) => new Color(color));
     this.blocks = Array.from({ length: MAX_BLOCKS }, () => ({
       start: new Vector3(),
@@ -84,10 +96,11 @@ export class WreckFire {
     this.object.layers.set(EFFECT_LAYER);
   }
 
-  /** The explosion. Blocks fly away in all directions and up. */
-  blast(pos: Readonly<Vector3>, seconds: number): void {
+  /** Blocks fly away in all directions and up. `share` multiplies the number of blocks. */
+  blast(pos: Readonly<Vector3>, seconds: number, share = 1): void {
     const { blastCount, blastSpeed, blastLifeSeconds, blockSize } = this.tuning;
-    for (let i = 0; i < blastCount; i++) {
+    const count = Math.max(1, Math.round(blastCount * share));
+    for (let i = 0; i < count; i++) {
       const spread = this.nextShare();
       const angle = spread * Math.PI * 2;
       const speed = blastSpeed * (0.4 + this.nextShare() * 0.6);

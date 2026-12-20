@@ -22,6 +22,22 @@ export interface CombatTuning {
     /** The minimum vertical part of the contact direction. */
     minNormalY: number;
   };
+  knockback: {
+    /** The hit truck gets this speed for each point of damage, in m/s. */
+    speedPerDamage: number;
+    maxSpeed: number;
+    /** The share of the speed that goes up. */
+    upShare: number;
+  };
+  landing: {
+    /** A slower landing has no event. In m/s. */
+    minFallSpeed: number;
+  };
+  fire: {
+    /** A truck burns below this share of its maximum HP. */
+    hpShare: number;
+    damagePerSecond: number;
+  };
   wall: {
     share: number;
     minSpeed: number;
