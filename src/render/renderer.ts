@@ -20,7 +20,7 @@ import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
-import { type EntityId, type SimState } from "@/sim/types";
+import { type EntityId, type SimState, type Vec3 } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { ArenaView } from "./arena-view";
@@ -64,6 +64,10 @@ import { type RearGlowTuning, TruckView } from "./truck-view";
 import { WreckFire, type WreckFireTuning } from "./wreck-fire";
 
 const SHADOW_MAP_SIZE = 1024;
+/** The shares of the HP where panels fly off. */
+const DAMAGE_STAGES = [0.5, 0.25, 0];
+/** A hit with this damage or more also throws fire and panels. */
+const BLAST_DAMAGE = 60;
 
 /** The data in `src/data/render.json` and in one file of `src/data/weather/`. */
 export interface RenderTuning {
@@ -105,14 +109,17 @@ export interface RenderTuning {
   exhaustSmoke: SmokeTuning;
   wreckFire: WreckFireTuning;
   wreckSmoke: SmokeTuning;
+  hitSparks: WreckFireTuning;
+  panels: WreckFireTuning;
+  damageSmoke: SmokeTuning;
 }
 
 interface TruckEntry {
   view: TruckView;
   groundLight: GroundLight;
   hpBar: HpBar;
-  /** The truck exploded, and it has 0 HP. */
-  wrecked: boolean;
+  /** The number of HP limits that the truck passed. Each one throws panels. */
+  stage: number;
   size: TruckTuning["body"];
 }
 
@@ -146,8 +153,12 @@ export class Renderer {
   private readonly smoke: ExhaustSmoke;
   private readonly wreckSmoke: ExhaustSmoke;
   private readonly wreckFire: WreckFire;
+  private readonly damageSmoke: ExhaustSmoke;
+  private readonly sparks: WreckFire;
+  private readonly panels: WreckFire;
   /** The smoke of a wreck rises from the hood. Relative to the chassis. */
   private readonly hood = new Vector3(0.5, 1, 1.2);
+  private readonly point = new Vector3();
   private readonly paintAtlas: PaintAtlas;
   private readonly paintTexture: Texture;
   private readonly truckMaterial: Material;
@@ -228,7 +239,24 @@ export class Renderer {
       [ramps.chrome[1], ramps.magenta[2], ramps.magenta[1], ramps.magenta[0]],
       tuning.wreckFire
     );
+    this.damageSmoke = new ExhaustSmoke(
+      ramps.chrome[0],
+      ramps.navy[2],
+      tuning.damageSmoke
+    );
+    this.sparks = new WreckFire(
+      [ramps.chrome[1], ramps.cyan[2], ramps.cyan[1]],
+      tuning.hitSparks
+    );
+    this.panels = new WreckFire(
+      [ramps.violet[2], ramps.violet[1], ramps.violet[0]],
+      tuning.panels,
+      false
+    );
     this.scene.add(
+      this.damageSmoke.object,
+      this.sparks.object,
+      this.panels.object,
       this.wreckSmoke.object,
       this.wreckFire.object,
       this.arenaView.object,
@@ -326,7 +354,7 @@ export class Renderer {
     );
     const { ramps } = neonNight;
     const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
-    this.trucks.set(id, { view, size, groundLight, hpBar, wrecked: false });
+    this.trucks.set(id, { view, size, groundLight, hpBar, stage: 0 });
     this.scene.add(view.object, hpBar.object);
     this.notReflected.push(hpBar.object);
     this.rearGlows.push(view.rearGlow);
@@ -335,6 +363,9 @@ export class Renderer {
     this.smoke.clear();
     this.wreckSmoke.clear();
     this.wreckFire.clear();
+    this.damageSmoke.clear();
+    this.sparks.clear();
+    this.panels.clear();
     this.followCamera.cut();
   }
 
@@ -355,7 +386,7 @@ export class Renderer {
       view.update(prev.trucks[i], truck, alpha, curr.tick);
       this.tracks.update(truck, size, curr.tick);
       if (truck.hp > 0) this.smoke.emit(truck, view.exhaust, curr.tick);
-      else this.burn(entry, truck, seconds, curr.tick);
+      this.showDamage(entry, truck, seconds, curr.tick);
       // The first truck is the player.
       if (i === 0) {
         this.focus.copy(view.object.position);
@@ -371,6 +402,9 @@ export class Renderer {
     this.smoke.update(seconds);
     this.wreckSmoke.update(seconds);
     this.wreckFire.update(seconds);
+    this.damageSmoke.update(seconds);
+    this.sparks.update(seconds);
+    this.panels.update(seconds);
     this.applyTuning();
     this.surfaces.update(seconds, this.tuning.bloom.neonBrightness);
     this.floorEffects.update(this.pixelPipeline);
@@ -399,6 +433,9 @@ export class Renderer {
     this.smoke.dispose();
     this.wreckSmoke.dispose();
     this.wreckFire.dispose();
+    this.damageSmoke.dispose();
+    this.sparks.dispose();
+    this.panels.dispose();
     this.surfaces.dispose();
     this.glowMaterial.dispose();
     this.wreckMaterial.dispose();
@@ -467,20 +504,44 @@ export class Renderer {
     this.ambient.intensity = light.ambientIntensity;
   }
 
-  /** The explosion at the elimination, and then fire and smoke until the respawn. */
-  private burn(
+  /** The zoom and the shake of a large hit. `strength` is 0..1. */
+  impact(strength: number): void {
+    this.followCamera.impact(strength);
+  }
+
+  /** Sparks at the contact. A strong hit also throws fire and panels, like a blast. */
+  hit(pos: Readonly<Vec3>, damage: number, tick: number): void {
+    this.point.set(pos.x, pos.y - 0.8, pos.z);
+    const seconds = tick * DT;
+    const share = Math.min(3, Math.max(0.3, damage / 100));
+    this.sparks.blast(this.point, seconds, share);
+    if (damage < BLAST_DAMAGE) return;
+    this.wreckFire.blast(this.point, seconds, Math.min(0.6, damage / 500));
+    this.panels.blast(this.point, seconds, Math.min(1, damage / 300));
+  }
+
+  /**
+   * Smoke at 50% HP, black smoke at 25%, and fire at 10%. Panels fly off at 50%, at 25% and at the elimination, and the
+   * wreck explodes. AIDEV-NOTE: Only visual (D044). The fire damage is in the sim.
+   */
+  private showDamage(
     entry: TruckEntry,
     truck: Readonly<SimState["trucks"][number]>,
     seconds: number,
     tick: number
   ): void {
     const { position } = entry.view.object;
-    if (!entry.wrecked) {
-      entry.wrecked = true;
-      this.wreckFire.blast(position, seconds);
+    const share = truck.hp / truck.maxHp;
+    let stage = 0;
+    for (const limit of DAMAGE_STAGES) if (share <= limit) stage += 1;
+    if (stage > entry.stage) {
+      this.panels.blast(position, seconds);
+      if (truck.hp === 0) this.wreckFire.blast(position, seconds);
     }
-    this.wreckFire.burn(truck.id, position, seconds);
-    this.wreckSmoke.emit(truck, this.hood, tick);
+    entry.stage = stage;
+    if (share <= 0.1) this.wreckFire.burn(truck.id, position, seconds);
+    if (share <= 0.25) this.wreckSmoke.emit(truck, this.hood, tick);
+    else if (share <= 0.5) this.damageSmoke.emit(truck, this.hood, tick);
   }
 
   /** After the camera update, because the bars face the camera. The player has no bar. */

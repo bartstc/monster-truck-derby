@@ -8,6 +8,10 @@ export interface EngineLoopTuning {
   /** The rise and the decay of a pulse, as a share of the time between two pulses. */
   attackShare: number;
   decayShare: number;
+  /** Each pulse rings in the pipe with this number of cycles between two pulses. Without it, the pulses flap. */
+  ringCycles: number;
+  /** 0 is a pure pulse. 1 is a pure ring. */
+  ringShare: number;
 }
 
 export interface EngineLoop {
@@ -62,7 +66,10 @@ export const createEngineLoop = (
       const envelope =
         loudness *
         (1 - Math.exp(-time / tuning.attackShare)) *
-        Math.exp(-time / tuning.decayShare);
+        Math.exp(-time / tuning.decayShare) *
+        (1 -
+          tuning.ringShare +
+          tuning.ringShare * Math.cos(2 * Math.PI * tuning.ringCycles * time));
       // A pulse at the end continues at the start, so the loop has no click.
       const index = (start + i) % length;
       pulses[index] += envelope;

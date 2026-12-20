@@ -45,6 +45,8 @@ export type SimEvent =
     }
   | { t: "partDetached"; e: EntityId; part: PartId }
   | { t: "eliminated"; e: EntityId; by?: EntityId }
+  /** The wheels touch the ground after a jump. `fallSpeed` is the vertical speed before the contact, in m/s. */
+  | { t: "landed"; e: EntityId; fallSpeed: number }
   | { t: "pickup"; e: EntityId; kind: PowerupKind };
 
 export interface WheelState {

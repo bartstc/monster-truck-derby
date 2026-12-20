@@ -38,5 +38,30 @@
     "radius": 0.9,
     "riseSpeed": 2.5,
     "backSpeed": 0
+  },
+  "hitSparks": {
+    "blastCount": 14,
+    "blastSpeed": 7,
+    "blastLifeSeconds": 0.4,
+    "flameIntervalSeconds": 1,
+    "flameLifeSeconds": 1,
+    "flameRiseSpeed": 0,
+    "blockSize": 0.18
+  },
+  "panels": {
+    "blastCount": 5,
+    "blastSpeed": 6,
+    "blastLifeSeconds": 2.5,
+    "flameIntervalSeconds": 1,
+    "flameLifeSeconds": 1,
+    "flameRiseSpeed": 0,
+    "blockSize": 0.7
+  },
+  "damageSmoke": {
+    "intervalSeconds": 0.15,
+    "lifeSeconds": 1.6,
+    "radius": 0.6,
+    "riseSpeed": 2,
+    "backSpeed": 0
   }
 }

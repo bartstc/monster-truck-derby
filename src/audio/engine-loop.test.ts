@@ -10,6 +10,8 @@ const TUNING = {
   timeJitterShare: 0.04,
   attackShare: 0.05,
   decayShare: 0.3,
+  ringCycles: 3,
+  ringShare: 0,
 };
 
 describe("createEngineLoop", () => {

@@ -1,0 +1,21 @@
+{
+  "volume": 0.9,
+  "maxVoices": 24,
+  "reverbSeconds": 0.9,
+  "reverbShare": 0.3,
+  "drive": 3,
+  "boomStartHz": 95,
+  "boomEndHz": 32,
+  "boomSeconds": 0.55,
+  "metalHz": [370, 590, 1010, 1690, 2730],
+  "metalQ": 28,
+  "metalSeconds": 0.7,
+  "pitchSemitones": 3,
+  "debrisSeconds": 0.7,
+  "debrisPerSecond": 90,
+  "glassImpulse": 4000,
+  "hitImpulseForFull": 6000,
+  "landingMetalHz": [160, 290, 470, 810],
+  "landingMinFallSpeed": 3,
+  "landingFullFallSpeed": 12
+}

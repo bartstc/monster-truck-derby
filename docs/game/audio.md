@@ -24,9 +24,12 @@ The synthesizer makes one loop of 32 engine cycles at the start. Each cylinder g
 order 1-8-4-3-6-5-7-2. One bank is quieter, and each pulse has a small random change. The chain is:
 
 ```text
-pulses + noise (pitch = rpm) → distortion → exhaust resonances → lowpass → volume
+pulses + band noise + sub (pitch = rpm) → distortion → exhaust resonances → lowpass → volume → compressor
+blower whine (pitch = rpm) ──────────────────────────────────────────────────────────↗
 ```
 
+- Each pulse rings in the pipe for a short time. Without the ring, the pulses flap and the engine sounds like a fart.
+- The noise is a band near 1.8 kHz, so it hisses. The sub is one octave below the firing frequency.
 - The resonances do not move with the rpm, because the exhaust pipe does not change its size.
 - The throttle adds rpm, distortion and high frequencies. While the truck brakes, the engine has no load.
 - The maximum speed for the rpm is the top speed with boost, so nitro still makes the pitch higher.
@@ -47,7 +50,11 @@ the suspension and a short tire noise. The vertical speed at the contact sets th
 - Select the layers by the impulse of the `hit`: a low thump, then a metal crunch (±3 semitones at random), then glass
   and debris for heavy hits.
 - "CRUSH!" and eliminations have an announcer line, with a cooldown of 3 s.
-- The limit is 8 voices. A new sound replaces the oldest sound.
+- The limit is 8 voices. Now a new sound is not played when all voices are busy.
+- Each crash has a transient, a low boom, ringing sheet metal, debris and the echo of the arena. A landing uses lower
+  metal for the frame and the suspension. All layers go through saturation and a compressor.
+- Now the sounds come from code: [impact-sound.ts](../../src/audio/impact-sound.ts), with the values in
+  `src/data/impact-sound.json`. The sim sends `landed` with the fall speed (D047). There is no announcer yet.
 
 The randomness here uses `Math.random`, never the generator of the sim.
 

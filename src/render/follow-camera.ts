@@ -27,6 +27,17 @@ export interface CameraTuning {
   followRatePerSecond: number;
   /** The camera looks at the place where the truck is after this time. */
   lookAheadSeconds: number;
+  /** A large hit makes the view smaller by this share, and then larger again. */
+  impactZoomShare: number;
+  impactZoomInSeconds: number;
+  impactZoomOutSeconds: number;
+  /** The largest shake in whole art pixels. */
+  impactShakePixels: number;
+  impactShakeSeconds: number;
+  /** A hit of the player with this damage, or a crush, is a large hit. The game reads these two values. */
+  largeHitDamage: number;
+  /** The picture stops for this time at a large hit. The sim continues. */
+  hitstopSeconds: number;
 }
 
 /** Space in front of and behind the visible floor, in meters. */
@@ -47,12 +58,24 @@ export class FollowCamera {
   private readonly inverseRotation = new Quaternion();
   private viewHeight = 0;
   private cutNext = true;
+  /** The time since the last large hit. */
+  private impactAge = Infinity;
+  /** 0..1, multiplies the shake and the zoom of the next impact. */
+  private impactStrength = 0;
+  /** The share of the view that the impact removes now. */
+  private zoom = 0;
 
   constructor(private readonly tuning: CameraTuning) {}
 
   /** The size of an art pixel in meters. */
   get texel(): number {
-    return this.viewHeight / ART_H;
+    return (this.viewHeight / ART_H) * (1 - this.zoom);
+  }
+
+  /** Starts the zoom and the shake of a large hit. `strength` is 0..1. */
+  impact(strength: number): void {
+    this.impactAge = 0;
+    this.impactStrength = strength;
   }
 
   /** The next update moves to the truck at once. */
@@ -87,6 +110,8 @@ export class FollowCamera {
     );
     camera.rotation.set(-pitch, yaw, 0, "YXZ");
 
+    this.impactAge += deltaSeconds;
+    this.zoom = this.impactZoom();
     const { texel } = this;
     const border = pixelated ? ART_BORDER : 0;
     camera.top = texel * (ART_H / 2 + border);
@@ -102,6 +127,38 @@ export class FollowCamera {
 
     this.snapError.set(0, 0);
     if (pixelated) this.snap(texel);
+    this.shake(texel);
+  }
+
+  /** In, and then out again. The share of the view that the impact removes. */
+  private impactZoom(): number {
+    const { impactZoomShare, impactZoomInSeconds, impactZoomOutSeconds } =
+      this.tuning;
+    const age = this.impactAge;
+    const total = impactZoomInSeconds + impactZoomOutSeconds;
+    if (age >= total) return 0;
+    const share =
+      age < impactZoomInSeconds
+        ? age / impactZoomInSeconds
+        : 1 - (age - impactZoomInSeconds) / impactZoomOutSeconds;
+    return impactZoomShare * this.impactStrength * share;
+  }
+
+  /** Whole art pixels, after the snap, so that the picture stays on the grid. */
+  private shake(texel: number): void {
+    const { impactShakePixels, impactShakeSeconds } = this.tuning;
+    const left = 1 - this.impactAge / impactShakeSeconds;
+    if (left <= 0) return;
+    const size = Math.max(
+      1,
+      Math.round(impactShakePixels * this.impactStrength * left)
+    );
+    // Changes the direction each 1/30 s, as an animation in steps.
+    const step = Math.floor(this.impactAge * 30);
+    const x = (step % 2 === 0 ? 1 : -1) * size;
+    const y = (step % 3) - 1;
+    this.camera.translateX(x * texel);
+    this.camera.translateY(y * texel);
   }
 
   // AIDEV-NOTE: While the height changes, the size of an art pixel changes too, and static edges can shimmer.

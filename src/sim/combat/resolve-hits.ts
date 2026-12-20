@@ -132,7 +132,7 @@ const isCrush = (
   return fromAbove || standsOn(attacker, defender);
 };
 
-const damageTruck = (
+export const damageTruck = (
   { state }: Truck,
   damage: number,
   events: SimEvent[],
@@ -184,6 +184,20 @@ const crush = (
   damageTruck(defender, dmg, events, attacker);
 };
 
+/** The hit truck flies away from the attacker, and a little up. `sign` gives the direction to the defender. */
+const knockBack = (
+  { body }: Truck,
+  dmg: number,
+  sign: 1 | -1,
+  { speedPerDamage, maxSpeed, upShare }: CombatTuning["knockback"]
+): void => {
+  const speed = Math.min(maxSpeed, dmg * speedPerDamage) * body.mass();
+  point.x = sign * contact.normal.x * speed;
+  point.y = Math.abs(contact.normal.y) * speed + upShare * speed;
+  point.z = sign * contact.normal.z * speed;
+  body.applyImpulse(point, true);
+};
+
 /** `share` is the part of the closing speed that comes from the attacker. `sign` gives the direction to the defender. */
 const ram = (
   attacker: Truck,
@@ -192,7 +206,7 @@ const ram = (
   defenderBefore: Readonly<TruckState>,
   share: number,
   sign: 1 | -1,
-  { damage: tuning }: CombatTuning,
+  { damage: tuning, knockback }: CombatTuning,
   events: SimEvent[]
 ): void => {
   if (share === 0) return;
@@ -205,6 +219,7 @@ const ram = (
   pushHit(attacker, defender, dmg, false, events);
   damageTruck(defender, dmg, events, attacker);
   damageTruck(attacker, dmg * tuning.selfShare * (1 - nose), events);
+  knockBack(defender, dmg, sign, knockback);
 };
 
 /** Returns true if the pair had a hit. */

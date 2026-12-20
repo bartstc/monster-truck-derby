@@ -129,7 +129,14 @@ describe("hits", () => {
 
 describe("elimination", () => {
   it("leaves a wreck that does not drive, turn over or get more damage", async () => {
-    const sim = await createMatch([{}, { z: 30, yawRad: SIDEWAYS }]);
+    // Without the push, so that the target stays in front of the player.
+    const combat = structuredClone(combatData);
+    combat.knockback.speedPerDamage = 0;
+    const sim = await createMatch(
+      [{}, { z: 30, yawRad: SIDEWAYS }],
+      {},
+      combat
+    );
     const keys = [FULL, { throttle: 1, flip: true }];
     const wreck = sim.curr.trucks[1];
     let eliminated: SimEvent | undefined;
