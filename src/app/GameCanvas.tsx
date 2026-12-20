@@ -1,9 +1,14 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useErrorBoundary } from "react-error-boundary";
 
 import { Game } from "@/game/game";
 
-export const GameCanvas = () => {
+interface GameCanvasProps {
+  /** The HUD. It has the same position and size as the canvas. */
+  children?: ReactNode;
+}
+
+export const GameCanvas = ({ children }: GameCanvasProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { showBoundary } = useErrorBoundary();
 
@@ -19,5 +24,11 @@ export const GameCanvas = () => {
     [showBoundary]
   );
 
-  return <div ref={containerRef} className="game-canvas" />;
+  // AIDEV-NOTE: The renderer appends the canvas after the children. Both use the one grid cell, so the HUD has the size
+  // of the canvas.
+  return (
+    <div ref={containerRef} className="game-canvas">
+      {children}
+    </div>
+  );
 };

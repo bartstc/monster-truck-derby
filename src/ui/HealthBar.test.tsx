@@ -5,8 +5,8 @@ import { HealthBar } from "./HealthBar";
 
 describe("HealthBar", () => {
   it.each([
-    [1000, 10],
-    [450, 5],
+    [1000, 20],
+    [450, 9],
     [1, 1],
     [0, 0],
   ])("shows %s HP with %s segments", (hp, filled) => {

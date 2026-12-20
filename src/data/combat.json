@@ -20,7 +20,7 @@
   },
   "fire": {
     "hpShare": 0.1,
-    "damagePerSecond": 5
+    "damagePerSecond": 0
   },
   "landing": {
     "minFallSpeed": 3
@@ -29,5 +29,13 @@
     "speedPerDamage": 0.03,
     "maxSpeed": 7,
     "upShare": 0.45
+  },
+  "powerups": {
+    "radius": 2.5,
+    "maxHeight": 3,
+    "respawnSeconds": 12,
+    "repairHp": 250,
+    "shieldSeconds": 5,
+    "shieldDamageShare": 0.5
   }
 }

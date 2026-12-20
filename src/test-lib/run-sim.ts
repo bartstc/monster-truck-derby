@@ -17,6 +17,7 @@ export const createFlatArena = (
   ramps: [],
   blocks: [],
   spawns: [],
+  pads: [],
   ...extend,
 });
 

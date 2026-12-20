@@ -32,7 +32,22 @@ export interface AiTuning {
   steerGain: number;
   lead: { minSpeed: number; maxSeconds: number };
   boost: { maxCosAngle: number; maxDistance: number };
-  ram: { distance: number; maxSteerStep: number; stallSeconds: number };
+  /** A bot drives to a near powerup that it needs, before it attacks again. */
+  pickup: {
+    /** In m. */
+    maxDistance: number;
+    /** A bot below this share of its HP wants a repair. */
+    hpShare: number;
+    /** A bot below this nitro wants a boost. */
+    boostShare: number;
+  };
+  ram: {
+    distance: number;
+    maxSteerStep: number;
+    stallSeconds: number;
+    /** Below this cosine of the angle to the target, the bot circles it. */
+    minCos: number;
+  };
   recoverSeconds: number;
   wall: { baseLength: number; lengthPerSpeed: number; margin: number };
   unstick: {
@@ -256,6 +271,13 @@ export class Bots {
       m.willBoost = nextRandom(this.rng) < difficulty.boostChance;
     }
     out.throttle = 1;
+    const pad = this.wantedPad(state, self);
+    if (pad >= 0) {
+      const { x, z } = this.arena.pads[pad];
+      out.steer = this.avoidWalls(self, this.steerTo(self, x, z));
+      m.steer = out.steer;
+      return;
+    }
     if (m.target === 0) {
       out.steer = this.avoidWalls(self, 0);
       m.steer = out.steer;
@@ -284,9 +306,23 @@ export class Bots {
     let steer = cos < 0 ? (side >= 0 ? -1 : 1) : -side * tuning.steerGain;
     steer = clamp(steer + m.noise, -1, 1);
 
+    const { wall } = tuning;
+    const probe = wall.baseLength + Math.abs(self.speed) * wall.lengthPerSpeed;
+    if (
+      cos < 0 &&
+      this.blocked(self.pos, forward.x * probe, forward.z * probe)
+    ) {
+      // AIDEV-NOTE: The target is behind and a wall is ahead. A forward turn climbs the wall, so turn in reverse.
+      out.throttle = -1;
+      out.steer = side >= 0 ? 1 : -1;
+      m.steer = -out.steer;
+      return;
+    }
+
     if (dist < tuning.ram.distance) {
-      // A bot that pushes its target without speed backs off for a new run.
-      if (Math.abs(self.speed) < tuning.unstick.maxSpeed) m.stallTicks += 1;
+      // A bot that pushes its target without speed, or circles it, backs off for a new run.
+      const slow = Math.abs(self.speed) < tuning.unstick.maxSpeed;
+      if (slow || cos < tuning.ram.minCos) m.stallTicks += 1;
       else m.stallTicks = 0;
       if (m.stallTicks >= ticks(tuning.ram.stallSeconds)) {
         m.stallTicks = 0;
@@ -303,6 +339,43 @@ export class Bots {
       m.willBoost &&
       cos > tuning.boost.maxCosAngle &&
       dist < tuning.boost.maxDistance;
+  }
+
+  /** The index of the nearest full pad with a powerup that the bot needs, or -1. */
+  private wantedPad(
+    state: Readonly<SimState>,
+    self: Readonly<TruckState>
+  ): number {
+    const { maxDistance, hpShare, boostShare } = this.tuning.pickup;
+    let best = -1;
+    let bestSq = maxDistance * maxDistance;
+    for (let i = 0; i < state.pads.length; i++) {
+      const { kind, respawnTicks } = state.pads[i];
+      if (respawnTicks > 0) continue;
+      if (kind === "repair" && self.hp > self.maxHp * hpShare) continue;
+      if (kind === "boost" && self.boostMeter > boostShare) continue;
+      const dx = this.arena.pads[i].x - self.pos.x;
+      const dz = this.arena.pads[i].z - self.pos.z;
+      const sq = dx * dx + dz * dz;
+      if (sq < bestSq) {
+        best = i;
+        bestSq = sq;
+      }
+    }
+    return best;
+  }
+
+  /** The steer to a point. A point behind the truck gets a full turn. */
+  private steerTo(self: Readonly<TruckState>, x: number, z: number): number {
+    const dx = x - self.pos.x;
+    const dz = z - self.pos.z;
+    const len = Math.sqrt(dx * dx + dz * dz) || 1;
+    forwardOf(self.rot, forward);
+    leftOf(self.rot, left);
+    const cos = (dx * forward.x + dz * forward.z) / len;
+    const side = (dx * left.x + dz * left.z) / len;
+    if (cos < 0) return side >= 0 ? -1 : 1;
+    return clamp(-side * this.tuning.steerGain, -1, 1);
   }
 
   private selectTarget(

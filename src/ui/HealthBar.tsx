@@ -1,6 +1,6 @@
 import styles from "./HealthBar.module.css";
 
-const SEGMENTS = 10;
+const SEGMENTS = 20;
 
 interface HealthBarProps {
   hp: number;

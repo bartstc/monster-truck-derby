@@ -1,0 +1,20 @@
+.bar {
+  position: absolute;
+  top: 36px;
+  left: 8px;
+  width: 120px;
+  height: 12px;
+  padding: 2px;
+  border: 2px solid var(--cyan-1);
+  background: var(--ink-0);
+}
+
+.bar[data-empty="true"] {
+  border-color: var(--magenta-1);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--cyan-2);
+}

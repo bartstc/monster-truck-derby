@@ -7,6 +7,11 @@ import { type CombatTuning } from "./combat/damage";
 import { detectLandings } from "./combat/detect-landings";
 import { resolveHits } from "./combat/resolve-hits";
 import { DT } from "./constants";
+import {
+  collectPowerups,
+  copyPads,
+  createPads,
+} from "./powerups/collect-powerups";
 import { initRapier } from "./rapier";
 import {
   type EntityId,
@@ -46,6 +51,8 @@ export interface SimOptions {
   combat: CombatTuning;
   /** The first truck gets the id 1, the next one gets 2. */
   trucks: readonly TruckSpawn[];
+  /** The trucks get no commands before this tick. Without a value, 0. */
+  startTick?: number;
 }
 
 export class Sim {
@@ -59,6 +66,7 @@ export class Sim {
   private readonly combat: CombatTuning;
   /** The walls, the ramps and the blocks. */
   private readonly obstacles: readonly Collider[];
+  private readonly startTick: number;
   private disposed = false;
 
   /** Loads the WASM of Rapier first. The sim reads the tuning objects in each tick and never changes them. */
@@ -67,22 +75,33 @@ export class Sim {
     return new Sim(options);
   }
 
-  private constructor({ seed, arena, combat, trucks }: SimOptions) {
+  private constructor({
+    seed,
+    arena,
+    combat,
+    trucks,
+    startTick = 0,
+  }: SimOptions) {
     this.arena = arena;
+    this.startTick = startTick;
     this.combat = combat;
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
     this.world.timestep = DT;
     this.obstacles = createArena(this.world, arena);
 
+    const rng = { seed };
+    const pads = createPads(arena, rng);
     this.prev = {
       tick: 0,
-      rng: { seed },
+      rng: { ...rng },
       trucks: trucks.map((t, i) => createTruckState(i + 1, t, trucks.length)),
+      pads: structuredClone(pads),
     };
     this.curr = {
       tick: 0,
-      rng: { seed },
+      rng,
       trucks: trucks.map((t, i) => createTruckState(i + 1, t, trucks.length)),
+      pads,
     };
     this.trucks = trucks.map(({ tuning }, i) =>
       createTruck(this.world, this.curr.trucks[i], tuning)
@@ -96,14 +115,16 @@ export class Sim {
     for (let i = 0; i < this.trucks.length; i++) {
       copyTruckState(this.curr.trucks[i], this.prev.trucks[i]);
     }
+    copyPads(this.curr.pads, this.prev.pads);
     this.curr.tick += 1;
     this.events.length = 0;
     this.world.gravity.y = GRAVITY * this.arena.gravityScale;
 
     for (const truck of this.trucks) {
       const { state, tuning } = truck;
+      const started = this.curr.tick > this.startTick;
       const command =
-        state.hp > 0 ? this.commandOf(state.id, commands) : NEUTRAL;
+        state.hp > 0 && started ? this.commandOf(state.id, commands) : NEUTRAL;
       // A wreck gets no help, so it also stays on its roof.
       if (state.hp > 0) applyAssists(truck, command, tuning);
       const righting = state.selfRightPhase === "righting";
@@ -120,8 +141,9 @@ export class Sim {
       this.combat,
       this.events
     );
-    burnTrucks(this.trucks, this.combat.fire, this.events);
+    burnTrucks(this.trucks, this.combat, this.events);
     detectLandings(this.prev, this.curr, this.combat.landing, this.events);
+    collectPowerups(this.curr, this.arena, this.combat.powerups, this.events);
   }
 
   /** The lines of all colliders, for the debug tools. */

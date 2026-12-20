@@ -1,0 +1,8 @@
+{
+  "countdownSeconds": 3,
+  "goSeconds": 1,
+  "resultsDelaySeconds": 3,
+  "defaultBots": 5,
+  "defaultHp": 2000,
+  "hpChoices": [250, 500, 1000, 2000, 4000]
+}

@@ -1,0 +1,82 @@
+.speedometer {
+  position: absolute;
+  bottom: 8px;
+  left: 160px;
+  width: 112px;
+  height: 112px;
+}
+
+.bezel {
+  fill: var(--navy-0);
+  stroke: var(--chrome-1);
+  stroke-width: 3;
+}
+
+.face {
+  fill: var(--ink-0);
+  stroke: var(--violet-0);
+  stroke-width: 2;
+}
+
+.inner {
+  fill: var(--navy-0);
+  stroke: var(--violet-1);
+  stroke-width: 1;
+}
+
+.red {
+  fill: none;
+  stroke: var(--magenta-1);
+  stroke-width: 4;
+}
+
+.major {
+  stroke: var(--chrome-1);
+  stroke-width: 2;
+}
+
+.minor {
+  stroke: var(--violet-2);
+  stroke-width: 1;
+}
+
+.needle {
+  fill: var(--magenta-2);
+}
+
+.hub {
+  fill: var(--chrome-0);
+  stroke: var(--violet-1);
+  stroke-width: 1;
+}
+
+.hubDot {
+  fill: var(--violet-0);
+}
+
+.label {
+  position: absolute;
+  fill: var(--chrome-1);
+}
+
+/* A small display under the hub, like the odometer of an old car. */
+.display {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border: 1px solid var(--violet-1);
+  background: var(--ink-0);
+  transform: translateX(-50%);
+}
+
+.value {
+  fill: var(--acid-1);
+}
+
+.unit {
+  fill: var(--cyan-1);
+}
