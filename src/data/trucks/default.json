@@ -42,18 +42,18 @@
   },
   "steering": {
     "maxSteerRad": 0.6,
-    "rateRadPerSecond": 3,
+    "rateRadPerSecond": 4.5,
     "fastSpeed": 20,
     "fastReduction": 0.4
   },
   "brakes": {
     "brake": 150,
-    "rollingBrake": 5,
+    "rollingBrake": 60,
     "standSpeed": 1
   },
   "grip": {
-    "frontSlip": 3,
-    "rearSlip": 2.5,
+    "frontSlip": 5,
+    "rearSlip": 4.6,
     "handbrakeRearSlip": 1.6,
     "sideStiffness": 0.8,
     "handbrakeRearSideStiffness": 0.35

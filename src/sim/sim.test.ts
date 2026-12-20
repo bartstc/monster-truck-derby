@@ -67,7 +67,7 @@ describe("Sim", () => {
     const side = RAMP.x + RAMP.width / 2;
     let gap = Infinity;
 
-    hold(sim, seconds(4), { throttle: 0.5, steer: 0.3 }, ({ pos, rot }) => {
+    hold(sim, seconds(4), { throttle: 0.5, steer: 0.2 }, ({ pos, rot }) => {
       const { x, y, z, w } = rot;
       // The outer side of the right rear tire
       const outer = -truckData.body.wheelX - truckData.body.wheelWidth / 2;
