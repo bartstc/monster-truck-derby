@@ -6,6 +6,9 @@ import { FollowCamera } from "./follow-camera";
 
 const TUNING = {
   viewHeight: 27,
+  fastViewHeight: 30,
+  fastSpeed: 20,
+  zoomRatePerSecond: 1.2,
   pitchDeg: 37,
   yawDeg: 45,
   distance: 100,
@@ -80,5 +83,21 @@ describe("FollowCamera", () => {
     follow.cut();
     follow.update({ x: 10, y: 0, z: 0 }, STILL, 1 / 60, true);
     expect(Math.abs(follow.camera.position.x - start - 10)).toBeLessThan(0.2);
+  });
+
+  it("shows more of the arena at a high speed, and then rests", () => {
+    const follow = cutTo(0, 0, false);
+    const drive = (speed: number, frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        follow.update(STILL, { x: 0, y: 0, z: speed }, 1 / 60, false);
+      }
+      return follow.camera.top * 2;
+    };
+
+    expect(drive(20, 1)).toBeLessThan(27.1);
+    expect(drive(20, 600)).toBeCloseTo(30, 10);
+    // A small change of the speed does not move the view.
+    expect(drive(19.8, 60)).toBeCloseTo(30, 10);
+    expect(drive(0, 600)).toBeCloseTo(27, 10);
   });
 });

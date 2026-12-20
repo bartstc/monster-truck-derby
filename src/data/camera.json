@@ -1,5 +1,8 @@
 {
   "viewHeight": 18,
+  "fastViewHeight": 21,
+  "fastSpeed": 25,
+  "zoomRatePerSecond": 1.2,
   "pitchDeg": 37,
   "yawDeg": 45,
   "distance": 100,

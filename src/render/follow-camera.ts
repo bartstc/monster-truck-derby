@@ -12,8 +12,14 @@ import { ART_BORDER, ART_H, ART_W } from "./art-resolution";
 
 /** The data in `src/data/camera.json`. */
 export interface CameraTuning {
-  /** Height of the view in world units. */
+  /** Height of the view in world units, while the truck stands. */
   viewHeight: number;
+  /** Height of the view at `fastSpeed`. The same value as `viewHeight` removes the effect. */
+  fastViewHeight: number;
+  /** In meters per second. */
+  fastSpeed: number;
+  /** A larger value changes the height of the view faster. */
+  zoomRatePerSecond: number;
   pitchDeg: number;
   yawDeg: number;
   distance: number;
@@ -25,6 +31,8 @@ export interface CameraTuning {
 
 /** Space in front of and behind the visible floor, in meters. */
 const DEPTH_MARGIN = 12;
+/** The view height goes to a multiple of this value, so that it rests while the speed changes only a little. */
+const ZOOM_STEP = 0.25;
 
 /** Follows the truck on a grid of art pixels. The rotation is fixed. */
 export class FollowCamera {
@@ -37,6 +45,7 @@ export class FollowCamera {
   private readonly goal = new Vector3();
   private readonly viewPosition = new Vector3();
   private readonly inverseRotation = new Quaternion();
+  private viewHeight = 0;
   private cutNext = true;
 
   constructor(private readonly tuning: CameraTuning) {}
@@ -61,6 +70,7 @@ export class FollowCamera {
     );
     const share = 1 - Math.exp(-tuning.followRatePerSecond * deltaSeconds);
     focus.lerp(goal, this.cutNext ? 1 : share);
+    this.updateViewHeight(Math.hypot(velocity.x, velocity.z), deltaSeconds);
     this.cutNext = false;
 
     const pitch = MathUtils.degToRad(tuning.pitchDeg);
@@ -72,7 +82,7 @@ export class FollowCamera {
     );
     camera.rotation.set(-pitch, yaw, 0, "YXZ");
 
-    const texel = tuning.viewHeight / ART_H;
+    const texel = this.viewHeight / ART_H;
     const border = pixelated ? ART_BORDER : 0;
     camera.top = texel * (ART_H / 2 + border);
     camera.bottom = -camera.top;
@@ -80,13 +90,27 @@ export class FollowCamera {
     camera.left = -camera.right;
     // AIDEV-NOTE: RenderPixelatedPass finds edges with a fixed share of the depth range. Keep the range small.
     const reach =
-      tuning.viewHeight / 2 / Math.max(0.2, Math.tan(pitch)) + DEPTH_MARGIN;
+      this.viewHeight / 2 / Math.max(0.2, Math.tan(pitch)) + DEPTH_MARGIN;
     camera.near = tuning.distance - reach;
     camera.far = tuning.distance + reach;
     camera.updateProjectionMatrix();
 
     this.snapError.set(0, 0);
     if (pixelated) this.snap(texel);
+  }
+
+  // AIDEV-NOTE: While the height changes, the size of an art pixel changes too, and static edges can shimmer.
+  private updateViewHeight(speed: number, deltaSeconds: number): void {
+    const { viewHeight, fastViewHeight, fastSpeed, zoomRatePerSecond } =
+      this.tuning;
+    // The square keeps the view almost constant at a low speed.
+    const share = Math.min(1, speed / fastSpeed) ** 2;
+    const extra = (fastViewHeight - viewHeight) * share;
+    const goal = viewHeight + Math.round(extra / ZOOM_STEP) * ZOOM_STEP;
+    const rate = 1 - Math.exp(-zoomRatePerSecond * deltaSeconds);
+    const next = MathUtils.lerp(this.viewHeight, goal, rate);
+    this.viewHeight =
+      this.cutNext || Math.abs(goal - next) < 0.01 ? goal : next;
   }
 
   private snap(texel: number): void {
