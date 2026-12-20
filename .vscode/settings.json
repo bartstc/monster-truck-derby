@@ -23,14 +23,8 @@
     "typescriptreact"
   ],
   "js/ts.preferences.importModuleSpecifier": "non-relative",
-  "i18n-ally.localesPaths": ["public/locales"],
-  "i18n-ally.keystyle": "nested",
   "claudeCode.initialPermissionMode": "acceptEdits",
-  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
   "chat.useAgentSkills": true,
-  "chat.instructionsFilesLocations": {
-    ".github/instructions": true
-  },
   "chat.tools.terminal.autoApprove": {
     // Safe read-only commands
     "cd": true,
@@ -80,11 +74,9 @@
     "pnpm dev": true,
     "pnpm lint": true,
     "/^pnpm lint:/": true,
-    "pnpm storybook": true,
     "pnpm test": true,
     "pnpm test:coverage": true,
     "pnpm test:unit": true,
-    "pnpm test:storybook": true,
     "/^pnpm exec prettier/": true,
 
     // GitHub CLI

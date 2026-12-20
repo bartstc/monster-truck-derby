@@ -10,6 +10,7 @@ Guide the developer through writing a feature spec before any code is written. T
 ## Prerequisites
 
 - Read `./templates/requirements-template.md`, `./templates/design-template.md`, `./templates/tasks-template.md`, and `./templates/contract-template.md` before starting — they define the section structure
+- Read `@docs/decisions.md` and `@docs/shortcuts.md`, so that the spec does not contradict a decision or build on a known limit
 - Read `@docs/architecture.md` to understand current building block types and project structure
 - Determine the next available sequence number by checking both `specs/` directory listings AND `git log` for prior spec-related commits — use the higher of the two
 
@@ -23,7 +24,8 @@ Collaborate with the developer to fill `requirements.md`.
 
 1. Ask the developer to describe the feature in 2-5 sentences (or accept what they've already provided)
 2. Before drafting, ask 3-5 clarifying questions about scope boundaries, error scenarios, and unstated assumptions — only where the answer would change the spec. Skip obvious ones.
-   - **If the feature introduces new API calls (queries or mutations):** explicitly ask which server-side error responses each call must handle, and how the UI should react to each.
+   - **If the feature changes the sim:** ask which results the player must notice, which numbers are tuning (`src/data/`), and whether a new golden hash is acceptable.
+   - **If the feature changes the look:** ask for a reference image or a score target. The developer judges the look, not a test.
 3. Draft the **Goal & Context** section — focus on the problem, not the solution
 4. Draft **Requirements** using EARS notation: `WHEN [condition] THE SYSTEM SHALL [behavior]`. Assign stable IDs (R1, R2, …)
 5. Draft **Non-Goals** — ask: "What should this feature explicitly NOT do?"
@@ -36,21 +38,21 @@ Collaborate with the developer to fill `requirements.md`.
 Collaborate on `design.md`.
 
 1. Propose a **Building Blocks Diff** — list every block that is ADDED, MODIFIED, or DELETED. Use the project's building block taxonomy from `.agents/skills/building-blocks/SKILL.md`. Reference by **name and type only** — do not define internals. Implementation details belong in coding standards and per-type skills, not specs. For changes that don't map to a typed building block, use the target file path + a short description instead.
-2. **Cross-slice concerns** — ask whether any new block needs to interact with another feature or sub-feature slice. If yes, decide the wiring point (parent feature or page) and injection mechanism (callback, render prop, slot) in the design — don't defer to implementation.
-3. **Identify contract candidates.** For each block in the diff, check the signal checklist below. For every block hitting ≥1 signal, present an inline proposal — one line each: `` `blockName` (type) — <signal(s) hit>; design problem: <one phrase>``. The developer approves/rejects each. For approved blocks, create `specs/NNN-feature-name/contracts/{block-slug}.md` (slug = block name kebab-cased per `code-style.md`; on a slug collision, suffix the type, e.g. `review-form-store.md`) from `./templates/contract-template.md`, and add a contract link to that block's `design.md` Building Blocks Diff entry. Contracts are **signal-driven, not type-driven** — most blocks hit zero signals and get nothing. If no block hits a signal, skip this step entirely: no `contracts/` directory, no proposals. When a block hits a signal but the developer rejects the proposal (or you judge it trivial), record the skip reason inline in that block's `design.md` entry — e.g. `` `fooStore` (store) — contract skipped: shape is flat``.
+2. **Cross-layer concerns** — ask which layers the feature touches (`sim`, `render`, `audio`, `ui`). Decide in the design how the information gets out of the sim: a `SimEvent`, a field of the render snapshot, or a field of the HUD snapshot. Layers meet only in `src/game/` — don't defer this to implementation.
+3. **Identify contract candidates.** For each block in the diff, check the signal checklist below. For every block hitting ≥1 signal, present an inline proposal — one line each: `` `blockName` (type) — <signal(s) hit>; design problem: <one phrase>``. The developer approves/rejects each. For approved blocks, create `specs/NNN-feature-name/contracts/{block-slug}.md` (slug = block name kebab-cased per `code-style.md`; on a slug collision, suffix the type, e.g. `damage-sim-system.md`) from `./templates/contract-template.md`, and add a contract link to that block's `design.md` Building Blocks Diff entry. Contracts are **signal-driven, not type-driven** — most blocks hit zero signals and get nothing. If no block hits a signal, skip this step entirely: no `contracts/` directory, no proposals. When a block hits a signal but the developer rejects the proposal (or you judge it trivial), record the skip reason inline in that block's `design.md` entry — e.g. `` `fooStore` (store) — contract skipped: shape is flat``.
 
    **Signals — a block warrants a contract proposal if ≥1 holds.** Signals describe properties of the design problem, not block types:
    1. **Multiple states & transitions** — the block moves through several discrete states with conditional or guarded transitions.
    2. **Structured internal state** — more than a couple of flat fields: derived values, interdependent fields, or normalized collections.
    3. **Branching domain logic** — conditional rules, invariants, or multi-step computation where the rules themselves are the design.
-   4. **Cross-slice coordination** — behavior depends on wiring into another feature or sub-feature slice; the seam (callback, slot, render-prop) needs design.
+   4. **Cross-layer coordination** — behavior depends on more than one layer, or on the order of sim systems; the seam (event, snapshot field, system order) needs design.
    5. **No canonical pattern** — the block matches no established pattern the agent can look up, so its shape must be designed from scratch.
 
 4. For non-trivial features, propose **two plausible designs** with tradeoffs. Let the developer choose. Capture the winner and rationale in **Design Decisions**
 5. Draft the **Boundaries** section using the three-tier system:
-   - ✅ **Always** — proceed without asking (e.g., create files in the feature directory)
-   - ⚠️ **Ask first** — needs approval (e.g., modify API contracts, change schema, create shared utilities)
-   - 🚫 **Never** — hard stops (e.g., modify core auth, remove tests, commit secrets)
+   - ✅ **Always** — proceed without asking (e.g., create files in `src/sim/combat/`)
+   - ⚠️ **Ask first** — needs approval (e.g., change `InputCommand` or `SimEvent`, add a dependency, update the golden hash)
+   - 🚫 **Never** — hard stops (e.g., change the Rapier version, import Three.js in the sim, remove tests)
 6. Present `design.md` for review
 
 **Critical rule for building blocks:** Reference names and types. Do NOT define contracts, interfaces, or implementation — those live in separate coding-standards skills and existing code. The spec describes a CHANGE to the status quo. The agent reads relevant code to see the current status quo.
@@ -64,7 +66,7 @@ Fill `tasks.md`.
    - Traces to requirement IDs (R1, R2, …)
    - Includes target file paths
    - Is marked `[P]` (parallelizable) or `[S]` (sequential)
-2. Draft **Error & Edge Cases** using GIVEN/WHEN/THEN — cover failure modes (including fetch errors for data-fetching components), boundary conditions, concurrency
+2. Draft **Error & Edge Cases** using GIVEN/WHEN/THEN — cover boundary conditions, events in the same tick, eliminated trucks, a paused or hidden tab
 3. Add **Open Questions** for anything unresolved that blocks a specific task
 4. Present `tasks.md` for review
 
@@ -110,8 +112,8 @@ Fill `tasks.md`.
 
 ## Anti-Patterns
 
-- **Spec that's actually a task list** — "first create the model, then add the service" constrains sequencing but not intent. The agent follows every step and still builds the wrong thing. Fix: write requirements first, derive tasks from them
-- **Over-specification that becomes code** — if the spec includes TypeScript interfaces, database DDL, or code snippets, it has crossed from "what" into "how." Move those to design docs or coding standards
+- **Spec that's actually a task list** — "first create the type, then add the system" constrains sequencing but not intent. The agent follows every step and still builds the wrong thing. Fix: write requirements first, derive tasks from them
+- **Over-specification that becomes code** — if the spec includes TypeScript interfaces, or code snippets, it has crossed from "what" into "how." Move those to design docs or coding standards
 - **Under-specification that forces guessing** — if a requirement says "handle errors gracefully" without specifying which errors and what "gracefully" means, the agent will guess. Fix: use GIVEN/WHEN/THEN for every error scenario
 - **Auto-generated specs** — LLM-generated context files have been shown to reduce task success rates. The developer drives content; the agent structures and challenges it
 - **Markdown review trap** — if any file exceeds its cap (requirements 50 / design 80 / tasks 70) or the combined spec exceeds ~200 lines, the review cost may exceed the value. Split the feature or compress the spec
@@ -123,8 +125,8 @@ Fill `tasks.md`.
 ```markdown
 ### Added
 
-- `loginMutation` (mutation) — handles POST /auth/login
-- `LoginForm` (component) — email/password form with validation
+- `burnTrucks` (sim-system) — damages trucks that are below the fire limit
+- `smokePass` (render-pass) — draws smoke for trucks with low HP
 ```
 
 ### ❌ Wrong: Building block with implementation details
@@ -132,32 +134,33 @@ Fill `tasks.md`.
 ````markdown
 ### Added
 
-- `loginMutation` (mutation):
+- `burnTrucks` (sim-system):
   ```typescript
-  export const loginMutation = {
-    mutationFn: (data: LoginData) => api.post("/auth/login", data),
-    onSuccess: (response) => {
-      authStore.setToken(response.token);
-    },
+  export const burnTrucks = (trucks: TruckState[], tuning: BurnTuning) => {
+    for (const truck of trucks) {
+      if (truck.hp / truck.maxHp < tuning.threshold) {
+        truck.hp -= tuning.damagePerSecond * DT;
+      }
+    }
   };
   ```
 ````
 
 ````
-Why wrong: the spec now contains code. The mutation's internals are governed by coding standards, not the feature spec.
+Why wrong: the spec now contains code. The system's internals are governed by the building-blocks rules, not the feature spec.
 
 ### ✅ Correct: EARS requirement
 ```markdown
-- **R3**: WHEN the login form is submitted with an empty email field, THE SYSTEM SHALL display an inline validation error without making an API call.
+- **R3**: WHEN the HP of a truck is less than 10% of its maximum, THE SYSTEM SHALL decrease the HP by 5 each second until the elimination.
 ````
 
 ### ❌ Wrong: Vague requirement
 
 ```markdown
-- **R3**: The form should validate inputs properly.
+- **R3**: Trucks with low HP should burn properly.
 ```
 
-Why wrong: "properly" is undefined — the agent will guess what validations to apply and what "proper" error display looks like.
+Why wrong: "properly" is undefined — the agent will guess the HP limit, the damage and what stops the fire.
 
 ## Exit Criteria
 

@@ -34,12 +34,10 @@
   },
   "include": [
     "test-setup.ts",
-    "test-setup-unit.ts",
     "test-globals.ts",
     "src/**/*",
-    ".storybook/**/*.ts",
     "eslint.config.mjs",
-    "vitest.shims.d.ts",
+    "eslint.layers.mjs",
     "e2e/**/*",
     "playwright.config.ts"
   ],
@@ -48,5 +46,5 @@
       "path": "./tsconfig.node.json"
     }
   ],
-  "exclude": ["node_modules", "dist", "storybook-static", "reports"]
+  "exclude": ["node_modules", "dist", "reports"]
 }

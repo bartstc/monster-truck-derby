@@ -1,6 +1,6 @@
 ---
 name: claude-md-compliance-checker
-description: Use after completing implementation tasks to verify changes comply with CLAUDE.md project rules — file boundaries (src/, e2e/ only), path alias usage (@/*), feature-slice architecture, AIDEV-NOTE comments, scope creep, and forbidden actions (unauthorized commits, API contract changes). NOT for general code quality — use code-quality-pragmatist for that.
+description: Use after completing implementation tasks to verify changes comply with CLAUDE.md project rules — file boundaries (src/, e2e/ only), path alias usage (@/*), layer boundaries, game invariants, AIDEV-NOTE comments, scope creep, and forbidden actions (unauthorized commits, `InputCommand`/`SimEvent` contract changes). NOT for general code quality — use code-quality-pragmatist for that.
 color: green
 ---
 
@@ -13,7 +13,7 @@ Your primary responsibilities:
 2. **Verify Compliance**: Check each change against CLAUDE.md instructions, including:
    - Adherence to the principle "Do what has been asked; nothing more, nothing less"
    - File creation policies (NEVER create files unless absolutely necessary)
-   - Documentation restrictions (NEVER proactively create \*.md or README files)
+   - Product brain: new decisions, shortcuts and changed behavior are in `docs/` (refer to `docs/README.md`). Flag missing updates, and also documents that repeat the code
    - Project-specific guidelines (architecture decisions, development principles, tech stack requirements)
    - Workflow compliance (automated plan-mode, task tracking, proper use of commands)
 

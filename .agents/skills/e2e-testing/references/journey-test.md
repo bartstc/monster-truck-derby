@@ -1,92 +1,49 @@
 # Journey Test
 
-One test per critical business path. The path crosses pages or depends on the real API; it walks through each screen
-once and asserts the outcome only the real stack can show.
+One critical path through the real page, from the start to the outcome that the player cares about.
 
 ## Constraints
 
-- File: `e2e/tests/<area>/<path>.spec.ts`. Related paths share a `test.describe`.
-- `test` and `expect` come from the fixtures module, never from `@playwright/test`.
-- Preconditions are fixtures in the test signature (seeded data, signed-in state). No UI clicking to set up.
-- The test name states the user outcome, not the steps: `"adds a product and sees it in the cart"`.
-- Phases are `test.step`s, not comments. Each step ends with a web-first assertion on the state the next step needs.
-- The final step asserts the outcome the path exists for; it would fail if the path broke.
-- Values crossing from arrange to assert come from the seeded fixture or a constant — never re-typed literals.
-- A path that needs a different auth state sets it with `test.use({ storageState: … })` at describe level.
-- No `beforeEach` that drives the UI. Navigation to the starting page is the first step.
-- Fill only what the path needs; field and state matrices belong in stories.
+- File: `e2e/<path>.spec.ts`. Import `test` and `expect` from `./fixtures`.
+- One test per path, with `test.step` for each phase. The name of a step says what the player does.
+- Each step ends with a web-first assertion on the state that the next step needs.
+- Keep the match short: one weak bot and a fixed seed through the URL. A test has a budget of 30 s.
+- Check the direction of a result, not its size: "the HP decreases", not "the HP is 640".
+- Each journey fails on a page error or on a console error. The `errors` fixture collects them.
 
 ## Example
 
 ```ts
-import { expect, test } from "@e2e/fixtures";
+import { expect, test } from "./fixtures";
 
-test.describe("Cart", () => {
-  test("adds a product from its details page and sees it in the cart", async ({
-    product, // data fixture — seeded through the API
-    productDetailsPage,
-    cartPage,
-  }) => {
-    await test.step("open the product", async () => {
-      await productDetailsPage.goto(product.id);
-      await expect(productDetailsPage.heading).toHaveText(product.title);
-    });
-
-    await test.step("add it to the cart", async () => {
-      await productDetailsPage.addToCart();
-      await expect(productDetailsPage.addedDialog.root).toBeVisible();
-    });
-
-    await test.step("the cart lists it", async () => {
-      await productDetailsPage.addedDialog.goToCart();
-      await expect(cartPage.item(product.title)).toBeVisible();
-    });
+test("drives, pauses and returns to the menu", async ({
+  menuPage,
+  matchPage,
+  errors,
+}) => {
+  await test.step("start a match", async () => {
+    await menuPage.goto({ seed: 123, bots: 1 });
+    await menuPage.startMatch();
+    await expect(matchPage.canvas).toBeVisible();
   });
-});
-```
 
-## Example — signed-out path
-
-```ts
-test.describe("Sign in", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
-
-  test("signs in and lands on the products page", async ({
-    signInPage,
-    page,
-  }) => {
-    await test.step("sign in", async () => {
-      await signInPage.goto();
-      await signInPage.signIn(USER.username, USER.password);
-    });
-
-    await test.step("lands signed in", async () => {
-      await expect(page).toHaveURL(/\/products$/);
-      await expect(signInPage.header.signOutButton).toBeVisible();
-    });
+  await test.step("drive forward", async () => {
+    await matchPage.hold("KeyW");
+    await expect(matchPage.speed).not.toHaveText("0");
+    await matchPage.release("KeyW");
   });
+
+  await test.step("return to the menu", async () => {
+    await matchPage.pause();
+    await matchPage.quitButton.click();
+    await expect(menuPage.startButton).toBeVisible();
+  });
+
+  expect(errors).toEqual([]);
 });
 ```
 
-How each step waits and what it asserts: [waiting-and-assertions.md](waiting-and-assertions.md).
+## Performance journey
 
-## Anti-patterns
-
-```ts
-// ❌ one test per step — the second test fakes what the first one produced
-test("opens the product", …);
-test("adds the product to the cart", …);
-
-// ❌ UI setup before the path
-test.beforeEach(async ({ signInPage }) => {
-  await signInPage.goto();
-  await signInPage.signIn(USER.username, USER.password);
-});
-
-// ❌ no final outcome — the test ends on an action
-await productDetailsPage.addToCart();
-
-// ❌ enumerating a screen's states in E2E
-test("shows an error for an empty username", …);
-test("shows an error for a short password", …);
-```
+A scripted drive of 5 s that measures the frame rate is a journey with a loose limit (50 fps). Run it alone: parallel
+workers share the CPU and the GPU, so the number is not reliable.

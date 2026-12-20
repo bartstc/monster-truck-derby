@@ -1,26 +1,23 @@
-import { Center, Spinner } from "@chakra-ui/react";
-// eslint-disable-next-line no-restricted-imports
-import { RouterProvider } from "react-router";
+import { ErrorBoundary } from "react-error-boundary";
 
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/700.css";
-import "@fontsource/inter/900.css";
+import { MainMenu } from "@/ui/MainMenu";
+import { useScreenStore } from "@/ui/stores/screen-store";
 
-import { useAuthStore } from "@/features/auth/application/auth-store";
-import { router } from "@/pages/router";
+import { GameCanvas } from "./GameCanvas";
 
-function App() {
-  const state = useAuthStore((store) => store.state);
-
-  if (state === "finished") {
-    return <RouterProvider router={router} />;
-  }
+export const App = () => {
+  const screen = useScreenStore((state) => state.screen);
+  const goTo = useScreenStore((state) => state.goTo);
 
   return (
-    <Center h="95vh">
-      <Spinner color="orange.400" size="xl" />
-    </Center>
+    <ErrorBoundary
+      fallback={<p role="alert">{"The game stopped. Reload it."}</p>}
+    >
+      {screen === "match" ? (
+        <GameCanvas />
+      ) : (
+        <MainMenu onStart={() => goTo("match")} />
+      )}
+    </ErrorBoundary>
   );
-}
-
-export { App };
+};

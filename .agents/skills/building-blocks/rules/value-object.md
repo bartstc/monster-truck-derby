@@ -1,72 +1,52 @@
 ---
 title: Value Object
-category: Data Modeling
-layer: application/
-composedWith: []
+category: Simulation
+layer: sim/
+composedWith: sim-system
 ---
 
 ## Value Object
 
-Classes with static methods encapsulating domain logic and correlated utilities for a single concept. Type guards, formatters, validators, parsers, domain operations — give functions a home instead of homeless exports. One class = one concept + all its operations.
+Classes with static methods encapsulating domain logic and correlated utilities for a single concept. Type guards, conversions, domain operations — give functions a home instead of homeless exports. One class = one concept + all its operations.
 
 ### Constraints
 
 - All methods are static — value objects are namespaces with type safety, not instances with state.
-- Group by concept, not by operation type. `Price.format()`, `Price.isValid()`, `Price.fromCents()` — not a `formatters.ts` file with `formatPrice`, `formatDate`, `formatName`.
-- For domain computations, the value object belongs to the feature that owns the result. Cart total → `Cart.calculateTotal(items)`, not a loose `calculateCartTotal` utility.
+- Group by concept, not by operation type. `Health.share()`, `Health.stage()`, `Health.repair()` — not a `helpers.ts` file with functions for different concepts.
+- The value object belongs to the layer that owns the result. Health is in `sim/`. The text of a match timer is in `ui/`.
+- In `sim/`, the methods obey the rules of `sim-system`: deterministic, and no allocation for each tick.
 
 ### Example
 
-```tsx
-// src/lib/format
-export class Price {
-  static format(amount: number, currency = "USD"): string {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency,
-    }).format(amount);
+```ts
+// src/sim/combat/health.ts
+interface HasHealth {
+  hp: number;
+  maxHp: number;
+}
+
+export type DamageStage = "ok" | "smoke" | "black-smoke" | "fire";
+
+export class Health {
+  static share(truck: HasHealth): number {
+    return truck.hp / truck.maxHp;
   }
 
-  static fromCents(cents: number): number {
-    return cents / 100;
+  static stage(truck: HasHealth): DamageStage {
+    const share = Health.share(truck);
+    if (share <= 0.1) return "fire";
+    if (share <= 0.25) return "black-smoke";
+    return share <= 0.5 ? "smoke" : "ok";
   }
 
-  static isValid(amount: unknown): amount is number {
-    return typeof amount === "number" && amount >= 0 && Number.isFinite(amount);
+  static isAlive(truck: HasHealth): boolean {
+    return truck.hp > 0;
   }
 }
 ```
 
-```tsx
-// Domain computation spanning multiple objects — belongs to the concept that owns the result
-// src/features/carts/application
-export class Cart {
-  private static readonly DISCOUNT_THRESHOLD = 100;
-  private static readonly DISCOUNT_PERCENT = 10;
-
-  static calculateTotal(items: CartItem[]): number {
-    const subtotal = items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
-
-    return Cart.isEligibleForDiscount(subtotal)
-      ? subtotal * (1 - Cart.DISCOUNT_PERCENT / 100)
-      : subtotal;
-  }
-
-  private static isEligibleForDiscount(subtotal: number): boolean {
-    return subtotal >= Cart.DISCOUNT_THRESHOLD;
-  }
-}
-```
-
-```tsx
-// Usage — all price-related logic in one place
-Price.format(product.price); // "$29.99"
-Price.fromCents(2999); // 29.99
-Price.isValid(product.price); // true
-
-// Usage - use Value Object rather than loose utilities
-Cart.calculateTotal(products);
+```ts
+// Usage — all health-related logic in one place
+Health.stage(truck); // "smoke"
+Health.isAlive(truck); // true
 ```

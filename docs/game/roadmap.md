@@ -1,0 +1,74 @@
+# Roadmap
+
+**Current phase: 1.** Phase 0 is complete.
+
+Each phase ends with a build that you can play, and with screenshots or a short recording for the dev. The phases are in
+order, because each phase needs the one before it. Write a spec for a phase before you start it
+([spec-driven-development.md](../spec-driven-development.md)).
+
+## Phase 0 — Repository
+
+The template code is removed. The layers, the lint rules and the docs exist.
+
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
+- [x] An empty canvas renders.
+- [x] An import of `three` in `src/sim/` fails lint.
+
+## Phase 1 — One truck
+
+The Rapier truck with 4 wheels, keyboard commands, the snapped camera with the sub-pixel offset, `RenderPixelatedPass`
+at 480×270, tire tracks, a placeholder engine sound, URL parameters, and the debug tools.
+
+This phase also creates `src/sim/math/det.ts`, when the steering first needs it.
+
+- [ ] The truck drives, drifts with the handbrake and bounces on a ramp.
+- [ ] A recording of 10 s shows no shimmer on static geometry, at a stable 60 fps.
+- [ ] The tracks fade.
+
+## Phase 2 — Look
+
+Our own scene pass with palette outlines, toon materials, the complete palette with a lookup texture and dither, fog,
+light shafts, ash, bloom, silhouettes through walls, and the real models.
+
+- [ ] Next to the reference image, a screenshot shows dusk, rust, fog and glow.
+- [ ] A test of the pixels finds only palette colors.
+- [ ] A hidden truck shows a silhouette.
+
+## Phase 3 — Combat
+
+Damage, crush, HP, parts, smoke and fire, elimination, sparks, debris, hitstop, shake, zoom and crash sounds.
+
+- [ ] The damage and crush tests pass.
+- [ ] A landing from a ramp on a static target is a crush in 90% of 20 scripted attempts or more.
+- [ ] Detached parts become bodies.
+
+## Phase 4 — Bots and match
+
+Bots, difficulty, countdown, Last Truck Standing, HUD, results and powerups.
+
+- [ ] 1 player and 5 Normal bots finish in 2–4 minutes on average, in 10 matches.
+- [ ] Bots get free within 3 s.
+- [ ] 8 bots have a winner in 95% of the seeds or more.
+
+## Phase 5 — Determinism
+
+Audit of the math and the randomness, binary serialization, replay, the golden hash in Chromium and Firefox, and a
+restore with vehicle controllers.
+
+- [ ] A replay of a match of 2 minutes has the same winner and the same final hash.
+- [ ] The hash is the same in all browsers.
+
+Do not wait for this phase to follow the rules in [multiplayer.md](./multiplayer.md). This phase proves them.
+
+## Phase 6 — Audio and polish
+
+Engine loops, squeal, announcer, music, settings (volume, keys), arena details and performance.
+
+- [ ] The performance budget in [architecture.md](../architecture.md) is met.
+- [ ] A playtest says that the game is heavy and fun.
+
+## Phase 7 — Online (future)
+
+A Colyseus room that runs `sim/` in Node, prediction of the own truck, interpolation of other trucks, and a lobby.
+
+- [ ] 4 players with a simulated latency of 100 ms see no correction larger than 0.5 m in normal driving.

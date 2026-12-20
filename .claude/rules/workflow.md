@@ -22,5 +22,7 @@ Use `AIDEV-NOTE:`, `AIDEV-TODO:` or `AIDEV-QUESTION:` for inline knowledge (120 
 
 ## Implementation
 
+- Before you start, read the document of the system in `docs/game/`, and look for the area in `docs/decisions.md` and `docs/shortcuts.md`.
+- Before you finish, update `docs/`. The table "When to Update It" in `docs/README.md` says what to update.
 - Stay in the context of the current task. If a fresh start is necessary, tell the dev.
 - Typecheck, lint and tests run only when the dev asks. Refer to "Verification On Demand" in CLAUDE.md.

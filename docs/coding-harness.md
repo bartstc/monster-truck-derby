@@ -2,7 +2,7 @@
 
 The coding harness is all the parts of this repo that guide an AI coding agent toward code that we write ourselves. It
 is separate from product knowledge (domain, requirements, decisions about _what_ to build). This harness covers only
-_how_ we write code here.
+_how_ we write code here. Product knowledge is in the same directory, and [README.md](./README.md) is its index.
 
 The harness has three layers:
 
@@ -21,11 +21,11 @@ Sensors without guides give an agent that makes the same error again and again. 
 Principles are short documents that give the reasons for our practices. With the reasons, the agent (or a new
 contributor) can apply a rule to a case that the rule does not mention.
 
-- [architecture.md](./architecture.md) — feature slice layers, dependency direction, API layer
+- [architecture.md](./architecture.md) — layers, dependency direction, frame loop, data flow
 - [spec-driven-development.md](./spec-driven-development.md) — when and how to write a spec before code
-- [tests/README.md](./tests/README.md) — which test tier owns what, what to mock, what to keep real
-- [tests/e2e-testing.md](./tests/e2e-testing.md) — what the E2E tier owns, data setup, waiting
-- [tests/visual-testing.md](./tests/visual-testing.md) — which stories get screenshots, baselines
+- [tests/README.md](./tests/README.md) — which test tier owns what, what to keep real
+- [tests/e2e-testing.md](./tests/e2e-testing.md) — what the E2E tier owns, real time, flakiness
+- [tests/visual-testing.md](./tests/visual-testing.md) — which screens get screenshots, baselines
 
 The agent does not load the principles into every session. Skills link to them. Path-scoped rules in `.claude/rules/`
 contain the few constraints that always apply.
@@ -34,13 +34,13 @@ contain the few constraints that always apply.
 
 Skills contain the concrete patterns: one rule file for each pattern, with code examples.
 
-- **`building-blocks`** — a catalog of patterns for production code (query and mutation factories, mutation hooks,
-  stores, machines, use-case and facade hooks, composers, models, forms, pages, and more). Each block has a rule file in
+- **`building-blocks`** — a catalog of patterns for production code: sim systems, sim events, bot behaviors, render
+  passes, data files, stores, components and effects. Each block has a rule file in
   `.claude/skills/building-blocks/rules/<block>.md`. Specs refer to blocks by name. The agent reads the rule file before
   it writes that block.
-- **`test-building-blocks`** — the same catalog for tests: unit tests, component stories, visual stories, MSW handlers
-  and fixtures.
-- **`e2e-testing`** — Playwright patterns: page objects, test data, waiting, what you can mock.
+- **`test-building-blocks`** — the same catalog for tests: unit, sim, determinism, component and visual tests, and
+  fixtures.
+- **`e2e-testing`** — Playwright patterns: journeys, page objects, fixtures, waiting.
 
 Keep each rule file on one topic. Keep the shared patterns here. Put exceptions that apply only to this repo in
 `.claude/rules/`.
@@ -54,15 +54,14 @@ it remembers the prose.
 
 - `tsc --noEmit` (strict) — `pnpm typecheck`
 - ESLint ([eslint.config.mjs](../eslint.config.mjs)), with our custom rules:
-  - layer boundaries of feature slices through `eslint-plugin-boundaries` ([eslint.feature-slices.mjs](../eslint.feature-slices.mjs))
-  - React Query hooks only in `providers/`, never in `components/` or `application/`
-  - only named exports (`import-x/no-default-export`, off for stories and tool configs)
+  - layer boundaries through `eslint-plugin-boundaries`, the owner of each library, and the determinism of the sim
+    ([eslint.layers.mjs](../eslint.layers.mjs))
+  - only named exports (`import-x/no-default-export`, off for tool configs)
   - named `useEffect` callbacks, and `react-you-might-not-need-an-effect` for derived state
   - no `__tests__/` directories (tests are next to the source)
-  - no `react-router` imports (use the typed routing layer), no default `ramda` import
 - `madge` — check for circular dependencies (`pnpm madge:circular`)
 
-**Tests** — Vitest (unit), Storybook (component), visual regression, Playwright (E2E). Refer to
+**Tests** — Vitest (unit, sim, component), the golden hash, Playwright (E2E, visual). Refer to
 [tests/README.md](./tests/README.md).
 
 **Commands that the dev starts** — sensors run when _you_ decide that the work is complete, not after each edit:
@@ -83,7 +82,7 @@ has no index written by hand, because an index becomes old and the file names de
 flags copies after the agent writes the code.
 
 **How to write a good sensor:** the error message tells the agent what to do instead and names the rule file, for
-example `"React Query hooks belong in providers/, not here."`. Then the lint output points back to the playbook.
+example `"Not deterministic across browsers. Use src/sim/math/det.ts."`. Then the lint output points back to the playbook.
 
 ## How to change the harness
 
@@ -130,20 +129,16 @@ agent already looks. The inbox contains only lessons that nobody has processed.
 - **More sensors:** many rules in the principles docs are still prose, but a lint rule can check them. Each candidate
   below points to the rule that it enforces:
 
-  | Candidate rule                                                                                             | Enforces                                                             |
-  | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-  | `eslint-plugin-playwright` (`no-wait-for-timeout`, `no-networkidle`, `no-wait-for-selector`)               | No sleeps or network waits in E2E ([§2.4](./tests/e2e-testing.md))   |
-  | `playwright/no-force-option`, `playwright/prefer-web-first-assertions`                                     | No `force`, no one-shot assertions in E2E                            |
-  | `playwright/no-skipped-test`, `playwright/no-focused-test`, `playwright/no-page-pause`                     | No `.only`, `pause` or silent skips (quarantine uses `test.fixme()`) |
-  | `no-restricted-syntax` on `page.route` with a URL of our API in `e2e/`                                     | No routes on our own API ([§2.3](./tests/e2e-testing.md))            |
-  | `no-restricted-imports` in `e2e/` for components, hooks and stores                                         | E2E imports only types, pure constants and `src/test-lib/`           |
-  | `testing-library/prefer-user-event`, `no-wait-for-multiple-assertions`, `no-wait-for-side-effects`         | `userEvent` instead of `fireEvent`, one assertion in each `waitFor`  |
-  | `testing-library/prefer-find-by`, `prefer-screen-queries`                                                  | `findBy*` for elements, queries that the user can see                |
-  | `no-restricted-syntax` on `getByTestId` (warning, so that a comment must give the reason)                  | Role selectors first                                                 |
-  | `no-restricted-syntax` on `vi.mock` with an `@/` path of an app hook or a `lib/api/` export                | Mocks only at the network seam ([§2](./tests/README.md))             |
-  | `no-restricted-syntax` on `Date.now`, `Math.random` and remote image URLs in stories with the tag `visual` | The determinism contract ([§4](./tests/visual-testing.md))           |
-  | `@typescript-eslint/consistent-type-assertions` (`assertionStyle: "never"`)                                | No `as Type`, use type guards                                        |
-  | `i18next/no-literal-string` in `components/` and `pages/`                                                  | No text without translation in the UI                                |
+  | Candidate rule                                                                               | Enforces                                                             |
+  | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+  | `eslint-plugin-playwright` (`no-wait-for-timeout`, `no-networkidle`, `no-wait-for-selector`) | No sleeps or network waits in E2E ([§2.4](./tests/e2e-testing.md))   |
+  | `playwright/no-force-option`, `playwright/prefer-web-first-assertions`                       | No `force`, no one-shot assertions in E2E                            |
+  | `playwright/no-skipped-test`, `playwright/no-focused-test`, `playwright/no-page-pause`       | No `.only`, `pause` or silent skips (quarantine uses `test.fixme()`) |
+  | `no-restricted-syntax` on hexadecimal colors in `src/render/` and `src/ui/`                  | Colors only from the palette (invariant 9)                           |
+  | `no-restricted-syntax` on `new` in `draw()` and in sim systems                               | No allocation in code that runs each tick or frame (invariant 7)     |
+  | `no-restricted-syntax` on `LinearFilter` and `antialias: true` in `src/render/`              | Nearest filtering, no MSAA (invariant 8)                             |
+  | A script that compares `public/assets/` with `ASSETS.md`                                     | A row and a license for each asset (invariant 10)                    |
+  | `@typescript-eslint/consistent-type-assertions` (`assertionStyle: "never"`)                  | No `as Type`, use type guards                                        |
 
   Before you add a rule, run it on the codebase. A rule with many false positives teaches the agent to add
   `eslint-disable` comments, and that is worse than prose.

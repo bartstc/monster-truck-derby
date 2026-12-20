@@ -1,44 +1,23 @@
 {
-  "version": "1.1.0",
-  "date": "July 2026",
-  "abstract": "Typed catalog of frontend building blocks. Contains 21 blocks across 5 categories (Data Fetching, State Management, App Orchestration, Component Patterns, Data Modeling). Each block defines composition rules, layer constraints, and canonical implementation examples. Designed for AI agents — read the index to route, read the rule file to implement.",
+  "version": "2.0.0",
+  "date": "December 2026",
+  "abstract": "Typed catalog of building blocks for Monster Truck Derby. Contains 12 blocks across 5 categories (Simulation, Presentation, Data, State Management, Component Patterns). Each block defines composition rules, layer constraints, and canonical implementation examples. Designed for AI agents — read the index to route, read the rule file to implement.",
   "categories": [
     {
-      "name": "Data Fetching",
-      "blocks": [
-        "mutation-options-factory",
-        "mutation-hook",
-        "query-options-factory",
-        "query-keys-factory",
-        "dto-model"
-      ]
+      "name": "Simulation",
+      "blocks": ["sim-system", "sim-event", "bot-behavior", "value-object"]
     },
-    {
-      "name": "State Management",
-      "blocks": ["store", "machine", "provider"]
-    },
-    {
-      "name": "App Orchestration",
-      "blocks": ["use-case-hook"]
-    },
+    { "name": "Presentation", "blocks": ["render-pass"] },
+    { "name": "Data", "blocks": ["data-file"] },
+    { "name": "State Management", "blocks": ["store", "provider"] },
     {
       "name": "Component Patterns",
       "blocks": [
-        "notification-hook",
         "pure-component",
         "compound-component",
-        "composer",
-        "form",
-        "hoc",
         "error-boundary",
-        "page",
-        "facade-hook",
         "named-effect"
       ]
-    },
-    {
-      "name": "Data Modeling",
-      "blocks": ["frontend-model", "value-object"]
     }
   ]
 }

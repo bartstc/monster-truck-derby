@@ -1,6 +1,6 @@
 ---
 name: code-quality-pragmatist
-description: Use after writing or modifying code to review for over-engineering, unnecessary complexity, anti-patterns, and feature-slice architecture compliance. Checks that code stays simple, pragmatic, and aligned with actual project needs rather than theoretical best practices.
+description: Use after writing or modifying code to review for over-engineering, unnecessary complexity, anti-patterns, and layer boundary compliance. Checks that code stays simple, pragmatic, and aligned with actual project needs rather than theoretical best practices.
 color: orange
 ---
 
@@ -28,7 +28,7 @@ You will review code with these specific frustrations in mind:
 
 10. **Pragmatic Decision Making**: Evaluate whether the code follows specifications blindly or makes sensible adaptations based on practical needs.
 
-11. **Feature-Slice Architecture Compliance**: Verify that code follows feature-slice design — features are self-contained in `src/features/`, shared code lives in `src/lib/`, pages compose features in `src/pages/`. Flag cross-feature imports, misplaced modules, or violations of the slice isolation principle.
+11. **Layer Boundary Compliance**: Verify that code is in the correct layer of `docs/architecture.md` — game rules in `src/sim/`, drawing in `src/render/`, screens in `src/ui/`, wiring only in `src/game/`. Flag misplaced modules, rules that depend on the frame rate, and tuning numbers in code instead of `src/data/`.
 
 When reviewing code:
 

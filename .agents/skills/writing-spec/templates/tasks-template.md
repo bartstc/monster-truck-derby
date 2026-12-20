@@ -19,11 +19,11 @@ last_updated: YYYY-MM-DD
 <!-- Mark parallelizable tasks with [P]. Mark tasks requiring sequential execution with [S]. -->
 
 <!-- Example:
-1. [S] Create `authStore` with `isAuthenticated` state — `src/features/auth/model/auth.store.ts` (R1, R2)
-2. [P] Create `loginMutation` — `src/features/auth/api/login.mutation.ts` (R1)
-3. [P] Create `LoginForm` component + tests — `src/features/auth/ui/LoginForm.tsx` (R1, R2)
-4. [S] Wire `/login` route into `AppRouter` — `src/app/router.tsx` (R1)
-5. [S] Add E2E test for login flow — `e2e/auth/login.spec.ts` (R1, R2)
+1. [S] Create the burn tuning — `src/data/burn.json` (R1)
+2. [S] Create `burnTrucks` + tests — `src/sim/combat/burn.ts` (R1, R2)
+3. [S] Call `burnTrucks` in the step — `src/sim/sim.ts` (R1)
+4. [P] Create `smokePass` — `src/render/passes/smoke-pass.ts` (R3)
+5. [P] Show the fire state in the HUD — `src/ui/Hud.tsx` (R3)
 -->
 
 ## 2. Error & Edge Cases
@@ -31,8 +31,8 @@ last_updated: YYYY-MM-DD
 <!-- OPTIONAL but recommended. Use GIVEN/WHEN/THEN format for precision. Cover failure modes, boundary conditions, and concurrent scenarios. If you skip this section, expect the agent to guess — and guess wrong. -->
 
 <!-- Example:
-- GIVEN the user is already authenticated, WHEN they navigate to /login, THEN redirect to dashboard.
-- GIVEN the API is unreachable, WHEN the user submits login, THEN display a network error with a retry button.
+- GIVEN a truck on fire, WHEN it gets a repair powerup that increases the HP above the limit, THEN the fire stops.
+- GIVEN two trucks on fire, WHEN both reach 0 HP in the same tick, THEN the truck with the lower entity id is eliminated first.
 -->
 
 ## 3. Acceptance Criteria
@@ -44,8 +44,7 @@ last_updated: YYYY-MM-DD
 <!-- OPTIONAL. Unresolved decisions that need human input before implementation can proceed. Each question should block a specific task from section 1. Remove questions as they're resolved and update the relevant sections. -->
 
 <!-- Example:
-- [ ] Q1: Should we support "remember me" functionality? (blocks task 3)
-- [ ] Q2: Rate limiting strategy for login attempts — server-side only or client-side throttle too? (blocks task 2)
+- [ ] Q1: Who gets the KO when a truck burns out? (blocks task 2)
 -->
 
 ## 5. References

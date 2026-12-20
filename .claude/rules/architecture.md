@@ -1,40 +1,31 @@
 ---
 paths:
-  - "src/features/**"
+  - "src/**"
 ---
 
 # Architecture Rules
 
-## Project Structure
+## Layers
 
-- `src/features/` — feature modules that use the feature slice architecture
-- `src/lib/` — shared utilities, components, HTTP client, i18n, routing, theme
-  - `src/lib/api/` — the central API layer: queryOptions factories, mutationOptions factories, DTOs by resource
-  - `src/lib/permissions/` — utilities for permission gates. The available permissions are in `@/features/authv2/models/permissions`
-- `src/pages/` — route-level page components that compose features
-- `src/app/` — app-level config (App.tsx, Providers.tsx)
-- `e2e/` — Playwright end-to-end tests
-- `test-lib/` — test utilities, MSW handlers, fixtures
+| Layer     | Contains                                      | May import from                                                | Owns the library            |
+| --------- | --------------------------------------------- | -------------------------------------------------------------- | --------------------------- |
+| `app/`    | React root, `GameCanvas`                      | `game/`, `ui/`, shared                                         | `react`, `react-dom`        |
+| `game/`   | Connection of the layers, frame loop          | `sim/`, `input/`, `render/`, `audio/`, `ui/`, `debug/`, shared | —                           |
+| `sim/`    | All game rules, physics, bots                 | shared                                                         | `@dimforge/rapier3d-compat` |
+| `input/`  | Keyboard → `InputCommand`                     | `sim/` (types), shared                                         | —                           |
+| `render/` | Three.js scene, passes, camera, effects       | `sim/` (types), shared                                         | `three`                     |
+| `audio/`  | Web Audio                                     | `sim/` (types), shared                                         | —                           |
+| `ui/`     | Menus, HUD, results, stores                   | shared                                                         | `react`, `zustand`          |
+| `debug/`  | Tuning panel, stats, physics lines (dev only) | `sim/`, `render/`, shared                                      | `lil-gui`, `stats.js`       |
 
-## Feature Slice Layers
+"Shared" is `data/`, `lib/` and `types/`. `eslint.layers.mjs` enforces this table. The reasons are in `docs/architecture.md`.
 
-Each feature has four layers: `components/`, `application/`, `providers/`, `models/`.
+## Rules
 
-### Dependency rule
-
-| Layer          | May import from                                  |
-| -------------- | ------------------------------------------------ |
-| `components/`  | `application/`, `providers/`, `models/`, `lib/*` |
-| `application/` | `providers/`, `models/`, `lib/*`                 |
-| `providers/`   | `models/`, `lib/api/`, `lib/*`                   |
-| `models/`      | `lib/api/`, `lib/*`                              |
-
-**Cross-slice primitives:** `features/auth/` and `features/authv2/` are cross-cutting concerns. All feature slices may import from them.
-
-### Additional rules
-
-- `providers/` is the data access gateway. Code for a specific library (React Query and others) stays in this layer and never goes outside it.
-- API logic starts in `src/lib/api/` (queryOptions factories, mutations, DTOs by resource). Then the `providers/` of the related feature expose it.
-- Query files expose `queryOptions` factories. Hook composition belongs in `providers/`, not in API files.
-- Keep related files together: component, story and test.
-- Before you write a generic helper, hook or UI component, list `src/lib/` (and `src/lib/components/`). Use again what exists. New generic code goes in `lib/`. Never make a copy of it in a feature.
+- A game rule belongs in `sim/`. If the result of a match changes when you remove the code, the code is a game rule.
+- `render/`, `audio/` and `ui/` read the sim. They never write to it.
+- Two layers that must work together meet in `game/`.
+- `input/`, `render/` and `audio/` import types and constants from `sim/`, not its systems.
+- Keep related files together: source and test.
+- No `index.ts` that only re-exports. No `utils/` folder.
+- Before you write a generic helper, list `src/lib/` and `src/types/`. Use again what exists.

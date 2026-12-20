@@ -1,34 +1,36 @@
 ---
 title: Named Effect
 category: Component Patterns
-layer: components/
-composedWith: facade-hook, pure-component
+layer: app/, ui/
+composedWith: pure-component
 ---
 
 ## Named Effect
 
-Pass named function expressions to `useEffect` instead of anonymous arrows. Intent is visible at a glance: `useEffect(function trackWindowWidth() { ... }, [])`. Reveals over-responsibility and unnecessary effects during review — if you can't name it clearly, you probably shouldn't have it.
+Pass named function expressions to `useEffect` instead of anonymous arrows. Intent is visible at a glance: `useEffect(function runGame() { ... }, [])`. Reveals over-responsibility and unnecessary effects during review — if you can't name it clearly, you probably shouldn't have it.
 
 ### Constraints
 
-- The name **is** the documentation. `trackWindowWidth` tells reviewers what the effect does without reading the body.
+- The name **is** the documentation. `runGame` tells reviewers what the effect does without reading the body.
 - If naming the effect is hard, the effect is doing too much. Split it or question whether it's needed at all.
-- Works especially well in facade hooks where multiple effects may coexist — named effects turn the hook into a readable table of contents.
+- Each effect that starts something returns a cleanup function. StrictMode mounts each component two times in development, so the cleanup must be complete and you must be able to call it more than once.
+- Never use an effect for work that occurs each frame. That work belongs to the loop in `src/game/`.
 
 ### Example
 
 ```tsx
-function useWindowWidth() {
-  const [width, setWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 0
-  );
+export const GameCanvas = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(function trackWindowWidth() {
-    const handleResize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+  useEffect(function runGame() {
+    if (!containerRef.current) return;
+
+    const game = new Game(containerRef.current);
+    game.start();
+
+    return () => game.dispose();
   }, []);
 
-  return width;
-}
+  return <div ref={containerRef} className="game-canvas" />;
+};
 ```

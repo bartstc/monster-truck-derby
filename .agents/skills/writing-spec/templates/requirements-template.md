@@ -21,8 +21,8 @@ last_updated: YYYY-MM-DD
 <!-- REQUIRED. Behavioral requirements using EARS notation: "WHEN [condition] THE SYSTEM SHALL [behavior]." Each requirement gets a stable ID (R1, R2, …) for traceability in tasks.md. Focus on observable behavior, not implementation. -->
 
 <!-- Example:
-- **R1**: WHEN a user submits the login form with valid credentials, THE SYSTEM SHALL redirect to the dashboard within 2 seconds.
-- **R2**: WHEN the API returns a 401, THE SYSTEM SHALL display an inline error message and preserve form input.
+- **R1**: WHEN the HP of a truck is less than 10% of its maximum, THE SYSTEM SHALL decrease the HP by 5 each second.
+- **R2**: WHEN a burning truck reaches 0 HP, THE SYSTEM SHALL eliminate it and emit one `eliminated` event.
 -->
 
 ## 3. Non-Goals / Out of Scope

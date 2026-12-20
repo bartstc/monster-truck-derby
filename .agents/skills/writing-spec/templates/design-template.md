@@ -16,35 +16,32 @@ last_updated: YYYY-MM-DD
 
 <!-- REQUIRED. The core of the design. List every building block that is ADDED, MODIFIED, or DELETED. Reference by name and type — do NOT define implementation internals. Internals live in the building-blocks catalog (`.agents/skills/building-blocks/rules/{name}.md`) and existing code. -->
 
-<!-- Use building block types from the catalog (e.g., queryOptions, mutation, component, store, machine, route, hook, service, type). For changes that don't map to a typed building block, use the target file path + a short description instead. -->
+<!-- Use building block types from the catalog (e.g., sim-system, sim-event, bot-behavior, render-pass, data-file, store, pure-component). For changes that don't map to a typed building block, use the target file path + a short description instead. -->
 
 <!-- A block that hit a complexity signal in Phase 2 either appends a contract link or records why a contract was skipped:
-- `checkoutFlow` (custom) — see `contracts/checkout-flow.md`
-- `fooStore` (store) — contract skipped: shape is flat
+- `chargeTarget` (bot-behavior) — see `contracts/charge-target.md`
+- `hudStore` (store) — contract skipped: shape is flat
 -->
 
 ### Added
 
 <!-- Example:
-- `loginMutation` (mutation) — handles POST /auth/login
-- `LoginForm` (component) — form with email/password fields
-- `useAuthRedirect` (hook) — redirects authenticated users away from login
-- `src/app/routes/login.tsx` — route entry for /login
+- `burnTrucks` (sim-system) — damages trucks that are below the fire limit
+- `smokePass` (render-pass) — draws smoke for trucks with low HP
+- `src/data/burn.json` (data-file) — fire limit and damage
 -->
 
 ### Modified
 
 <!-- Example:
-- `AppRouter` (route) — add /login route
-- `authStore` (store) — add `isAuthenticated` derived state
-- `src/i18n/en/auth.json` — add login form translation keys
+- `src/sim/sim.ts` — call `burnTrucks` after the damage system
+- `hudStore` (store) — add `isBurning`
 -->
 
 ### Deleted
 
 <!-- Example:
-- `legacyLoginPage` (component) — replaced by LoginForm
-- `src/app/redirects.ts` — remove legacy /signin redirect
+- `DamageFlash` (pure-component) — replaced by the smoke
 -->
 
 ## 2. Design Decisions
@@ -54,8 +51,8 @@ last_updated: YYYY-MM-DD
 <!-- OPINIONATED CALL: Keep this section short — 2-4 decisions max. If you need more, the feature should probably be split. -->
 
 <!-- Example:
-- **Auth strategy**: Use httpOnly cookies over localStorage tokens — XSS mitigation outweighs the convenience tradeoff.
-- **Form library**: Use native controlled inputs, not react-hook-form — form is simple enough that a dependency isn't justified.
+- **Owner of the fire state**: derive it from the HP, do not store a flag — one source of truth, and no extra data in the snapshot.
+- **Smoke**: instanced quads with a Bayer discard, not alpha blending — no sorting, and only palette colors.
 -->
 
 ## 3. Boundaries
@@ -65,22 +62,22 @@ last_updated: YYYY-MM-DD
 ### ✅ Always (proceed without asking)
 
 <!-- Example:
-- Create new files in `src/features/auth/`
-- Add unit tests alongside components
+- Create new files in `src/sim/combat/`
+- Add sim tests next to the systems
 -->
 
 ### ⚠️ Ask First (needs human approval)
 
 <!-- Example:
-- Modify API contracts or request/response types
+- Change `InputCommand` or `SimEvent` in `src/sim/types.ts`
 - Add new dependencies to package.json
-- Change database schema
+- Update the golden hash
 -->
 
 ### 🚫 Never (hard stops)
 
 <!-- Example:
-- Modify `src/core/auth/` internals
+- Import `three` or `react` in `src/sim/`
+- Change the version of `@dimforge/rapier3d-compat`
 - Remove or disable existing tests
-- Commit secrets or credentials
 -->

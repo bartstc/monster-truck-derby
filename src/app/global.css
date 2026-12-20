@@ -1,0 +1,19 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--ink-0);
+  color: var(--steel-2);
+  font-family: monospace;
+}
+
+.game-canvas {
+  display: grid;
+  place-content: center;
+  height: 100%;
+}

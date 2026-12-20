@@ -26,9 +26,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile --ignore-scripts
       - name: Install Playwright Browsers
-        run: pnpm exec playwright install chromium --with-deps
+        run: pnpm exec playwright install chromium firefox --with-deps
       - name: Run Playwright tests
-        run: pnpm exec playwright test --project=chromium
+        run: pnpm exec playwright test --project=chromium --project=firefox
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

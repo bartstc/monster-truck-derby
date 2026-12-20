@@ -10,10 +10,10 @@ A structured catalog of typed test-related building blocks, optimized for AI age
 
 ## Building Block Categories
 
-| Category               | Blocks | Description                                                                                |
-| ---------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| Tests                  | 4      | Storybook play-function tests, Vitest hook tests, lib/api factory tests, Vitest unit tests |
-| Support Infrastructure | 2      | MSW handler factories, deterministic test data fixtures                                    |
+| Category               | Blocks | Description                                                                     |
+| ---------------------- | ------ | ------------------------------------------------------------------------------- |
+| Tests                  | 5      | Unit tests, headless sim tests, determinism, hooks and components, visual tests |
+| Support Infrastructure | 1      | Deterministic test data fixtures                                                |
 
 ## How It Works
 

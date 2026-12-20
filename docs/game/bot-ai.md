@@ -1,0 +1,49 @@
+# Bot AI
+
+A bot is a function: `(read-only view of the sim, memory, generator) → InputCommand`. It runs in `src/sim/ai/`, at the
+tick rate or every third tick. It never calls the physics API. Thus, a bot has the same limits as a player, and a server
+can run the same bots.
+
+## States
+
+`selectTarget → charge → ram → recover → selectTarget`, with `evade`, `pickup` and `unstick` from other states.
+
+1. **Select a target** every 0.5 s. Give each enemy a score:
+   `w1·(1/dist) + w2·(1 − hp%) + w3·attacksMe + w4·isHuman·bias − w5·pathBlocked`.
+   Keep the current target unless a new score is more than 25% better. Without this rule, the bot changes its mind too often.
+2. **Charge.** Aim at the position where the target will be: `pos + vel · tLead`. `tLead` is `dist / max(speed, 8)`,
+   1.2 s at most. Boost when the angle is less than 10° and the distance is less than 25 m.
+3. **Ram.** Within 6 m, the bot commits. It changes its steer by 0.2 at most for each tick, without handbrake.
+4. **Recover.** After an impact, reverse for 0.6 s with opposite steer. Then select a target again.
+5. **Avoid walls.** Three rays (forward and ±30°, length `4 + speed · 0.4`) against the static arena only. When a wall
+   is between the bot and its target, use the waypoints of the arena.
+6. **Unstick.** When the speed is less than 1 m/s for 1.5 s with throttle, or when the truck is upside down, reverse for
+   1 s. If this does not help, use the flip command.
+7. **Launch lanes.** The arena data lists ramps with an entry, an exit and a landing zone. When a target is in a landing
+   zone, an aggressive bot can jump on it.
+
+The memory and the timers are part of the serialized sim state. Angles use `src/sim/math/det.ts`.
+
+## Difficulty
+
+The values are in `src/data/ai.json`.
+
+| Value                  | Easy | Normal    | Hard    |
+| ---------------------- | ---- | --------- | ------- |
+| Reaction delay (ticks) | 18   | 9         | 4       |
+| Steer noise (±)        | 0.25 | 0.12      | 0.04    |
+| Lead prediction        | off  | 0.6       | 1.0     |
+| Boost usage            | rare | normal    | optimal |
+| Bias to the human      | 0.6  | 1.0       | 1.2     |
+| Launch lanes           | no   | sometimes | yes     |
+
+The reaction delay is a ring buffer of observations. The bot reacts to the world as it was N ticks ago, and this feels
+human. On Easy and Normal, 2 bots at most can target the player at the same time.
+
+## Proof
+
+These are `sim-test` blocks, without a browser:
+
+- A bot hits a static target within 10 s, for 10 seeds.
+- A bot is never stuck for more than 5 s in the arena.
+- 8 bots have a winner in 3 minutes, in 95% of the seeds or more.

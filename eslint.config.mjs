@@ -6,12 +6,11 @@ import reactPlugin from "eslint-plugin-react";
 import prettierPluginRecommended from "eslint-plugin-prettier/recommended";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import importX from "eslint-plugin-import-x";
-import storybookPlugin from "eslint-plugin-storybook";
 import vitest from "@vitest/eslint-plugin";
 import reactRefresh from "eslint-plugin-react-refresh";
 import reactYouMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 
-import { featureSliceConfig } from "./eslint.feature-slices.mjs";
+import { layersConfig } from "./eslint.layers.mjs";
 
 const noAnonymousUseEffectRule = [
   "error",
@@ -33,17 +32,6 @@ const reactHooksRecommended = {
   rules: reactHooks.configs.flat["recommended-latest"].rules,
 };
 
-const baseNoRestrictedImports = {
-  patterns: ["react-router"],
-  paths: [
-    {
-      importNames: ["default"],
-      message: `Instead of default import, please use import { method } from "ramda" instead.`,
-      name: "ramda",
-    },
-  ],
-};
-
 const noTestsDirectoryRule = [
   "error",
   {
@@ -55,15 +43,7 @@ const noTestsDirectoryRule = [
 
 export default defineConfig(
   {
-    ignores: [
-      "**/dist",
-      "**/storybook-static/**",
-      "**/reports/**",
-      "**/*.typegen.ts",
-      "**/public/mockServiceWorker.js",
-      "server/**",
-      "**/*.mdx",
-    ],
+    ignores: ["**/dist", "**/reports/**", "**/coverage/**"],
   },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
@@ -73,7 +53,6 @@ export default defineConfig(
   reactPlugin.configs.flat["jsx-runtime"],
   prettierPluginRecommended,
   reactYouMightNotNeedAnEffect.configs.recommended,
-  ...storybookPlugin.configs["flat/recommended"],
 
   {
     languageOptions: {
@@ -166,8 +145,12 @@ export default defineConfig(
           allowAsStatement: true,
         },
       ],
-      "testing-library/await-async-events": ["off"],
       "react/display-name": "error",
+      // Same as `noUnusedParameters` in TypeScript: a leading underscore marks an unused parameter.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
@@ -206,7 +189,6 @@ export default defineConfig(
         },
       ],
       "@typescript-eslint/no-unsafe-enum-comparison": "error",
-      "no-restricted-imports": ["error", baseNoRestrictedImports],
       "no-restricted-syntax": noAnonymousUseEffectRule,
       "@typescript-eslint/member-ordering": [
         "warn",
@@ -243,9 +225,9 @@ export default defineConfig(
     },
   },
   {
-    // AIDEV-NOTE: Tooling (Storybook CSF, Vite/Vitest/Playwright configs)
-    // requires default exports; everything else uses named exports.
-    files: ["**/*.stories.tsx", "**/*.config.ts", ".storybook/**"],
+    // AIDEV-NOTE: Tooling (Vite/Vitest/Playwright configs) requires
+    // default exports; everything else uses named exports.
+    files: ["**/*.config.ts"],
     rules: { "import-x/no-default-export": "off" },
   },
   {
@@ -260,7 +242,13 @@ export default defineConfig(
       "@typescript-eslint/no-unsafe-return": "off",
     },
   },
-  ...featureSliceConfig({ baseNoRestrictedImports }),
+  {
+    // AIDEV-NOTE: There is no React in e2e/. Playwright fixtures call a function
+    // named `use`, and this rule reads it as the React `use` hook.
+    files: ["e2e/**/*.ts"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
+  ...layersConfig({ baseNoRestrictedSyntax: noAnonymousUseEffectRule }),
   {
     files: ["src/**/__tests__/**"],
     rules: {

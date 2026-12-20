@@ -1,125 +1,70 @@
 # Testing Practices
 
-This document gives the reasons for how we write tests. It covers which tier owns what, where to use mocks, what to
-keep real, and which signals show that the production code must change instead of the test. The `test-building-blocks`
-skill tells you how to write each type of test. This document gives the reasons, so that you can apply a rule to a case
-that the rule does not mention.
+This document gives the reasons for how we write tests. It covers which tier owns what, what to keep real, and which
+signals show that the production code must change instead of the test. The `test-building-blocks` skill tells you how to
+write each type of test.
 
 Audience: developers and AI agents who write or review tests in this repo.
 
 ## 1. Tiers
 
-- **Unit (Vitest, jsdom):** pure logic (mappers, value objects, selectors), XState machines, `lib/api/` factories
-  (request shape and error mapping), and hooks that have a contract of their own.
-- **Component (Storybook play functions, real browser through Vitest browser mode):** a component or a composition of
-  components with its real hooks, stores and providers, and the business paths through it. All behavior that depends on
-  the browser engine (layout, focus, overlays, portals) also belongs here.
-- **E2E (Playwright):** a few critical journeys across pages against the local API server. Refer to
+- **Unit (Vitest, node):** pure functions. Damage, steering, the generator, deterministic math, camera snap, rpm.
+- **Sim (Vitest, node):** the real sim with the real physics, for many ticks, without a browser. Driving, crushes, bots,
+  match rules. **This is the main tier of this project.**
+- **Determinism:** the golden hash, the replay and the restore. In Node, and in two browsers through Playwright.
+- **Component (Vitest, jsdom):** menus, the HUD, hooks.
+- **E2E (Playwright, Chromium and Firefox):** the page starts, draws and reacts to the keys. Refer to
   [e2e-testing.md](./e2e-testing.md).
-- **Visual (stories with the tag `visual`, Vitest browser mode `toMatchScreenshot`):** the appearance of shared
-  components and a few key compositions: layout, spacing, color, typography, theme. It adds to the assertions of the
-  play function and never replaces them. Only this tier takes screenshots, never E2E. Refer to
-  [visual-testing.md](./visual-testing.md).
+- **Visual (Playwright, container):** the appearance of static screens. Refer to [visual-testing.md](./visual-testing.md).
 
-Each behavior has one owner tier. Unit tests cover branches and edge cases that are difficult to reach through the UI.
-Stories cover the main states that a user can see and the paths through them. By default, a journey with many steps in
-one feature is a story. A journey across pages is E2E.
+Each behavior has one owner tier. When two tiers can prove a behavior, use the one that is faster. A sim test runs
+hundreds of ticks in the time that a browser needs to start.
 
 ## 2. Principles
 
-**Select the unit that keeps the test stable.** Usually, that unit is a behavior: a component with its hooks and
-children, or a `lib/api/` factory with its error mapping. Sometimes it is one hook, machine or function that has
-sufficient logic of its own for direct tests: many paths, or many steps that depend on each other. Do not do a test of
-a part that only sends calls to its neighbors (a `providers/` re-export, a pass-through hook). Such a test breaks when
-you refactor and finds nothing. A wide unit gives a failure that is less local. A narrow unit gives more tests that
-break when the structure changes. Split where the complexity is.
+**The sim needs no mocks.** Its inputs are commands, data and a seed. If a sim test needs a mock, the sim has a hidden
+dependency, and that is the defect.
 
-**Use mocks at the network seam.** `src/lib/api/` is our service layer. It sends the request, changes transport
-failures into domain errors and writes logs. MSW intercepts below it. Thus, a test runs all of our own code (URL,
-payload, query keys, error mapping, TanStack Query, stores, hooks, child components) and fakes only the world outside
-the app. This is the rule "mock only types you own" applied to HTTP: the wire is the edge. But a handler is still our
-belief about a contract that another party owns, and nothing keeps that belief true automatically. Thus, we type handler
-bodies with the DTO and build them from typed fixtures. For an API that we do not own and cannot trust, `lib/api/`
-validates the response.
+**Keep the physics real.** The contact, the bounce and the order are what we test. Rapier runs in Node.
 
-Sometimes there is no wire to intercept (a vendor SDK with its own transport, WebSocket, clipboard, file download).
-Then put the client in an owned wrapper module in `lib/` and use a mock for that wrapper. If no wrapper exists, add one,
-so that the mock has a seam.
+**Control the inputs, not the functions.** Give a seed, not a mock of the generator. Call `step` N times, do not use fake
+timers. Give a small tuning object, not a mock of a JSON file.
 
-Stubs of hooks and child components remove the logic that decides if the feature works. A React hook is also an
-import, not an injected role. Thus, a mock of a hook connects the test to a file path, not to a contract.
+**Assert limits, not exact results.** Tuning changes often. "The bot hits the target within 10 s" survives a change. "The
+truck is at x = 12.384" does not. Only the golden hash is exact, and its purpose is to find each change.
 
-**Use a provider, not a mock, for context.** Context providers are the DI seam. A hook that reads context is a consumer.
-A mock of that hook removes the behavior under test together with the missing context. A provider makes the context an
-explicit input of the test, so that the negative case differs by one prop. Reusable providers are in `src/test-lib/`
-(`TestQueryProvider`, `TestAuthProvider`) and `src/test-lib/storybook/` (decorators). For a single case, give the value
-inline in the test.
+**Use more than one seed for a claim about bots or balance.** One seed is an example, not a proof.
 
-**Not every test has sufficient value.** The cost of maintenance, not the cost of the first version, limits how many
-tests a team can keep. Write a test when all of these conditions are true:
+**One behavior for each test.** The name says what the player gets, not how the code does it.
 
-- It pins something that a user or consumer can see (or a contract, for example request shape or error mapping).
-- A probable regression causes it to fail.
-- Its maintenance costs less than its value.
+## 3. The Golden Hash
 
-There is no coverage target. Coverage comes from tests of behaviors.
+The hash changes when the sim changes. That is correct after a tuning change, and a defect in all other cases.
 
-## 3. Conventions with caveats
+1. First find out why the hash changed.
+2. If the change of the sim was intended, ask the dev for approval and update the hash in the same commit.
+3. If Node and a browser give different hashes, never update it. The sim is not deterministic.
 
-- **Role selectors first** (`getByRole` with an accessible name, then label, then text, then test id). Here, "role"
-  means the ARIA role. Roles show how users find controls. If you cannot select a role, that is an accessibility
-  finding.
-- **`userEvent`, with `await`.** Never use `fireEvent`. With fake timers, create the user with
-  `advanceTimers: vi.advanceTimersByTime`.
-- **`waitFor`** gets one assertion in each callback and is never empty. For elements, prefer `findBy*`.
-- **A negative assertion needs a positive control** in the same test or suite. If not, it passes vacuously.
-- **Assert first what the user sees.** In UI code, the DOM is the natural oracle. Calls and store state come second.
+## 4. What We Do Not Test
 
-## 4. When a stub is justified
+- Feel and look. The dev judges them from a build, a screenshot or a recording.
+- Constants, tuning values and type declarations.
+- Shaders, Three.js and Rapier themselves.
+- A frame of a match against a screenshot.
 
-In addition to MSW at the network, a stub is justified only in these cases:
+## 5. Design-Smell Signals
 
-1. A source of non-determinism: `Date.now`, `crypto.randomUUID`, `Math.random`, timers.
-2. A side-effect sink that only receives writes and that the user does not see in the DOM of the test: toasts
-   (`spyOnToast`), logging, analytics.
-3. A browser or platform capability that cannot run in the test: clipboard, file download. Use a mock for the `lib/`
-   wrapper.
-4. An XState actor or action, injected with `machine.provide({ actors, actions })`. This is the DI seam of the machine.
-5. A child that cannot run in the test environment (canvas, heavy charts), when the subject is the logic of the parent.
-   Put the stub at the props boundary of the child, and cover the child in its own story.
+| Signal                                              | Probable cause                                        | Fix                                            |
+| --------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------- |
+| A sim test needs a mock                             | The sim reads something that is not an input          | Make it a command, data or a part of the state |
+| A sim test needs jsdom                              | DOM code in the sim                                   | Move it to `input/`, `render/` or `ui/`        |
+| A test fails for one seed                           | A real edge case                                      | Fix the sim, do not remove the seed            |
+| Each tuning change breaks many tests                | Exact results in tests                                | Assert a limit                                 |
+| A component test needs a running game               | The component reads the game and not the store        | Read the HUD store                             |
+| A game rule can be tested only in E2E               | The rule is outside `sim/`                            | Move the rule                                  |
+| The golden hash changes after a change in `render/` | The renderer writes to the sim, or uses its generator | Remove the write                               |
 
-Add a comment of one line next to the mock that gives the reason.
+## 6. Coverage
 
-## 5. Design-smell signals
-
-Pain with mocks is feedback about the design. Mocks make weak design worse, for example tight coupling and
-responsibilities in the wrong place. Change the production code, not the test.
-
-| Signal in the test                                         | Probable cause                                                       | Fix                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| You need `vi.mock` for an app hook or a `lib/api/` export  | The hook reads context or does I/O directly                          | Make the inputs parameters, move the I/O into `lib/api/`         |
-| More than two MSW overrides to reach one state             | The component controls too much, or the API is too chatty            | Move the orchestration into a use-case hook or machine           |
-| The fixture override is longer than the test body          | The template does not cover the usual case                           | Fix the template, or make the input type of the subject narrower |
-| Large setup to reach one behavior                          | The subject is too large, or an abstraction is missing               | Split the subject or add a hook or machine                       |
-| The test needs `getByTestId`                               | A role or accessible name is missing                                 | Fix the component                                                |
-| Pure logic that you can reach only through the DOM         | The logic is in a component                                          | Move it to a plain function and do a direct test of it           |
-| The test branches on the string of an error message        | The consumer reads transport errors                                  | Map to a domain error class in `lib/api/`                        |
-| The test still passes after you delete the code it covers  | A vacuous assertion, or a mock gives the answer                      | Make the assertion stronger, remove the mock                     |
-| A screenshot is the only assertion on an interactive story | No test of the behavior, and reviewers approve diffs without a check | Add play assertions, keep the screenshot as an addition          |
-| A visual threshold went up to make CI green                | It hides a real regression or nondeterminism                         | Find the source (motion, clock, data, fonts) and fix it          |
-
-## 6. References
-
-- Freeman, Pryce, Mackinnon, Walnes, _Mock Roles, not Objects_ (2004): only mock types you own, wrap third-party code,
-  too many mocks is a smell.
-- Fowler, [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html) and
-  [On the Diverse and Fantastical Shapes of Testing](https://martinfowler.com/articles/2021-test-shapes.html).
-- [_Software Engineering at Google_, ch. 13](https://abseil.io/resources/swe-book/html/ch13.html): prefer real, then
-  fake, then stub, and wrap an API and use the double for the wrapper.
-- Khorikov, [Unmanaged dependencies](https://khorikov.org/posts/2021-11-29-unmanaged-dependencies-explained/) and
-  [Mocking types you own](https://khorikov.org/posts/2020-06-15-mocking-types-that-you-own/).
-- Cooper, _TDD, Where Did It All Go Wrong_ ([summary](https://herbertograca.com/2018/08/27/distillation-of-tdd-where-did-it-all-go-wrong/)).
-- Dodds, [Stop mocking fetch](https://kentcdodds.com/blog/stop-mocking-fetch),
-  [Write tests. Not too many. Mostly integration.](https://kentcdodds.com/blog/write-tests),
-  [Common mistakes with RTL](https://kentcdodds.com/blog/common-mistakes-with-react-testing-library).
-- TkDodo, [Testing React Query](https://tkdodo.eu/blog/testing-react-query).
+Coverage finds code without tests. It is not a goal. `sim/` should have high coverage. `render/` and `audio/` have low
+coverage, and this is correct.

@@ -166,10 +166,10 @@ WHEN [condition] THE SYSTEM SHALL [behavior].
 
 Each requirement gets a stable ID (R1, R2, R3, …) for traceability. Tasks in `tasks.md` (Section 1) refer to these IDs.
 
-**Why EARS?** Traditional requirements are often vague ("the form should validate properly"). EARS makes each
+**Why EARS?** Traditional requirements are often vague ("trucks with low HP should burn properly"). EARS makes each
 requirement a clear statement that you can test, and that constrains exactly one behavior that you can observe. The
-agent cannot misinterpret "WHEN the login form is submitted with an empty email field, THE SYSTEM SHALL display an
-inline validation error without making an API call."
+agent cannot misinterpret "WHEN the HP of a truck is less than 10% of its maximum, THE SYSTEM SHALL
+decrease the HP by 5 each second until the elimination."
 
 Alistair Mavin developed EARS at Rolls-Royce. The paper
 [_Easy Approach to Requirements Syntax (EARS)_](https://ieeexplore.ieee.org/document/5328509) documents it. EARS has
@@ -183,7 +183,7 @@ five patterns:
 | Unwanted behavior | IF [condition] THEN THE SYSTEM SHALL [behavior] | Error handling, fallbacks                    |
 | Optional          | WHERE [feature] THE SYSTEM SHALL [behavior]     | A behavior that you can configure            |
 
-In practice, most frontend requirements use the event-driven pattern (WHEN/SHALL).
+In practice, most requirements use the event-driven pattern (WHEN/SHALL).
 
 #### Section 3: Non-Goals (required)
 
@@ -206,13 +206,13 @@ Example:
 ```markdown
 ### Added
 
-- `loginMutation` (mutation) — handles POST /auth/login
-- `LoginForm` (component) — form with email/password fields
+- `burnTrucks` (sim-system) — damages trucks that are below the fire limit
+- `smokePass` (render-pass) — draws smoke for trucks with low HP
 
 ### Modified
 
-- `AppRouter` (route) — add /login route
-- `authStore` (store) — add `isAuthenticated` derived state
+- `src/sim/sim.ts` — call `burnTrucks` after the damage system
+- `hudStore` (store) — add `isBurning`
 ```
 
 #### Section 2: Design Decisions (required for non-trivial features)
@@ -224,9 +224,9 @@ This section lists the key choices with a short reason: what you selected, what 
 
 This section has three tiers. They control what the agent can do without a human:
 
-- ✅ **Always** — continue without a question (for example, create files in `src/features/auth/`)
-- ⚠️ **Ask first** — needs human approval (for example, change API contracts, add dependencies)
-- 🚫 **Never** — hard stops (for example, change core auth internals, remove tests, commit secrets)
+- ✅ **Always** — continue without a question (for example, create files in `src/sim/combat/`)
+- ⚠️ **Ask first** — needs human approval (for example, change `SimEvent`, add dependencies, update the golden hash)
+- 🚫 **Never** — hard stops (for example, import `three` in `src/sim/`, remove tests, commit secrets)
 
 This pattern comes from
 [the GitHub analysis of 2,500+ agent configuration files](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/).
@@ -251,9 +251,9 @@ This section is an ordered list of tasks that you can test independently. Each t
 This section uses the **GIVEN/WHEN/THEN** format (from BDD) for precision:
 
 ```
-GIVEN the user is already authenticated,
-WHEN they navigate to /login,
-THEN redirect to dashboard.
+GIVEN a truck on fire,
+WHEN a repair powerup increases its HP above the limit,
+THEN the fire stops.
 ```
 
 If you skip this section, the agent will guess, and the guess will be wrong.
@@ -263,7 +263,7 @@ If you skip this section, the agent will guess, and the guess will be wrong.
 - **Acceptance Criteria** (optional) — a high-level checklist for "done". It often repeats the requirements, if the
   requirements are precise.
 - **Open Questions** (optional) — decisions without an answer that block specific tasks.
-- **References** (optional) — links to related specs, mockups, API docs.
+- **References** (optional) — links to related specs, reference images, `docs/game/`.
 
 ### `contracts/` — Design fragments for complex blocks (optional)
 
@@ -273,7 +273,7 @@ does not work for **complex blocks**. A complex block has one or more of these s
 - It moves through many states.
 - It contains structured internal state.
 - It encodes branching domain rules.
-- It coordinates across slices.
+- It coordinates across layers.
 - It matches no canonical pattern.
 
 Their design becomes clear during spec writing, but it has no location unless `design.md` becomes too large.
@@ -336,7 +336,7 @@ The agent fixes the issues before it shows the final spec for the approval of th
 ## Building blocks
 
 Building blocks are typed, named patterns. They are the architectural vocabulary of the project. When a spec says
-`loginMutation (mutation)`, that name maps to a specific pattern with defined constraints, a layer, and a canonical code
+`burnTrucks (sim-system)`, that name maps to a specific pattern with defined constraints, a layer, and a canonical code
 example.
 
 ### The catalog
@@ -350,50 +350,40 @@ The building blocks catalog is in `skills/building-blocks/`. It uses progressive
 
 ### Block categories
 
-| Category           | Blocks                                                                                                                              | What they cover                                                      |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Data Fetching      | `mutation-hook`, `query-options-factory`, `query-keys-factory`, `dto-model`                                                         | Server reads and writes, cache keys, API response types              |
-| State Management   | `store`, `provider`                                                                                                                 | Zustand stores, dependency injection with React Context              |
-| App Orchestration  | `use-case-hook`                                                                                                                     | Operations at feature level that compose mutations and notifications |
-| Component Patterns | `notification-hook`, `pure-component`, `compound-component`, `form`, `hoc`, `error-boundary`, `page`, `facade-hook`, `named-effect` | UI components, hooks, and composition patterns                       |
-| Data Modeling      | `frontend-model`, `value-object`                                                                                                    | Domain types, groups of logic based on values                        |
+| Category   | Blocks                                                                                        |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| Simulation | `sim-system`, `sim-event`, `bot-behavior`, `value-object`                                     |
+| Rendering  | `render-pass`                                                                                 |
+| Data       | `data-file`                                                                                   |
+| UI         | `store`, `provider`, `pure-component`, `compound-component`, `error-boundary`, `named-effect` |
 
 ### How specs refer to building blocks
 
 In `design.md` (Building Blocks Diff), each entry refers to a block by name and type:
 
 ```markdown
-- `addToCartMutation` (mutation-hook) — handles PUT /carts/:id
+- `burnTrucks` (sim-system) — damages trucks that are below the fire limit
 ```
 
-Then the agent reads `rules/mutation-hook.md` to understand the implementation pattern: the conventions for error
-handling, the approach to cache invalidation, the shape of the return tuple, and more.
+Then the agent reads `rules/sim-system.md` to understand the implementation pattern: the parameters, the order of
+the entities, how to emit events, and more.
 
 ---
 
 ## Architecture integration
 
-The spec system works in the feature slice architecture of the project, which `docs/architecture.md` documents. These
-key architectural constraints have an effect on spec writing:
+The spec system works in the layers of the project, which `docs/architecture.md` documents. These constraints have an
+effect on spec writing:
 
-**Feature layers:** Each feature has four layers: `components/`, `application/`, `providers/`, `models/`. Building
-blocks map to specific layers (for example, `mutation-hook` → `providers/`, `use-case-hook` → `application/`).
+**Layers:** Building blocks map to layers (for example, `sim-system` → `sim/`, `render-pass` → `render/`). A feature
+usually touches more than one layer, so the design says how the information gets out of the sim: a `SimEvent`, a field
+of the sim state, or a field of the HUD snapshot.
 
-**Dependency rules:** Components and application import from models and providers. Providers and models have no
-internal feature dependencies. Code that is specific to a library (React Query, and more) stays in providers and never
-goes outside.
+**Dependency rules:** The sim imports no other layer. The layers meet only in `game/`.
 
-**API layer:** All HTTP logic starts in `src/lib/api/` (query options factories, mutations, DTOs by resource). Then the
-`providers/` of the related feature expose it.
+**Determinism:** If a feature changes the sim, the golden hash changes. The spec says so in the Boundaries section.
 
-**State management:**
-
-| Tool        | Use case                                                             |
-| ----------- | -------------------------------------------------------------------- |
-| XState      | State orchestration with explicit states and constrained transitions |
-| Zustand     | Complex local state (auth, modals, and more)                         |
-| React Query | Server state and caching                                             |
-| React state | Simple component state                                               |
+**Tuning:** The spec gives the start values, or it refers to `docs/game/`. The numbers go in `src/data/`.
 
 ---
 
@@ -410,11 +400,11 @@ over time. Refer to
 
 The system prevents these usual failure modes:
 
-**A spec that is really a task list.** "First create the model, then add the service" constrains the sequence but not
+**A spec that is really a task list.** "First create the type, then add the system" constrains the sequence but not
 the intent. The agent follows each step and still builds the wrong thing. Fix: write the requirements first, and then
 get the tasks from them.
 
-**Over-specification that becomes code.** If the spec includes TypeScript interfaces, database DDL, or code snippets,
+**Over-specification that becomes code.** If the spec includes TypeScript interfaces, or code snippets,
 it went from "what" into "how". Implementation details belong in building block patterns and the code that exists, not
 in the spec.
 

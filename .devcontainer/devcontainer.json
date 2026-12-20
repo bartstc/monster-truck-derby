@@ -6,8 +6,7 @@
   // "image": "mcr.microsoft.com/devcontainers/typescript-node:0-18",
   "build": { "dockerfile": "Dockerfile" },
   // Chromium needs shared memory well above Docker's 64MB default; at 64MB the
-  // browser page crashes when Vitest runs Storybook story files in parallel
-  // ("Browser connection was closed while running tests").
+  // browser page crashes when Playwright runs WebGL pages in parallel.
   "runArgs": ["--shm-size=1g"],
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/node/.claude"
@@ -28,23 +27,17 @@
         "streetsidesoftware.code-spell-checker",
         "streetsidesoftware.code-spell-checker-polish",
         "esbenp.prettier-vscode",
-        "riccardoforina.storybook-helper",
-        "styled-components.vscode-styled-components",
-        "unifiedjs.vscode-mdx",
         "vitest.explorer",
-        "lokalise.i18n-ally",
         "anthropic.claude-code"
       ]
     }
   },
 
   // Use 'forwardPorts' to make a list of ports inside the container available locally.
-  // 5173: Vite dev server, 6006: Storybook, 9323: Playwright HTML reporter
-  "forwardPorts": [5173, 6006, 9323],
+  // 5173: Vite dev server, 9323: Playwright HTML reporter
+  "forwardPorts": [5173, 9323],
 
   // Use 'postCreateCommand' to run commands after the container is created.
-  // For storybook-only tests
-  // "postCreateCommand": "bash -c 'gh auth login --hostname github.com --web --scopes public_repo,read:org,workflow && pnpm install && pnpm exec playwright install chromium --with-deps --only-shell'",
   // For full browser testing:
   //   gh auth login   — authenticates GitHub CLI (git push, PR workflows, gh commands)
   //   pnpm install    — installs project dependencies

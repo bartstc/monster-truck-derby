@@ -1,6 +1,6 @@
-# Frontend Building Blocks
+# Building Blocks
 
-A structured catalog of typed frontend building blocks, optimized for AI agents.
+A structured catalog of typed building blocks for the game, optimized for AI agents.
 
 ## Structure
 
@@ -10,13 +10,13 @@ A structured catalog of typed frontend building blocks, optimized for AI agents.
 
 ## Building Block Categories
 
-| Category           | Blocks | Description                                                                                                        |
-| ------------------ | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| Data Fetching      | 4      | Query factories, mutations, keys, DTOs                                                                             |
-| State Management   | 3      | Zustand stores, XState machines, React Context providers                                                           |
-| App Orchestration  | 1      | Use case hooks composing mutations + notifications                                                                 |
-| Component Patterns | 10     | Pure components, compound components, composers, forms, pages, HOCs, error boundaries, facade hooks, named effects |
-| Data Modeling      | 2      | Frontend models, value objects                                                                                     |
+| Category           | Blocks | Description                                                           |
+| ------------------ | ------ | --------------------------------------------------------------------- |
+| Simulation         | 4      | Sim systems, sim events, bot behaviors, value objects                 |
+| Presentation       | 1      | Render passes                                                         |
+| Data               | 1      | Data files                                                            |
+| State Management   | 2      | Zustand stores, React Context providers                               |
+| Component Patterns | 4      | Pure components, compound components, error boundaries, named effects |
 
 ## How It Works
 
@@ -35,8 +35,8 @@ A structured catalog of typed frontend building blocks, optimized for AI agents.
 ```markdown
 ---
 title: Block Display Name
-category: Data Fetching | State Management | App Orchestration | Component Patterns | Data Modeling
-layer: providers/ | application/ | components/ | models/ | lib/api/ | pages/
+category: Simulation | Presentation | Data | State Management | Component Patterns
+layer: sim/ | render/ | data/ | ui/ | app/
 composedWith: other-block-1, other-block-2
 ---
 

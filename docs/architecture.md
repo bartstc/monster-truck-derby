@@ -1,284 +1,174 @@
 # Architecture
 
+Monster Truck Derby is a browser game with a deterministic simulation at its center. The simulation does not know how
+the game looks or sounds. All other layers read it. This makes three things possible: tests without a browser, replays,
+and online multiplayer later without a rewrite.
+
 ## Core Technologies
 
-- **React 19** with TypeScript
-- **Vite 8** for build tooling
-- **React Query (TanStack Query)** for data fetching
-- **React Router 8** for routing
-- **i18next** for internationalization
-- **MSW 2** for API mocks
-- **Vitest 4** for unit and component tests
-- **Storybook 10** for component development
-- **Playwright** for E2E tests
-- **Zustand** for state management
-- **Chakra UI** for components
+- **Three.js** for rendering, without react-three-fiber
+- **Rapier** (`@dimforge/rapier3d-compat`) for physics
+- **React 19** for the menus, the HUD and the shell
+- **Zustand** for the state of the UI
+- **TypeScript**, **Vite 8**
+- **Vitest 4** for unit, sim and component tests
+- **Playwright** for E2E and visual tests
+- **lil-gui** and **stats.js** for debug tools
 
 ## Project Structure
 
+Folders with a star do not exist yet. The phase that needs them creates them.
+
 ```
 .
-├── e2e/           # End-to-end tests with Playwright
+├── e2e/               # Playwright journeys, visual tests, page objects
+├── public/assets/ *   # models, audio, fonts, each pack with its License.txt
+├── specs/             # Feature specs and lessons
 └── src/
-    ├── app/           # App-level configuration (App.tsx, Providers.tsx)
-    ├── features/      # Feature modules using feature slice architecture
-    │   ├── auth/      # Authentication feature (cross-cutting concern)
-    │   ├── carts/     # Shopping cart feature
-    │   ├── products/  # Product catalog feature
-    │   └── marketing/          # Feature with sub-feature slices
-    │       ├── components/     # Marketing-wide components
-    │       ├── providers/      # Marketing-wide providers
-    │       ├── models/         # Marketing-wide models
-    │       ├── rating/         # Sub-feature slice
-    │       │   ├── components/
-    │       │   ├── application/
-    │       │   ├── providers/
-    │       │   └── models/
-    │       └── reviews/        # Sub-feature slice
-    │           ├── components/
-    │           ├── application/
-    │           ├── providers/
-    │           └── models/
-    ├── lib/           # Shared libraries and utilities
-    │   ├── api/       # Centralized API layer (queries, mutations, DTOs)
-    │   ├── components/ # Reusable UI components
-    │   ├── http/      # HTTP client and error handling
-    │   ├── i18n/      # Internationalization setup
-    │   ├── router/    # Routing utilities
-    │   └── theme/     # Theme configuration
-    ├── pages/         # Route-level page components composing feature components & logic
-    └── test-lib/      # Testing utilities and fixtures
+    ├── app/           # React root, GameCanvas
+    ├── game/          # Connects the layers, owns the frame loop
+    ├── sim/           # Game rules and physics, pure TypeScript
+    │   ├── vehicle/ * # Vehicle controller, assists
+    │   ├── combat/ *  # Damage, crush, parts
+    │   ├── ai/ *      # Bots
+    │   ├── modes/ *   # Round flow, winner
+    │   └── math/ *    # det.ts, deterministic math
+    ├── render/        # Three.js: scene, passes, camera, effects
+    ├── audio/ *       # Web Audio
+    ├── input/ *       # Keyboard, key bindings
+    ├── ui/            # Menus, HUD, results, stores
+    ├── debug/ *       # Tuning panel, stats, physics lines (dev only)
+    ├── data/          # JSON: palettes, trucks, arenas, tuning
+    ├── lib/           # Generic helpers
+    ├── types/         # Generic TypeScript types
+    └── test-lib/ *    # Test fixtures and helpers
 ```
 
-## Feature Architecture
+## Dependency Rule
 
-Each feature uses the patterns of the feature slice architecture, with four layers:
+| Layer     | Can import from                                                |
+| --------- | -------------------------------------------------------------- |
+| `app/`    | `game/`, `ui/`, shared                                         |
+| `game/`   | `sim/`, `input/`, `render/`, `audio/`, `ui/`, `debug/`, shared |
+| `debug/`  | `sim/`, `render/`, shared                                      |
+| `input/`  | `sim/`, shared                                                 |
+| `render/` | `sim/`, shared                                                 |
+| `audio/`  | `sim/`, shared                                                 |
+| `ui/`     | shared                                                         |
+| `sim/`    | shared                                                         |
+| `data/`   | `lib/`, `types/`                                               |
+| `lib/`    | `types/`                                                       |
+| `types/`  | nothing                                                        |
 
-- **components/** - UI components. They are presentational and decoupled from business logic (application) and from
-  router state. They get data only through `providers/`.
-- **application/** - Business logic, portable state management (stores, FSMs, form validation), custom hooks. This
-  layer should not depend directly on router state or external APIs. It uses them only through `providers/`.
-- **providers/** - Hook composition and the data access gateway of the feature slice. This layer exposes query hooks,
-  mutations, loaders, and domain errors that come from `src/lib/api/`. When the DTO shape is different from the domain
-  model, the mapping function is here. The query or mutation hook applies it, so that consumers always receive the
-  correct type of domain model.
-  - The name of a file is the name of its primary export or re-export: `useCartProductsQuery` →
-    `use-cart-products-query.ts`, `useAddToCartMutation` → `use-add-to-cart-mutation.ts`.
-  - Provider hooks get all their dependencies (ids, filters) as parameters and never read React context. Thus, you can
-    call them from any tree, and you can test them without extra providers.
-- **models/** - Only definitions of domain types. This layer exposes the frontend models of the feature. When the DTO
-  shape is the same as the domain model, re-export it with a domain name (`export type { ProductDto as Product }`).
-  When the shape is different, define the domain type here.
+"Shared" is `data/`, `lib/` and `types/`.
 
-### `application/` vs `components/`
+Each library has an owner. Only the owner can import it:
 
-Ask: _can this code run without React?_ If the code has no reason to exist without the UI, it belongs in
-`components/`. `application/` contains the code that still has a meaning if you replace the full UI:
+| Library                     | Owner               |
+| --------------------------- | ------------------- |
+| `three`                     | `render/`, `debug/` |
+| `@dimforge/rapier3d-compat` | `sim/`              |
+| `react`, `react-dom`        | `app/`, `ui/`       |
+| `zustand`                   | `ui/`               |
+| `lil-gui`, `stats.js`       | `debug/`            |
 
-- domain rules
-- computations on feature data
-- stores and machines that live longer than a screen
-- the pair of use-case hook and notification hook that controls one user-facing operation.
+[`eslint.layers.mjs`](../eslint.layers.mjs) enforces the two tables. Tests and `src/test-lib/` are exempt, because a
+test can need more than one layer. `madge` finds circular dependencies.
 
-Some placements surprise people:
+`ui/` does not import `sim/`, because the UI shows a HUD snapshot and not the sim state. `game/` makes that snapshot.
 
-- Hooks for local UI state (dialog open or closed, active step, form defaults) are in `components/`. The exception is
-  state that encodes a domain rule (which steps a flow has, and in which order). The rule goes in `application/` (a
-  function, store or machine), and the component only keeps the current position.
-- Label hooks that change a domain enum into translated strings are in `components/`.
-- Filter and selector functions that only decide what to render are in `components/`. UI configs (table columns, cell
-  renderers) are also in `components/`.
-
-### Dependency rule
-
-| Layer          | Can import from                                  |
-| -------------- | ------------------------------------------------ |
-| `components/`  | `application/`, `providers/`, `models/`, `lib/*` |
-| `application/` | `providers/`, `models/`, `lib/*`                 |
-| `providers/`   | `models/`, `lib/api/`, `lib/*`                   |
-| `models/`      | `lib/api/`, `lib/*`                              |
-
-**Cross-slice primitives:** `features/auth/` and `features/authv2/` are cross-cutting concerns (identity, permissions,
-auth state). All feature slices can import from them.
+## Data Flow
 
 ```text
-┌──────────────────────────────────────────────────────────────────────┐
-│         components/  (UI, presentational, no business logic)         │
-└────────────────────────┬──────────────────────┬──────────────────────┘
-                         │                      │
-                         ▼                      ▼
-┌───────────────────────────────────┐ ┌─────────────────────────────────────────┐
-│  application/  (hooks, FSMs,      │ │  providers/  (query/mutation hooks,     │
-│  stores, form validation)         │ │  DTO → domain mapping)                  │
-└──────────────────┬────────────────┘ └───────────────┬─────────────────────────┘
-                   └──────────────┬───────────────────┘              │
-                                  ▼                                  │
-                   ┌──────────────────────────────┐                  │
-                   │ models/  (domain types only) │                  │
-                   └──────────────────────────────┘                  │
-                                                                     ▼
-                                                   ┌─────────────────────────────┐
-                                                   │  lib/api/  (queryOptions,   │
-                                                   │  mutations, DTOs)           │
-                                                   └─────────────────────────────┘
+ keyboard ─► input/ ──┐
+                      ├─► InputCommand[] ─► sim.step() ─┬─► prev / curr state ─► render/
+ bots (in sim/ai) ────┘                                 ├─► SimEvent[] ─► render/, audio/
+                                                        └─► HUD snapshot, ≤10 Hz ─► ui/
 ```
 
-![Layers](./assets/layers.png)
+- **Commands go in.** `InputCommand` is the only input of the sim. The player, the bots and, later, the network make
+  the same command.
+- **State comes out.** The renderer interpolates between the previous state and the current state.
+- **Events come out.** A `SimEvent` tells the other layers about something that occurred one time: a hit, a detached
+  part, an elimination, a pickup.
+- Nothing goes back. If an effect must change the match, it is a game rule and belongs in `sim/`.
 
-### Sub-feature Slices
+## Frame Loop
 
-When a feature grows and contains many different domain sub-areas, each sub-area becomes a **sub-feature slice**. A
-sub-feature slice is a nested directory with its own structure of four layers (`components/`, `application/`,
-`providers/`, `models/`).
+The sim runs at 60 ticks each second. The screen can run at a different rate. `FixedStepClock` in
+[`src/game/fixed-step-clock.ts`](../src/game/fixed-step-clock.ts) adds the real time to an accumulator and starts one
+sim step for each full tick. The remainder gives `alpha`, and the renderer interpolates with it. This is the method of
+Glenn Fiedler, "Fix Your Timestep!".
 
-The layers of the parent feature contain code that sub-feature slices share, or code that is too small for its own
-sub-feature slice.
+The clock limits a frame to 0.25 s. Without the limit, a slow frame causes more steps, and more steps make the next
+frame slower. Thus, the match becomes slower on a machine that is too slow, but it stays correct.
 
-The same layer dependency rules apply in sub-feature slices. Also, sub-feature layers can import from the same or lower
-layers of the parent feature. Sub-feature slices **cannot import from sibling sub-feature slices**. Parent feature
-layers **cannot import from their sub-feature slices**. Dependencies point only from the sub-feature to the parent, and
-pages compose the two.
+## The React Shell
 
-The reason for one direction: two modules that import each other behave as one module. You cannot change or test one
-of them alone, and the imports can make cycles. The parent contains what many sub-features share, so it is stable.
-Sub-features contain specific behavior, and they change frequently. Specific code depends on general code, never the
-opposite.
+React owns the screens. It does not own the game.
 
-<!-- AIDEV-NOTE: revisit when a parent shell (tabs/layout) composing sub-features is reused by 2+ pages — then allow parent `components/` → a sub-feature's top-level component only. -->
+- `GameCanvas` creates a `Game` in an effect and calls `game.dispose()` on unmount. You can call `dispose()` more than
+  once. `StrictMode` mounts the component two times in development, so `dispose()` must free everything.
+- `Game` owns its `requestAnimationFrame`. React does not render for each frame.
+- A Zustand enum holds the current screen. There are few screens and no URLs for them, so there is no router.
 
-```text
-features/marketing/
-├── components/     ← shared across sub-features
-├── providers/      ←┐ parent layers accessible
-├── models/         ←┘ from sub-features (same/lower only)
-│
-├── rating/         ✗ cannot import from reviews/
-│   ├── components/
-│   ├── application/
-│   ├── providers/
-│   └── models/
-│
-└── reviews/        ✗ cannot import from rating/
-    ├── components/
-    ├── application/
-    ├── providers/
-    └── models/
-```
+**Why not react-three-fiber?** The game needs a render pipeline with many passes, a sim that runs in Node, and one
+explicit loop. Vanilla Three.js keeps these explicit. react-three-fiber adds a layer that we would go around.
 
-## API Library
+## State
 
-`src/lib/api/` is the global location for all HTTP logic: `queryOptions` factories, loaders, mutation hooks, query
-keys, domain errors, and DTOs, organized by resource. Query files expose `queryOptions` factories. They do not expose
-`useQuery` hooks, because hook composition belongs in `providers/`. Feature `providers/` compose hooks on top of these
-factories and re-export them for the feature slice. New API logic always goes first in `src/lib/api/`. Then the
-`providers/` of the related feature expose it.
+| State                         | Owner                                         |
+| ----------------------------- | --------------------------------------------- |
+| Match: trucks, HP, timers     | `sim/`, in the serialized state               |
+| Round flow (countdown, end)   | `sim/modes/`, a pure TypeScript state machine |
+| Camera, particles, hitstop    | `render/`, never read by the sim              |
+| Current screen, settings, HUD | Zustand stores in `ui/stores/`                |
+| Local state of a component    | React state                                   |
 
-**File names in `src/lib/api/`:**
+We do not use XState. The states of a round and of a bot are part of the sim state. They must be serializable and
+deterministic, and they must not allocate in each tick. A field with a union type and one function do this.
 
-| Type             | Suffix           | Example                   |
-| ---------------- | ---------------- | ------------------------- |
-| Query options    | `-query.ts`      | `cart-products-query.ts`  |
-| Mutation options | `-mutation.ts`   | `add-to-cart-mutation.ts` |
-| DTO interface    | `-dto.ts`        | `cart-product-dto.ts`     |
-| Query keys       | `-query-keys.ts` | `cart-query-keys.ts`      |
+## Entities
 
-```text
-src/lib/api/
-  cart-products-query.ts   (queryOptions factory)
-  add-to-cart-mutation.ts  (mutationOptions factory)
-  cart-product-dto.ts      (DTO types)
-         │
-         ▼
-features/carts/providers/
-  use-cart-products-query.ts   (composes hook + maps DTO → domain model)
-  use-add-to-cart-mutation.ts
-         │
-         ▼
-features/carts/components/
-  CartList.tsx   (consumes only through providers/)
-```
+Entities are plain data with an `EntityId`, in arrays sorted by id. There is no class hierarchy, and no entity has
+render code. The renderer keeps its own `Map<EntityId, Object3D>`. A match has fewer than 200 entities, so an ECS
+library is not necessary.
 
-**Clients without HTTP** (a vendor SDK with its own transport, WebSocket, clipboard, file download) get an owned
-wrapper in `src/lib/`. For these clients, tests use a mock only for that wrapper.
+## Mutation and Allocation
 
-**APIs that we do not own.** DTOs are beliefs, written by hand, about the contract of another party. When the backend
-is not ours and you cannot trust its shape, validate the response in the `lib/api/` factory before it leaves the layer.
-When an OpenAPI spec exists, prefer generated DTO types.
+The usual rule is immutability. Code that runs each tick or each frame is the exception. Each allocated object becomes
+garbage, and garbage collection causes frames that are too long. Thus, this code changes its state in place and reuses
+scratch objects.
 
-## Key Patterns
+## Performance Budget
 
-| Pattern               | Description                                                    |
-| --------------------- | -------------------------------------------------------------- |
-| Co-location           | Related files (component + story + test) are in the same place |
-| MSW handlers          | All API mocks are in `test-lib/handlers/`                      |
-| Fixture pattern       | Test data generation is in `test-lib/fixtures/`                |
-| Strong typing         | Complete TypeScript types with branded types                   |
-| Component Composition | Features export composed components for pages                  |
-| Centralized API       | All API logic is in `src/lib/api/`, organized by endpoint      |
+The target is 60 fps on a laptop with an integrated GPU at 1080p, with 8 trucks, 40 debris bodies and 300 particles.
 
-## State Management
-
-| Type           | Use Case                                                                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| XState         | State orchestration with explicit states and constrained transitions (for example, auth flows, multi-step processes) |
-| Zustand stores | Complex local state (auth, modals, and more)                                                                         |
-| React Query    | Server state and caching                                                                                             |
-| React state    | Simple component state                                                                                               |
-
-We prefer XState for business processes where the states must be explicit and the transitions constrained.
-
-Do not copy server data into a store or context. Read it through its query hook where you need it.
-
-## Internationalization
-
-- Translation files are in `public/locales/{lang}/translation.json`.
-- Keys mirror the feature path, for example `features.products.<key>`.
-- All user-facing text goes through i18next. Components contain no hardcoded strings.
-- When you add a value that shows as a user-facing label, add its translation key in the same task.
-- When you remove a value, remove its old translation key.
-
-## Routing
-
-- **File-based routing** - Pages are in `src/pages/`, with their loaders.
-- **Strong typing** - Route paths are defined in `lib/router/routes.ts`.
-- **Lazy loading** - Components load on demand, with error boundaries.
-- **Router state stays at the top** - Read route params and search params in `pages/` (or in one thin component at the
-  top of a feature), and send them down as props. Report navigation intent through callbacks. `application/` and
-  `providers/` never read the router.
-
-## Error Handling
-
-- `src/lib/api/` factories change transport errors into domain error classes and log them. All code above branches on
-  the class, never on the status or the message.
-- Mutations use `UnknownError` as the fallback. Queries throw unmapped errors again without change, so that generic
-  error pages still handle them.
-- We use `react-error-boundary` for unexpected runtime errors in components.
-
-## Testing
-
-Refer to [tests/README.md](./tests/README.md) for the tiers, the mocking boundary and the design-smell signals.
+| Part           | Limit                                     |
+| -------------- | ----------------------------------------- |
+| Sim step       | 4 ms                                      |
+| Render, CPU    | 6 ms, fewer than 250 draw calls           |
+| Each post pass | approximately 1.5 ms at 480×270           |
+| Allocation     | none in code that runs each tick or frame |
 
 ## No Barrels, No `utils/`
 
-- Do not add a new `index.ts` that only re-exports, in `features/` or `lib/`. Use only direct imports. Barrels stop
-  tree-shaking, hide cycles, and let sub-features reach into each other.
-- Do not add `utils/` folders. A helper for one feature is in `application/`. A generic helper is in `lib/`. If a
-  helper fits in neither, the abstraction has no correct location yet.
+- Do not add an `index.ts` that only re-exports. Use direct imports. Barrels hide cycles and stop tree-shaking.
+- Do not add `utils/` folders. A helper for one layer is in that layer. A generic helper is in `lib/`.
 
-## Build Optimization
+## Debug Tools
 
-- Lazy loading and code splitting based on `react-router`
-- Direct imports instead of default exports
+They exist only in development, behind `import.meta.env.DEV`.
+
+- lil-gui changes the tuning live. Copy the good values to `src/data/` manually.
+- Keys: F2 physics lines, F3 pixel pipeline off, F4 free camera.
+- URL parameters: `?seed=123&bots=7&replay=<file>`.
 
 ## Architecture Checklist
 
-Before you complete a change, check these items:
-
-- [ ] Each new file is in the smallest slice and layer that owns it. No `utils/`, no re-export barrel.
-- [ ] No import breaks the dependency rule, goes into a sibling sub-feature, or points from parent to sub-feature.
-- [ ] DTO types stay in `lib/api/`, `providers/` and `models/` (aliases). Components and application see domain types.
-- [ ] The DTO → domain mapping occurs one time, in the `providers/` hook.
-- [ ] `lib/api/` maps transport errors to domain errors. Consumers branch on the error class.
-- [ ] Provider hooks get inputs as parameters and never read React context.
-- [ ] `pages/` reads the router state and sends it down.
-- [ ] The `application/` code still works if you replace the UI. Use-case and notification hooks are the exception.
+- [ ] The result of a match does not change if you remove code outside `sim/`.
+- [ ] No layer except `game/` connects two other layers.
+- [ ] New state that has an influence on the match is in the serialized state.
+- [ ] No new allocation in code that runs each tick or each frame.
+- [ ] New gameplay numbers are in `src/data/`.
+- [ ] Each new Three.js resource and each Rapier world has a `dispose()` path.

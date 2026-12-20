@@ -15,16 +15,13 @@
       "Bash(pnpm dev)",
       "Bash(pnpm lint)",
       "Bash(pnpm lint:*)",
-      "Bash(pnpm storybook)",
       "Bash(pnpm test)",
       "Bash(pnpm test:coverage)",
       "Bash(pnpm test:unit)",
-      "Bash(pnpm test:storybook)",
       "Bash(pnpm exec prettier:*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr diff:*)",
       "WebFetch(domain:docs.anthropic.com)",
-      "WebFetch(domain:chakra-ui.com/docs)",
       "WebFetch(domain:github.com)"
     ],
     "deny": [
