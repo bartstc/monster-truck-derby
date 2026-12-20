@@ -415,3 +415,32 @@ The neon on the floor is stronger in the sun, because the dev said that it was n
 **Cost:** The palette has no warm colors, so the sunny day is blue. The tops of the walls are violet.
 **Rejected:** New palette colors for the day, because the dev prefers one consistent palette.
 **Look at it again when:** The players can select the weather, or a match selects it from the seed.
+
+## D044 — One HP value for each truck, and the parts are only visual
+
+2026-12-20 · Accepted
+
+**Why:** Parts with their own HP and real bodies add much code and give little gameplay. The dev asked if the realism is
+necessary. At 50% HP, 25% HP and at the elimination, panels fly off as a visual effect.
+**Rejected:** HP for the bumper, the hood, the doors and the wheels, and lost parts as physics bodies.
+**Look at it again when:** Playtests show that the damage is not clear to the player.
+
+## D045 — Hits come from the contacts after the step
+
+2026-12-20 · Proposed
+
+**Why:** The collision events of Rapier need a flag on each collider, and the flag changes the golden hash. The sim reads
+`world.contactPair` after the step and uses the state before the step. One cooldown of 0.4 s covers all hits of a pair.
+A ram damages both trucks by their share of the closing speed. A crush uses the full relative speed and the chassis
+center of the attacker.
+**Rejected:** Collision events. The lowest point of the attacker for the crush, because it gave 0 crushes in 20 landings.
+**Look at it again when:** The contact polling costs too much time with 6 trucks.
+
+## D046 — A truck explodes at its elimination
+
+2026-12-20 · Proposed
+
+**Why:** The dev wants to see a blast, flames and smoke when a truck dies. The renderer shows it: blocks of fire fly away,
+and then the wreck burns with dark smoke until the respawn. The sim has no change, and the colors come from the palette.
+**Rejected:** An explosion impulse in the sim, because it changes the physics and the golden hash.
+**Look at it again when:** Milestone 3 adds the hitstop, the shake and the crash sounds.

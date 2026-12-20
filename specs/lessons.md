@@ -24,6 +24,18 @@ Inbox of corrections waiting for triage. Not loaded at session start — promote
 
 ## Inbox
 
+## L004 — No checks without a request, also when a plan names tests
+
+**Status:** new
+
+**Rule:** Do not run typecheck, lint, unit or E2E tests unless the dev asks in that turn. A test in a plan check is not a
+request to run it.
+
+**Why it failed:** The milestone check named tests, so I ran all checks after each change during polishing. L003 already
+gave this rule.
+
+**Evidence:** Correction on 2026-12-20, during the wreck explosion of Phase 3 milestone 1.
+
 ---
 
 ## Archive

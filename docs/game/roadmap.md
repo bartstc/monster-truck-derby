@@ -46,9 +46,12 @@ and the weathers sunny and rain (D043).
 Damage, crush, HP, parts, smoke and fire, elimination, sparks, debris, hitstop, shake, zoom, crash sounds
 and the sound of a landing ([audio.md](./audio.md#landing)).
 
-- [ ] The damage and crush tests pass.
-- [ ] A landing from a ramp on a static target is a crush in 90% of 20 scripted attempts or more.
-- [ ] Detached parts become bodies.
+Milestones: 1 Hits, 2 Parts and effects, 3 Impact. The dev plays each milestone before the next one starts.
+
+- [x] The damage and crush tests pass.
+- [x] A landing from a ramp on a static target is a crush in 90% of 20 scripted attempts or more.
+- [x] An eliminated truck explodes, then burns and smokes (D046).
+- [ ] Panels fly off at 50% HP, 25% HP and at the elimination, as a visual effect only (D044).
 - [ ] A landing after a ramp has a heavy sound, and a higher fall is louder.
 
 ## Phase 4 — Bots and match

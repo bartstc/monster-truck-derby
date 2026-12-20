@@ -167,18 +167,24 @@ A hit against a wall does 0.15 of the formula to the truck, when the speed is mo
 
 A crush needs all three conditions:
 
-1. The lowest point of the attacker is above the roof of the defender minus 0.2 m.
+1. The center of the attacker chassis is above the roof of the defender minus 0.2 m. The lowest point does not work,
+   because a wheel that hangs past the edge of the roof is lower than the roof.
 2. The vertical velocity of the attacker before the step is less than −4 m/s.
 3. The contact normal has `|y| > 0.6`, or `wheelGroundObject(i)` returns the collider of the defender. The wheel on the
    roof is the most reliable signal.
 
-After a crush, the same pair has no damage for 0.4 s. Without this time, one landing applies the damage many times.
+For a crush, the full relative speed counts, with the nose factor 0 and the side factor 1.
+
+After each hit, the same pair has no damage for 0.4 s. Without this time, one landing applies the damage many times. A
+ram damages both trucks, and each truck gets its share of the closing speed. The sim reads the contacts with
+`world.contactPair` after the step, because the collision events of Rapier need a flag that changes the golden hash.
 
 ### Parts
 
-- Bumper, hood, doors and wheels have their own HP. Damage goes to the part that is nearest to the contact point.
-- At 0 HP, the part becomes a body with the velocity of the truck. It disappears after 8 s.
-- A lost wheel keeps its index. Set its friction slip to 0.3 and its stiffness to 5, so that the truck limps.
+- D044: a truck has one HP value. At 50% HP, 25% HP and at the elimination, panels fly off as a visual
+  effect only. The parts have no HP and are not bodies.
+- A truck with 0 HP is a wreck: it gets no commands and no assists, and it gets no more damage.
+- At the elimination, the wreck explodes and then burns with dark smoke until the respawn (D046). This is only visual.
 - Smoke starts at 50% HP, black smoke at 25%, and fire with damage at 10%.
 
 ### Props

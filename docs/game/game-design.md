@@ -28,13 +28,12 @@ survives 4–7 large hits. The physics values are in [physics.md](./physics.md).
 | Value                 | Start value                                                                |
 | --------------------- | -------------------------------------------------------------------------- |
 | Truck HP              | 1000                                                                       |
-| Base damage           | 6                                                                          |
-| Crush multiplier      | 2.5                                                                        |
+| Base damage           | 4                                                                          |
+| Crush multiplier      | 3                                                                          |
 | Minimum closing speed | 3 m/s                                                                      |
 | Self-damage           | 25% × (1 − angle)                                                          |
 | Wall hit              | 0.15 × the damage formula, above 12 m/s                                    |
 | Low HP                | Smoke at 50%, black smoke at 25%, fire at 10% (−5 HP/s)                    |
-| Part HP               | Bumper 150, hood 120, doors 100, wheel 200                                 |
 | Powerups              | Boost refill, Repair (+250 HP and one part), Shield (50% less damage, 5 s) |
 | Powerup spawn         | Every 12 s at 4 pads                                                       |
 | Match length          | 2–4 minutes with 6 trucks                                                  |
