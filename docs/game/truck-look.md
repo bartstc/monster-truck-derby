@@ -53,19 +53,24 @@ camera shows less of the arena, and that is a problem at 25 m/s. Thus, D019 in [
 
 Each part is at least 2 art pixels wide in the game. Smaller parts flicker when the truck turns.
 
-| Part    | Detail                                                                                                                                                                            |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hood    | Goes down to the nose in a curve, with a supercharger in the center                                                                                                               |
-| Cabin   | Extended: sloped front and rear windows, two side windows on each side, pillars in the body color, a curved roof                                                                  |
-| Sides   | Two doors on each side with dark seams, a neon line, side mirrors                                                                                                                 |
-| Arches  | Round wheel arches, cut into the body, with curved fenders that stand out. Dark inside                                                                                            |
-| Nose    | Grille with 5–7 vertical bars, two lamps with a frame, a bumper from bent tubes                                                                                                   |
-| Rear    | Open cargo bed with a roll cage and a glowing tank, two rear lamps, a bumper from bent tubes                                                                                      |
-| Chassis | Dark frame with tubes to the axles, two axles and four shock absorbers, all visible between the body and the wheels                                                               |
-| Wheels  | Wide tires that bulge out over the rim, with round shoulders and two rows of tread blocks. A small, recessed rim with a bright ring, 5 spokes and a hub. The spokes show the spin |
+| Part    | Detail                                                                                                                                                                                                                            |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hood    | Goes down to the nose in a curve, with a supercharger in the center                                                                                                                                                               |
+| Cabin   | Extended: sloped front and rear windows, two side windows on each side, pillars in the body color, a curved roof with a light bar and a round sign                                                                                |
+| Sides   | Two doors on each side with dark seams, a neon line, side mirrors, side skirts with a neon edge                                                                                                                                   |
+| Arches  | Round wheel arches, cut into the body, with curved fenders that stand out. Dark inside                                                                                                                                            |
+| Nose    | A cyan light strip over the full nose, with a bracket at each end, and two slits below it. A small grille, a bumper from bent tubes                                                                                               |
+| Rear    | Open cargo bed with a roll cage, a glowing tank, a spoiler and an antenna, thin magenta light strips over the full width, a bumper from bent tubes                                                                                |
+| Chassis | Dark frame with tubes to the axles, two axles and four shock absorbers, all visible between the body and the wheels                                                                                                               |
+| Wheels  | Wide tires that bulge out over the rim, almost black, with a bright line on the shoulder and 7 large tread blocks. The gaps are the notches. A small, recessed rim with a cyan ring, 5 spokes and a hub. The spokes show the spin |
 
 Small puffs of smoke come from the two exhaust pipes (`exhaustSmoke` in `src/data/render.json`). During the boost, the
 flames replace them. All trucks share one pool of 160 puffs and one draw call.
+
+A rune circle and two cyan beams lie on the floor (`groundLight` in `src/data/render.json`). The circle is 1.4 times as long
+as the truck. It has a magenta ring with 12 ticks, a cyan inner ring, a hexagon and four runes, all in lines of one art
+pixel. It turns slowly, and it pulses during the boost. The glow around it fades from magenta to violet in 3 levels, and the
+beams fade in 5 levels, with a Bayer dither between the levels (`src/render/ground-light.frag`). They stay flat on the floor, become smaller in a jump, and stop at the walls. A ramp hides them.
 
 The axles and the shock absorbers follow the suspension of each wheel. The body keeps the sizes in
 `src/data/trucks/*.json`. The look never changes the colliders.
@@ -82,7 +87,7 @@ The axles and the shock absorbers follow the suspension of each wheel. The body 
 - **Neon.** Cyan is at the front and on the edges. Magenta is at the rear. Acid green is only for the tank in the
   bed. The body stays violet, so that the neon is clear.
 - **Lights.** The boost shows two flames from the pipes under the rear bumper. They are blocks with clear steps, and their length changes every 5 ticks. The
-  brake shows bright rear lamps and a light strip between them. Both also turn on one magenta
+  brake makes the rear strips bright. Both also turn on one magenta
   point light behind the truck. Its values are `rearGlow` in `src/data/render.json`.
 - **Outline.** The pixel pass makes it. Do not model it. It has the darkest violet (D026).
 
@@ -98,7 +103,7 @@ The axles and the shock absorbers follow the suspension of each wheel. The body 
 
 ## Limits
 
-- 6 draw calls for each truck, and one more each for the flames and the brake lamps while they are on: one body, four wheels, and one instanced mesh for the axles and the shock absorbers. The
+- 7 draw calls for each truck, and one more each for the flames and the brake lamps while they are on: one for the light on the floor, one body, four wheels, and one instanced mesh for the axles and the shock absorbers. The
   scene renders three times (shadow, color, normals), so a frame has 18. All parts use one material with vertex colors
   and one paint texture.
 - 3,500 triangles for each truck. The truck has approximately 3,300, because the curves need more faces. The limit was

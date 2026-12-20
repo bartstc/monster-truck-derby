@@ -267,3 +267,53 @@ side.
 **Why:** The dev wrote that the nitro cannot be used when the truck goes back. Before, Shift and S gave a push to the
 front and emptied the meter.
 **Rejected:** A boost to the rear.
+
+## D030 — The first truck type is "Cyberpunk", with armor parts and calm tires
+
+2026-12-20 · Accepted
+
+**Why:** The dev gave a list for a cyberpunk truck, and selected the name for now. The truck has side skirts, a light bar, a
+spoiler, an antenna, a sign on the roof, and light on the floor. After the first look, the dev asked for a more subtle and
+angular glow, thin light strips at the rear, and a typical front light. The tires are dark and calm, so that the neon is clear.
+The curves of D023 stay, but the edges are a little harder. The colors, the size and the driving stay the same.
+**Rejected:** A body with only flat, angular panels, because the dev likes the curves. New map details, which wait for
+Phase 2.
+**Look at it again when:** A second truck type exists.
+
+## D031 — The view becomes larger with the speed
+
+2026-12-20 · Proposed
+
+**Why:** The dev asked for a subtle effect. The height of the view goes from 18 m to 21 m at 25 m/s. It changes slowly, and it
+rests while the speed is almost constant. D019 stays correct for a truck that stands.
+**Cost:** During the change, static edges can shimmer, because the grid of art pixels changes its size.
+**Look at it again when:** The dev plays the build.
+
+## D032 — The truck turns more strongly through more tire grip
+
+2026-12-20 · Proposed
+
+**Why:** The dev asked for a stronger and faster turn. The friction slip goes from 3 to 5 at the front and from 2.5 to 4.6 at
+the rear. The wheels steer at 4.5 rad/s instead of 3 rad/s. The numbers are in `docs/game/physics.md`.
+**Rejected:** A larger wheel angle, because the measured turn becomes wider. More grip only at the front, because the truck
+then spins with the boost.
+**Look at it again when:** The dev plays the build.
+
+## D033 — The light on the floor is a rune circle with a soft, dithered glow
+
+2026-12-20 · Proposed
+
+**Why:** The dev said that the hard edges of the first light look like neon signs and not like light. Then the dev gave a
+style note for a rune circle, and asked for a subtle version. The front beams are normal and equal for all truck types, so
+the circle is the typical light of this type. The lines are sharp, but the glow and the beams fade in a few levels with a Bayer dither.
+The colors come from the palette and not from the note (invariant 9). This replaces the angular glow of D030.
+**Rejected:** Flat polygons with hard edges. A sprite, because a shader keeps lines of one pixel at each angle and zoom.
+**Look at it again when:** The bloom and the palette pass of Phase 2 exist.
+
+## D034 — The truck loses its speed quickly without a throttle
+
+2026-12-20 · Proposed
+
+**Why:** The dev asked for it. `rollingBrake` goes from 5 to 60. Space and S still stop the truck much faster (1.65 s from
+20 m/s).
+**Look at it again when:** The dev plays the build.

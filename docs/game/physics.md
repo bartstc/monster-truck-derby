@@ -38,22 +38,22 @@ world.step(eventQueue);
 The current values are in `src/data/trucks/default.json`. This table gives the first ones. D021 made the truck longer, and D022
 made it stronger.
 
-| Parameter                       | Start value                                      |
-| ------------------------------- | ------------------------------------------------ |
-| Half size of the chassis        | 1.1 × 0.45 × 1.9 m                               |
-| Mass                            | 3,000 kg, with 70% of it low in the chassis      |
-| Wheel radius                    | 0.8 m                                            |
-| Suspension rest length, travel  | 0.7 m, 0.6 m                                     |
-| Suspension stiffness            | 25–35 (soft)                                     |
-| Compression, relaxation damping | 2.5, 3.5                                         |
-| Maximum suspension force        | 40,000 N for each wheel                          |
-| Friction slip                   | 3.0 front, 2.5 rear, with handbrake 1.6 rear     |
-| Side friction stiffness         | 0.8, with handbrake 0.35 rear                    |
-| Brake                           | 150 for each wheel                               |
-| Engine force                    | 9,000 N for each rear wheel, ×1.6 with boost     |
-| Top speed                       | 25 m/s, 32 m/s with boost, 10 m/s in reverse     |
-| Maximum steer                   | 0.55 rad, 3 rad/s at most, 40% less above 20 m/s |
-| Gravity scale                   | 1.6                                              |
+| Parameter                       | Start value                                       |
+| ------------------------------- | ------------------------------------------------- |
+| Half size of the chassis        | 1.1 × 0.45 × 1.9 m                                |
+| Mass                            | 3,000 kg, with 70% of it low in the chassis       |
+| Wheel radius                    | 0.8 m                                             |
+| Suspension rest length, travel  | 0.7 m, 0.6 m                                      |
+| Suspension stiffness            | 25–35 (soft)                                      |
+| Compression, relaxation damping | 2.5, 3.5                                          |
+| Maximum suspension force        | 40,000 N for each wheel                           |
+| Friction slip                   | 5.0 front, 4.6 rear, with handbrake 1.6 rear      |
+| Side friction stiffness         | 0.8, with handbrake 0.35 rear                     |
+| Brake                           | 150 for each wheel                                |
+| Engine force                    | 9,000 N for each rear wheel, ×1.6 with boost      |
+| Top speed                       | 25 m/s, 32 m/s with boost, 10 m/s in reverse      |
+| Maximum steer                   | 0.6 rad, 4.5 rad/s at most, 40% less above 20 m/s |
+| Gravity scale                   | 1.6                                               |
 
 The engine force decreases to zero over the last 30% of the top speed. Rapier itself has no limit of the speed.
 
@@ -68,8 +68,14 @@ A temporary script measured these facts with Rapier 0.21.0:
   and spins at 20 m/s. With 1.2, it slides from approximately 13 m/s.
 - **Brake.** Space brakes all wheels and stops the engine, also with W held (D025). The truck stops from 20 m/s in 1.6 s
   and 17 m. With steer, the rear slides, and from 20 m/s the truck turns by approximately 150°.
+- **Coasting.** Without a throttle, `rollingBrake` slows the truck. With 60 for each wheel, it stops from 22 m/s in 4.5 s and
+  50 m. With 5, it needed 54 s (D034).
 - **Engine force.** With 18,000 N for each rear wheel, the truck goes from 0 to 10 m/s in 0.9 s, and in 0.4 s with boost
   (×1.5). Before, the times were 1.7 s and 0.9 s. With 22,000 N, the boost turns the truck over on its back.
+- **Turns.** The grip of the front tires limits a turn, not the wheel angle. A larger angle makes the turn wider. With a
+  front friction slip of 5 instead of 3, a 90° turn at 15 m/s takes 0.98 s instead of 1.42 s, and the turning radius at
+  full throttle is 9–10 m instead of 13 m. The rear slip must follow: with 5 front and 3.5 rear, the boost in a long turn
+  spins the truck, and it can turn over (D032).
 - **Steer sign.** With +Z forward, a positive wheel angle turns the truck to +X, and this is its left side. A command
   with a positive steer means right, so the sim changes the sign.
 

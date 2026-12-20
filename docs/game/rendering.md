@@ -63,6 +63,8 @@ work best.
 - `OrthographicCamera`, pitch approximately 35–40° below the horizontal, yaw approximately 45°. Both are tuning values
   in `src/data/camera.json`.
 - The rotation is fixed, because snapping corrects only translation.
+- The view height goes from `viewHeight` to `fastViewHeight` with the speed (D031). It changes slowly and then rests,
+  because static edges can shimmer while the size of a texel changes.
 - **Why orthographic?** In an orthographic projection, an offset in the world gives the same offset on the screen at
   each depth. Thus, a grid can remove pixel shimmer. In a perspective projection, it cannot.
 
@@ -139,7 +141,7 @@ and `rimIntensity`.
 - The palette has no warm ramp. Phase 2 completes it, and Phase 3 needs colors for fire and sparks.
 - The palette pass uses a 3D lookup texture of 32³. An offline script maps each RGB value to the nearest palette color
   in OKLab. The shader adds the Bayer threshold before the lookup.
-- Dither only the sky, the fog and the smoke, with a strength of approximately 0.3. A dither of the full scene is noisy
+- Dither only the sky, the fog, the smoke and the falloff of light on the floor (D033), with a strength of approximately 0.3. A dither of the full scene is noisy
   at this resolution. The UI has no dither.
 - The theme is an arcane cyberpunk arena at night. A different theme is mostly a different lookup texture.
 

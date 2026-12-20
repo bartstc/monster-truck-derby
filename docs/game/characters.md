@@ -5,12 +5,13 @@ A character is a truck type with its own tuning, look and, possibly, a power. Ch
 
 ## What Makes a Character
 
-| Part   | Location                                                                          |
-| ------ | --------------------------------------------------------------------------------- |
-| Tuning | `src/data/trucks/<type>.json`. The file name is the id of the type                |
-| Power  | A rule in `src/sim/`, with its numbers in the truck file                          |
-| Look   | A model and effects in `src/render/`. They read the sim state and the `SimEvent`s |
-| Sound  | `src/audio/`, from the same state and events                                      |
+| Part   | Location                                                                               |
+| ------ | -------------------------------------------------------------------------------------- |
+| Tuning | `src/data/trucks/<type>.json`. The file name is the id of the type                     |
+| Power  | A rule in `src/sim/`, with its numbers in the truck file                               |
+| Look   | A model and effects in `src/render/`. They read the sim state and the `SimEvent`s      |
+| Lights | Normal front beams for all types, and a typical pattern on the floor. Part of the look |
+| Sound  | `src/audio/`, from the same state and events                                           |
 
 A power is always a game rule, because it changes the result of a match. The bolts and the bats are only presentation.
 
@@ -28,6 +29,28 @@ These rules keep the cost of characters low. They add almost no work now.
 
 **Do not build an ability system before Phase 5.** The correct shape is not known before damage and two real powers
 exist.
+
+## Typical Lights
+
+All truck types have the same two normal front beams. The typical light of a character is the pattern on the floor around the
+truck (`src/render/ground-light.frag`). It is subtle, and it becomes brighter during the boost. The other types have no
+pattern yet.
+
+## Cyberpunk
+
+The first truck type. It is the truck that the game has now. The dev selected the name "for now", and the power.
+
+- **Look.** Refer to [truck-look.md](./truck-look.md). Do not use the name or the shape of the "Cybertruck", because they
+  belong to Tesla.
+- **Typical light.** A rune circle on the floor. The nose has a thin cyan strip, and the rear has thin magenta strips.
+- **Power: EMP pulse.** Active. A wave goes out from the truck. The trucks near it lose the engine and the nitro for 1 s.
+  They can still steer and brake, which makes the power different from the stun of Thor.
+- **Sim:** a timer in ticks on each truck that the wave hits. While it runs, the truck gets neutral throttle and boost.
+- **Presentation:** a later `SimEvent` starts a ring of light from the roof sign. The neon of the other trucks goes off.
+- **Risk:** repeated pulses can lock a truck. A time of immunity after each pulse prevents this.
+- **Not decided:** the radius, the cooldown and the time of immunity.
+
+Do not build the power before Phase 5. The id of the type stays `default` until a second truck exists.
 
 ## Example Ideas
 

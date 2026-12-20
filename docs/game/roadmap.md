@@ -98,6 +98,10 @@ These ideas have no phase yet.
   shadows exist now (D026). Not useful for us: sprites that face the camera, because a truck needs all directions, and
   depth of field, because it blurs the pixels.
 
+- **Arena look, for Phase 2.** The dev listed neon lane lines, chevrons, hexagon grates and glowing curbs. Many truck types
+  will drive there, so we recommend a more neutral arena: dark wet ground, and the strong neon mostly on the trucks. The
+  dev did not decide it.
+
 - **Gravity arena.** A map similar to the game "Atomic Heart: The Cube", where the match plays with gravity and with the
   ground. For example, the direction of gravity changes, or parts of the floor move and turn. Make our own design, and
   do not copy assets. It needs a design first, because the assists, the self-right and the camera assume that up is +Y.
