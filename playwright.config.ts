@@ -19,6 +19,8 @@ export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/virtual-display.ts",
   fullyParallel: true,
+  // AIDEV-NOTE: Without a GPU, each browser draws on all CPU cores. Parallel browsers time out or crash.
+  workers: 1,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
