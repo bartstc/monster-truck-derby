@@ -35,8 +35,8 @@ world.step(eventQueue);
 
 ### Start values
 
-The current values are in `src/data/trucks/default.json`. This table gives the first ones. D021 made the truck longer, and D022
-made it stronger.
+The current values are in `src/data/trucks/default.json`. This table gives the first ones. D021 made the truck longer, D022
+made it stronger, and D035 changed the grip, the drift and the top speed.
 
 | Parameter                       | Start value                                       |
 | ------------------------------- | ------------------------------------------------- |
@@ -55,27 +55,28 @@ made it stronger.
 | Maximum steer                   | 0.6 rad, 4.5 rad/s at most, 40% less above 20 m/s |
 | Gravity scale                   | 1.6                                               |
 
-The engine force decreases to zero over the last 30% of the top speed. Rapier itself has no limit of the speed.
+The engine force decreases to zero over the last 80% of the top speed (D035). The top speed is 32 m/s, and 40 m/s with boost. Rapier itself has no limit of the speed.
 
 A temporary script measured these facts with Rapier 0.21.0:
 
 - **Suspension force.** The default limit of Rapier is 6,000 N. With it, a truck of 2,000 kg or more sinks to its
   chassis.
   With 20,000 N, the truck flips at the landing from the ramp. With 40,000 N, it lands on its wheels.
-- **Handbrake.** The side friction stiffness alone gives almost no drift. The rear friction slip makes the drift, and
-  the
-  change is sudden: 2.0 holds, and 1.6 slides. The speed matters too. With 1.6, the truck does not drift at 10–16 m/s
-  and spins at 20 m/s. With 1.2, it slides from approximately 13 m/s.
-- **Brake.** Space brakes all wheels and stops the engine, also with W held (D025). The truck stops from 20 m/s in 1.6 s
-  and 17 m. With steer, the rear slides, and from 20 m/s the truck turns by approximately 150°.
+- **Brake.** Space brakes all wheels and stops the engine, also with W held (D025). Without steer, the truck stops from
+  22 m/s in 1.8 s. The opposite throttle brakes in the same way.
+- **Drift with a brake.** With Space or S and full steer, all tires have less grip and the brake is 80% weaker. From 22 m/s,
+  the slide angle reaches 53°, and the speed is 15 m/s after 0.7 s and 10 m/s after 1 s. Without the drift assist, the
+  truck turned by approximately 150° and stopped in less than 1 s (D035).
+- **Drift in a turn.** A full turn at 22 m/s has a slide angle of 18–20°. At 12 m/s it is 10–12°. Before D035, the slide was
+  7° at 22 m/s. A lower friction slip gives either no slide or a spin. A low side friction stiffness (0.15 front, 0.1
+  rear) gives a slide that grows with the speed.
+- **Top speed.** Without boost, the truck needs 3.3 s to 25 m/s and 5.7 s to 30 m/s. It comes near 32 m/s only after 9 s,
+  and the arena is too small for that. With boost, it goes from 22 to 33 m/s in 1.3 s.
 - **Coasting.** Without a throttle, `rollingBrake` slows the truck. With 60 for each wheel, it stops from 22 m/s in 4.5 s and
   50 m. With 5, it needed 54 s (D034).
 - **Engine force.** With 18,000 N for each rear wheel, the truck goes from 0 to 10 m/s in 0.9 s, and in 0.4 s with boost
   (×1.5). Before, the times were 1.7 s and 0.9 s. With 22,000 N, the boost turns the truck over on its back.
-- **Turns.** The grip of the front tires limits a turn, not the wheel angle. A larger angle makes the turn wider. With a
-  front friction slip of 5 instead of 3, a 90° turn at 15 m/s takes 0.98 s instead of 1.42 s, and the turning radius at
-  full throttle is 9–10 m instead of 13 m. The rear slip must follow: with 5 front and 3.5 rear, the boost in a long turn
-  spins the truck, and it can turn over (D032).
+- **Turns.** The grip of the front tires limits a turn, not the wheel angle. A larger angle makes the turn wider (D032).
 - **Steer sign.** With +Z forward, a positive wheel angle turns the truck to +X, and this is its left side. A command
   with a positive steer means right, so the sim changes the sign.
 
@@ -107,6 +108,17 @@ without the truck group in its mask went through another truck and stayed on the
 ## Arcade Assists
 
 The assists are in `src/sim/vehicle/assists.ts` and run each tick.
+
+**Drift assist (D035).** While two or more wheels have contact, a torque guides the slide angle to a target. The target
+follows the steer: `turnSine` in a turn, and `brakeSine` with a brake. Damping stops the rotation behind the target. The side
+force of the tires also slows a truck that slides, so the throttle gives a part of this speed back (`speedKeep`). With
+1.5, a full turn slowly adds speed. With 1.3, it loses speed. The values are in `drift` of the truck data.
+
+**Steer with the nose up (D036).** While the boost is active, each front wheel in the air gives a side force at the front axle
+(`airWheelSteerN`). It grows with the speed up to `fastSpeed`. It acts at a right angle to the movement, so it adds no
+speed. With boost, the target of the slide is `boostSine`. A slide above `turnSine` gives no more speed back, because a
+slalom with boost would then add too much speed. With boost and full steer together, the path turns by 90° in 0.92 s from
+22 m/s, in 0.70 s from 12 m/s and in 0.68 s from standstill. Before, it needed 1.6–1.75 s.
 
 - **Air control.** When no wheel touches, apply torque from steer and throttle (pitch ±4,000 N·m, yaw ±3,000 N·m). Add
   a weak torque toward upright, so that most jumps land on the wheels. Forward throttle lifts the nose (D017).

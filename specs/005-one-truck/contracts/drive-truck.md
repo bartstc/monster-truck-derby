@@ -20,7 +20,7 @@ The feel of the truck comes from conditional rules that depend on each other (si
 Order in each tick, for each truck in ascending id:
 
 1. Select the command of the truck. If there is none, use a neutral command. A later stun changes the command here.
-2. `applyAssists`: boost, self-right, then air control or downforce.
+2. `applyAssists`: boost, self-right, then the drift assist (D035), air control or downforce.
 3. `driveTruck`: steer, throttle, brake, grip.
 4. `updateVehicle`, with the collision mask of the truck. Then one `world.step` for all trucks, and the copy to the state.
 
@@ -30,12 +30,12 @@ Order in each tick, for each truck in ascending id:
 - steer: move the wheel angle toward `-command.steer × maxSteer` at the steer rate. Above the speed limit, `maxSteer` is 40% less. The sign is negative, because +1 is right and a positive angle is left.
 - throttle 0: no engine force, and a weak rolling brake, so that the truck stops.
 - throttle opposite to `speed`, and `|speed| > standSpeed`: brake on all wheels, no engine force.
-- otherwise: rear engine force = `throttle × force × boost × fade`. `fade` goes from 1 to 0 over the last 30% of the top speed. Forward, boost and reverse have their own top speed.
-- handbrake: brake on all wheels, no engine force (D025). The rear friction slip and rear side stiffness change to the handbrake values. Without it, they go back.
+- otherwise: rear engine force = `throttle × force × boost × fade`. `fade` goes from 1 to 0 over the last 80% of the top speed (D035). Forward, boost and reverse have their own top speed.
+- handbrake: brake on all wheels, no engine force (D025). With the handbrake or an opposite throttle, the friction slip and the rear side stiffness change to the brake values, and steer makes the brake weaker (D035).
 
 **Boost** — fields: `meter` (0..1), `active`:
 
-- inactive → active: boost held, not in reverse (D029), meter > 0, and the key was released since the last use. Apply the start impulse only if the restart time passed. Then a torque lifts the nose during the restart time, while a wheel has contact (D027).
+- inactive → active: boost held, not in reverse (D029), meter > 0, and the key was released since the last use. Apply the start impulse only if the restart time passed. Then a torque lifts the nose during the restart time, while a wheel has contact (D027). While the boost is active, each front wheel in the air gives a side force that follows the steer (D036).
 - active → inactive: released or meter 0. Active empties the meter, inactive fills it.
 
 **Self-right** — states: `idle`, `lying`, `righting`:

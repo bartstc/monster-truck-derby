@@ -284,7 +284,7 @@ Phase 2.
 
 2026-12-20 · Proposed
 
-**Why:** The dev asked for a subtle effect. The height of the view goes from 18 m to 21 m at 25 m/s. It changes slowly, and it
+**Why:** The dev asked for a subtle effect. The height of the view goes from 18 m to 21 m at 30 m/s (D035). It changes slowly, and it
 rests while the speed is almost constant. D019 stays correct for a truck that stands.
 **Cost:** During the change, static edges can shimmer, because the grid of art pixels changes its size.
 **Look at it again when:** The dev plays the build.
@@ -316,4 +316,28 @@ The colors come from the palette and not from the note (invariant 9). This repla
 
 **Why:** The dev asked for it. `rollingBrake` goes from 5 to 60. Space and S still stop the truck much faster (1.65 s from
 20 m/s).
+**Look at it again when:** The dev plays the build.
+
+## D035 — A drift assist, and a top speed that is difficult to reach without nitro
+
+2026-12-20 · Proposed
+
+**Why:** The dev said that the truck stops unnaturally in a turn with the brake, and asked for more drift in all turns. The
+dev also asked for a higher top speed that is difficult to reach without nitro. An assist now guides the slide angle.
+Space and S drift in the same way when the player steers. The top speed goes from 25 to 32 m/s, and from 32 to 40 m/s with
+boost. The engine force fades over 80% of the top speed, not 30%. The camera reaches its largest view at 30 m/s.
+This replaces "the same top speed" of D022 and the grip values of D032. The rest of D025 stays: Space brakes all wheels.
+**Rejected:** Only less tire grip, because the truck then spins and stops. Only a weaker brake, because the sideways tires
+still stop the truck.
+**Look at it again when:** The dev plays the build.
+
+## D036 — The truck turns and drifts while the boost holds its nose up
+
+2026-12-20 · Proposed
+
+**Why:** The dev said that it is difficult to turn with nitro, and asked to permit a turn while the front is up. The nose lift
+(D027) holds the front tires in the air, so they gave no side force. Now each front wheel in the air gives a side force that
+follows the steer. The slide angle is also larger with boost (`boostSine`). The nose lift does not change.
+**Rejected:** A smaller nose lift while the player steers, because the dev likes the lift. A side force of 75,000 N, because the
+slide becomes large and a slalom reaches 46 m/s.
 **Look at it again when:** The dev plays the build.
