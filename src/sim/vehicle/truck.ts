@@ -119,6 +119,74 @@ export interface TruckTuning {
     liftHeight: number;
     cooldownSeconds: number;
   };
+  /** The power of the type. A type has one power at most. */
+  thunder?: ThunderTuning;
+  emp?: EmpTuning;
+  cryo?: CryoTuning;
+  drain?: DrainTuning;
+  toxic?: ToxicTuning;
+}
+
+/** EMP Pulse: a charge, then a pulse that cancels the powers of the trucks in range and locks them. */
+export interface EmpTuning {
+  chargeSeconds: number;
+  cooldownSeconds: number;
+  /** In m. */
+  radius: number;
+  lockSeconds: number;
+}
+
+/** Cryo Mode: a frost trail that slows, and punches that chill and then freeze. */
+export interface CryoTuning {
+  activeSeconds: number;
+  cooldownSeconds: number;
+  /** A new trail segment after this time. */
+  dropSeconds: number;
+  trailSeconds: number;
+  /** A truck nearer than this to a segment is on the trail. In m. */
+  trailRadius: number;
+  trailSlowShare: number;
+  trailSlowSeconds: number;
+  chillShare: number;
+  chillSeconds: number;
+  minDamage: number;
+  freezeSeconds: number;
+  freezeImmuneSeconds: number;
+}
+
+/** Blood Drain: the next hit in the load time heals the attacker. */
+export interface DrainTuning {
+  loadSeconds: number;
+  cooldownSeconds: number;
+  missCooldownShare: number;
+  minDamage: number;
+  /** The share of the maximum HP. */
+  healShare: number;
+}
+
+/** Toxic Cloud: a trail that damages the other trucks and stops their heal. */
+export interface ToxicTuning {
+  activeSeconds: number;
+  cooldownSeconds: number;
+  dropSeconds: number;
+  trailSeconds: number;
+  trailRadius: number;
+  /** The share of the maximum HP of the target, each second. */
+  damageShare: number;
+  noHealSeconds: number;
+}
+
+/** Thunder Punch: the next hit in the load time stuns the target and the trucks near it. */
+export interface ThunderTuning {
+  loadSeconds: number;
+  cooldownSeconds: number;
+  /** The share of the cooldown after a load time without a hit. */
+  missCooldownShare: number;
+  /** A hit with less damage does not release the power. */
+  minDamage: number;
+  /** From the target. In m. */
+  radius: number;
+  stunSeconds: number;
 }
 
 export interface TruckSpawn {
@@ -233,6 +301,17 @@ export const createTruckState = (
     rightingFromRot: { ...rot },
     rightingToRot: { ...rot },
     shieldTicks: 0,
+    powerTicks: 0,
+    powerCooldownTicks: 0,
+    stunTicks: 0,
+    stunImmuneTicks: 0,
+    powerLockTicks: 0,
+    slowTicks: 0,
+    slowShare: 0,
+    chillTicks: 0,
+    frozenTicks: 0,
+    freezeImmuneTicks: 0,
+    noHealTicks: 0,
   };
 };
 
@@ -343,4 +422,15 @@ export const copyTruckState = (
   copyQuat(from.rightingFromRot, out.rightingFromRot);
   copyQuat(from.rightingToRot, out.rightingToRot);
   out.shieldTicks = from.shieldTicks;
+  out.powerTicks = from.powerTicks;
+  out.powerCooldownTicks = from.powerCooldownTicks;
+  out.stunTicks = from.stunTicks;
+  out.stunImmuneTicks = from.stunImmuneTicks;
+  out.powerLockTicks = from.powerLockTicks;
+  out.slowTicks = from.slowTicks;
+  out.slowShare = from.slowShare;
+  out.chillTicks = from.chillTicks;
+  out.frozenTicks = from.frozenTicks;
+  out.freezeImmuneTicks = from.freezeImmuneTicks;
+  out.noHealTicks = from.noHealTicks;
 };

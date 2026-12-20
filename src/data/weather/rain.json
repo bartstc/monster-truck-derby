@@ -74,6 +74,7 @@
     "beamStrength": 0.2,
     "turnRadPerSecond": 0.2,
     "pulseStrength": 0.6,
+    "loadStrength": 0.8,
     "fadeHeight": 2.5
   }
 }

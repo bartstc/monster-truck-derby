@@ -8,6 +8,8 @@ uniform float uGlowStrength;
 uniform float uBeamStrength;
 uniform float uTurnRad;
 uniform float uPulse;
+uniform int uSymbol;
+uniform float uLoad;
 // The place of the ring that moves out during the boost, 0..1. 1 is invisible.
 uniform float uWave;
 uniform float uRadius;
@@ -53,6 +55,24 @@ float runes(vec2 p) {
   return float((sign >> (cell.y * 3 + cell.x)) & 1);
 }
 
+// A bolt of 5 x 6 cells in the middle of the Thunder ring. The bits are the cells, from the lower left.
+float bolt(vec2 p) {
+  const int BOLT = 818887875;
+  float cell = uRadius * 0.16;
+  ivec2 c = ivec2(floor(p / cell + vec2(2.5, 3.0)));
+  if (c.x < 0 || c.x > 4 || c.y < 0 || c.y > 5) return 0.0;
+  return float((BOLT >> (c.y * 5 + c.x)) & 1);
+}
+
+// A bat of 7 x 4 cells in the middle of the Dracula pool: wing tips, ears, body and a scalloped lower edge.
+float bat(vec2 p) {
+  const int BAT = 138280874;
+  float cell = uRadius * 0.16;
+  ivec2 c = ivec2(floor(p / cell + vec2(3.5, 2.0)));
+  if (c.x < 0 || c.x > 6 || c.y < 0 || c.y > 3) return 0.0;
+  return float((BAT >> (c.y * 7 + c.x)) & 1);
+}
+
 // Two cones that start at the nose and become wider and weaker.
 float beam() {
   float reach = vLocal.y - uHalfLength;
@@ -79,8 +99,42 @@ void main() {
   float tick = step(abs(sin(offset) * radius), 0.06)
     * step(uRadius, radius) * step(radius, uRadius + 0.35);
 
-  float magenta = max(line(radius - uRadius), max(tick, runes(p)));
-  magenta = max(magenta, line(hexagon(p) - inner * 0.8660254));
+  float magenta;
+  if (uSymbol == 1) {
+    // The bolt does not turn, so that it always points to the front.
+    magenta = max(line(hexagon(p) - uRadius * 0.8660254), bolt(vLocal) * 0.6);
+    magenta = max(magenta, line(hexagon(p) - (uRadius - 0.3) * 0.8660254));
+  } else if (uSymbol == 2) {
+    // A crystal hexagon with spikes on its corners, and a snowflake of six arms with two barbs each.
+    float hex = hexagon(p);
+    magenta = line(hex - uRadius * 0.8660254);
+    // Six arms, on the corners of the hexagon.
+    float sixth = angle - (PI / 3.0) * floor(angle / (PI / 3.0) + 0.5);
+    vec2 arm = vec2(cos(sixth), sin(sixth)) * radius;
+    float spike = step(abs(arm.y), 0.05) * step(uRadius * 0.85, radius) * step(radius, uRadius + 0.3);
+    float flake = step(abs(arm.y), 0.06) * step(radius, inner * 0.75);
+    vec2 barb = vec2(arm.x - inner * 0.45, abs(arm.y));
+    flake = max(flake, step(abs(barb.x - barb.y), 0.07) * step(barb.y, inner * 0.18));
+    magenta = max(magenta, max(spike, flake));
+  } else if (uSymbol == 3) {
+    // A dim pool with an edge, stepped rings that move slowly out, and a bat that always points to the front.
+    float pool = step(radius, uRadius);
+    float ripple = fract(radius / (uRadius * 0.34) - uTurnRad * 0.5);
+    magenta = max(line(radius - uRadius), pool * 0.22);
+    magenta = max(magenta, step(0.88, ripple) * pool * 0.55);
+    magenta = max(magenta, bat(vLocal) * 0.7);
+  } else if (uSymbol == 4) {
+    // A hex ring, and a trefoil inside: three circles on thirds of the circle around a small center ring.
+    magenta = line(hexagon(p) - uRadius * 0.8660254);
+    magenta = max(magenta, line(hexagon(p) - (uRadius - 0.25) * 0.8660254));
+    float third = angle - (2.0 * PI / 3.0) * floor(angle / (2.0 * PI / 3.0) + 0.5);
+    vec2 lobe = vec2(cos(third), sin(third)) * radius - vec2(inner * 0.42, 0.0);
+    magenta = max(magenta, line(length(lobe) - inner * 0.3));
+    magenta = max(magenta, line(radius - inner * 0.12));
+  } else {
+    magenta = max(line(radius - uRadius), max(tick, runes(p)));
+    magenta = max(magenta, line(hexagon(p) - inner * 0.8660254));
+  }
   float wave = line(radius - uRadius - uWave * GLOW_WIDTH) * (1.0 - uWave);
   float cyan = line(radius - inner);
 
@@ -91,7 +145,7 @@ void main() {
 
   vec3 light = (uLineColor * (magenta + wave) + uRingColor * cyan) * uLineStrength;
   light += glowColor * glow * uGlowStrength;
-  light *= 1.0 + uPulse;
+  light *= 1.0 + uPulse + uLoad;
   light += uBeamColor * steps(beam(), 5.0) * uBeamStrength;
   gl_FragColor = vec4(light, 0.0);
   #include <colorspace_fragment>

@@ -54,7 +54,7 @@ export const createCommand = (
   brake: false,
   handbrake: false,
   boost: false,
-  jump: false,
+  power: false,
   flip: false,
   ...extend,
 });

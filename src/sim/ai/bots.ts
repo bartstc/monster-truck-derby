@@ -32,6 +32,8 @@ export interface AiTuning {
   steerGain: number;
   lead: { minSpeed: number; maxSeconds: number };
   boost: { maxCosAngle: number; maxDistance: number };
+  /** A bot uses its power when a target is nearer than `maxDistance` m and the angle to it is small. */
+  power: { maxDistance: number; minCos: number };
   /** A bot drives to a near powerup that it needs, before it attacks again. */
   pickup: {
     /** In m. */
@@ -146,7 +148,7 @@ export class Bots {
       brake: false,
       handbrake: false,
       boost: false,
-      jump: false,
+      power: false,
       flip: false,
     }));
   }
@@ -206,6 +208,7 @@ export class Bots {
     const self = state.trucks[m.id - 1];
     out.flip = false;
     out.boost = false;
+    out.power = false;
     out.brake = false;
     out.handbrake = false;
     if (self.hp <= 0) {
@@ -335,6 +338,7 @@ export class Bots {
     }
     out.steer = steer;
     m.steer = steer;
+    out.power = dist < tuning.power.maxDistance && cos > tuning.power.minCos;
     out.boost =
       m.willBoost &&
       cos > tuning.boost.maxCosAngle &&

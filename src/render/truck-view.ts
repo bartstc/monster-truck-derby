@@ -1,7 +1,10 @@
 import {
-  type BufferGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
   Group,
   InstancedMesh,
+  LineBasicMaterial,
+  LineSegments,
   type Material,
   MathUtils,
   Matrix4,
@@ -15,6 +18,11 @@ import { DT } from "@/sim/constants";
 import { type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
+import {
+  CAPE_FRAMES,
+  createDraculaCapeGeometry,
+  createDraculaGlowGeometry,
+} from "./dracula-geometry";
 import { type GroundLight } from "./ground-light";
 import {
   EFFECT_LAYER,
@@ -23,6 +31,12 @@ import {
   TRUCK_ORDER,
 } from "./layers";
 import { type PaintAtlas, type Ramps } from "./paint-map";
+import { createThunderGlowGeometry } from "./thunder-geometry";
+import {
+  BEACON_POSITION,
+  createToxicBeaconGeometry,
+  createToxicGlowGeometry,
+} from "./toxic-geometry";
 import {
   createBodyGeometry,
   createBrakeLampGeometry,
@@ -42,6 +56,28 @@ const FLAME_LENGTHS = [1.3, 0.9, 1.6, 1.1];
 const TICKS_PER_FLAME = 5;
 /** Two axles, and one shock absorber for each wheel. */
 const STRUT_COUNT = 6;
+/** Thunder: the share of the frames in which the cells and the coil tips are on while idle. */
+const IDLE_GLOW_SHARE = 0.85;
+/** Dracula: the cape shows the next flutter frame after this many ticks. */
+const TICKS_PER_CAPE_FRAME = 8;
+/** Dracula: the throat and the eyes pulse like a slow heart beat. On for this share of each beat. */
+const TICKS_PER_BEAT = 50;
+const BEAT_ON_SHARE = 0.7;
+/** Toxic: the bubbles and the mist change after this many ticks. The beacon turns one eighth in that time. */
+const TICKS_PER_BUBBLE = 10;
+const BUBBLE_ON_SHARE = 0.6;
+/** Thunder: the arcs from each coil tip to the ram, relative to the chassis. In meters, before the scale. */
+const ARC_SEGMENTS = 7;
+const ARC_FROM = [0.55, 1.75, -1.0] as const;
+const ARC_TO = [1.0, 0.15, 2.76] as const;
+/** The arcs jump in steps of this size, as in a pixel animation. */
+const ARC_STEP = 0.14;
+const ARC_JITTER = 3;
+/** The arcs are relative to the model chassis of `mesh-builder.ts`. */
+const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
+
+const jitter = (): number =>
+  Math.round((Math.random() * 2 - 1) * ARC_JITTER) * ARC_STEP;
 
 /** The `rearGlow` values in `src/data/render.json`. */
 export interface RearGlowTuning {
@@ -65,6 +101,17 @@ export class TruckView {
   /** Visible only during the boost. */
   private readonly flames: Mesh;
   private readonly brakeLamps: Mesh;
+  /** Thunder only. */
+  private readonly thunderGlow?: Mesh;
+  private readonly arcs?: LineSegments;
+  private readonly arcMaterial?: LineBasicMaterial;
+  /** Dracula only. */
+  private readonly draculaGlow?: Mesh;
+  private readonly cape?: Mesh;
+  private readonly capeFrames: BufferGeometry[] = [];
+  /** Toxic only. */
+  private readonly toxicGlow?: Mesh;
+  private readonly beacon?: Mesh;
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
   readonly rearGlow = { position: new Vector3(), intensity: 0 };
 
@@ -85,13 +132,14 @@ export class TruckView {
     atlas: PaintAtlas,
     ramps: Ramps,
     private readonly glowTuning: RearGlowTuning,
-    private readonly groundLight: GroundLight
+    private readonly groundLight: GroundLight,
+    type: string
   ) {
-    const body = createBodyGeometry(size, ramps, atlas);
-    const wheel = createWheelGeometry(size, ramps, atlas);
+    const body = createBodyGeometry(size, ramps, atlas, type);
+    const wheel = createWheelGeometry(size, ramps, atlas, type);
     const strut = createStrutGeometry(ramps, atlas);
     const flame = createFlameGeometry(size, ramps, atlas);
-    const lamps = createBrakeLampGeometry(size, ramps, atlas);
+    const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
     this.geometries = [body, wheel, strut, flame, lamps];
 
     this.exhaust = new Vector3(exhaustX(size), exhaustY(size), exhaustZ(size));
@@ -130,6 +178,56 @@ export class TruckView {
     this.flames.layers.set(EFFECT_LAYER);
     this.brakeLamps.layers.set(EFFECT_LAYER);
     this.object.add(this.flames, this.brakeLamps);
+
+    if (type === "thunder") {
+      const glow = createThunderGlowGeometry(size, ramps, atlas);
+      const arcs = new BufferGeometry();
+      arcs.setAttribute(
+        "position",
+        new Float32BufferAttribute(new Float32Array(ARC_SEGMENTS * 4 * 3), 3)
+      );
+      this.geometries.push(glow, arcs);
+      this.thunderGlow = new Mesh(glow, glowMaterial);
+      this.arcMaterial = new LineBasicMaterial({ color: ramps.volt[1] });
+      this.arcs = new LineSegments(arcs, this.arcMaterial);
+      this.arcs.frustumCulled = false;
+      this.thunderGlow.layers.set(EFFECT_LAYER);
+      this.arcs.layers.set(EFFECT_LAYER);
+      this.object.add(this.thunderGlow, this.arcs);
+    }
+
+    if (type === "dracula") {
+      const glow = createDraculaGlowGeometry(size, ramps, atlas);
+      for (let frame = 0; frame < CAPE_FRAMES; frame++) {
+        this.capeFrames.push(
+          createDraculaCapeGeometry(size, ramps, atlas, frame)
+        );
+      }
+      this.geometries.push(glow, ...this.capeFrames);
+      this.draculaGlow = new Mesh(glow, glowMaterial);
+      this.draculaGlow.layers.set(EFFECT_LAYER);
+      this.cape = new Mesh(this.capeFrames[0], material);
+      this.cape.castShadow = true;
+      this.cape.renderOrder = TRUCK_ORDER;
+      this.painted.push(this.cape);
+      this.object.add(this.draculaGlow, this.cape);
+    }
+
+    if (type === "toxic") {
+      const glow = createToxicGlowGeometry(size, ramps, atlas);
+      const beacon = createToxicBeaconGeometry(size, ramps, atlas);
+      this.geometries.push(glow, beacon);
+      this.toxicGlow = new Mesh(glow, glowMaterial);
+      this.beacon = new Mesh(beacon, glowMaterial);
+      this.beacon.position.set(
+        (BEACON_POSITION[0] * size.halfWidth) / MODEL_HALF_SIZE.x,
+        (BEACON_POSITION[1] * size.halfHeight) / MODEL_HALF_SIZE.y,
+        (BEACON_POSITION[2] * size.halfLength) / MODEL_HALF_SIZE.z
+      );
+      this.toxicGlow.layers.set(EFFECT_LAYER);
+      this.beacon.layers.set(EFFECT_LAYER);
+      this.object.add(this.toxicGlow, this.beacon);
+    }
   }
 
   /** Shows the truck between two ticks. */
@@ -165,13 +263,18 @@ export class TruckView {
     const paint = wreck ? this.wreckMaterial : this.material;
     for (const mesh of this.painted) mesh.material = paint;
     this.updateLights(curr, tick);
-    this.updateGroundLight(curr.boostActive && !wreck, tick);
+    const loaded = curr.powerTicks > 0 && !wreck;
+    this.updateGroundLight(curr.boostActive && !wreck, loaded, tick);
+    this.updateThunder(loaded, wreck);
+    this.updateDracula(wreck, tick);
+    this.updateToxic(wreck, tick);
   }
 
   dispose(): void {
     for (const geometry of this.geometries) geometry.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
+    this.arcMaterial?.dispose();
   }
 
   private updateLights(
@@ -205,10 +308,76 @@ export class TruckView {
     parent.add(copy);
   }
 
-  private updateGroundLight(boostActive: boolean, tick: number): void {
+  private updateGroundLight(
+    boostActive: boolean,
+    loaded: boolean,
+    tick: number
+  ): void {
     const { object, wheels, size } = this;
     const height = object.position.y + wheels[2].position.y - size.wheelRadius;
-    this.groundLight.update(object, height, boostActive, tick * DT);
+    this.groundLight.update(object, height, boostActive, loaded, tick * DT);
+  }
+
+  /** Idle: the cells and the coil tips flicker. Loaded: they stay on, and stepped arcs jump to the ram. */
+  private updateThunder(loaded: boolean, wreck: boolean): void {
+    const { thunderGlow, arcs, size } = this;
+    if (!thunderGlow || !arcs) return;
+    // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
+    thunderGlow.visible = !wreck && (loaded || Math.random() < IDLE_GLOW_SHARE);
+    arcs.visible = loaded && Math.random() < 0.8;
+    if (!arcs.visible) return;
+    const sx = size.halfWidth / MODEL_HALF_SIZE.x;
+    const sy = size.halfHeight / MODEL_HALF_SIZE.y;
+    const sz = size.halfLength / MODEL_HALF_SIZE.z;
+    const position = arcs.geometry.getAttribute("position");
+    let vertex = 0;
+    for (let side = 1; side >= -1; side -= 2) {
+      let x = ARC_FROM[0] * side * sx;
+      let y = ARC_FROM[1] * sy;
+      let z = ARC_FROM[2] * sz;
+      for (let i = 1; i <= ARC_SEGMENTS; i++) {
+        const share = i / ARC_SEGMENTS;
+        const end = i === ARC_SEGMENTS;
+        const nx =
+          MathUtils.lerp(ARC_FROM[0], ARC_TO[0], share) * side * sx +
+          (end ? 0 : jitter());
+        const ny =
+          MathUtils.lerp(ARC_FROM[1], ARC_TO[1], share) * sy +
+          (end ? 0 : jitter());
+        const nz = MathUtils.lerp(ARC_FROM[2], ARC_TO[2], share) * sz;
+        position.setXYZ(vertex++, x, y, z);
+        position.setXYZ(vertex++, nx, ny, nz);
+        x = nx;
+        y = ny;
+        z = nz;
+      }
+    }
+    position.needsUpdate = true;
+  }
+
+  /** Idle: the cape flutters in steps, and the throat and the eyes pulse. A wreck keeps the cape still and dark. */
+  private updateDracula(wreck: boolean, tick: number): void {
+    const { draculaGlow, cape, capeFrames } = this;
+    if (!draculaGlow || !cape) return;
+    draculaGlow.visible =
+      !wreck && (tick % TICKS_PER_BEAT) / TICKS_PER_BEAT < BEAT_ON_SHARE;
+    const frame = wreck
+      ? 0
+      : Math.floor(tick / TICKS_PER_CAPE_FRAME) % capeFrames.length;
+    cape.geometry = capeFrames[frame];
+  }
+
+  /** Idle: the bubbles and the mist come and go in steps, and the beacon turns in steps. A wreck stops both. */
+  private updateToxic(wreck: boolean, tick: number): void {
+    const { toxicGlow, beacon } = this;
+    if (!toxicGlow || !beacon) return;
+    const step = Math.floor(tick / TICKS_PER_BUBBLE);
+    // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
+    if (tick % TICKS_PER_BUBBLE === 0) {
+      toxicGlow.visible = !wreck && Math.random() < BUBBLE_ON_SHARE;
+    }
+    beacon.visible = !wreck;
+    beacon.rotation.y = (step % 8) * (Math.PI / 4);
   }
 
   private updateStruts(): void {

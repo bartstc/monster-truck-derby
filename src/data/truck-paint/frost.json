@@ -1,0 +1,11 @@
+{
+  "legend": {
+    "1": { "ramp": "navy", "step": 2 },
+    "2": { "ramp": "chrome", "step": 0 },
+    "3": { "ramp": "chrome", "step": 0 },
+    "4": { "ramp": "chrome", "step": 1 },
+    "p": { "ramp": "cyan", "step": 1 },
+    "P": { "ramp": "cyan", "step": 2 },
+    "m": { "ramp": "cyan", "step": 0 }
+  }
+}

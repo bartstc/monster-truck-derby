@@ -9,7 +9,6 @@ import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
-import defaultTruck from "@/data/trucks/default.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
 import { Renderer } from "@/render/renderer";
@@ -18,8 +17,9 @@ import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { winnerOf } from "@/sim/match/winner-of";
+import { cooldownOf, powerOf } from "@/sim/powers/update-powers";
 import { Sim } from "@/sim/sim";
-import { type InputCommand, type SimEvent } from "@/sim/types";
+import { type InputCommand, type SimEvent, type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 import { useHudStore } from "@/ui/stores/hud-store";
 import { MAP_FIELDS, useMapStore } from "@/ui/stores/map-store";
@@ -30,6 +30,7 @@ import { useSoundStore } from "@/ui/stores/sound-store";
 
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
+import { TRUCK_TYPES } from "./truck-types";
 
 const PLAYER_ID = 1;
 /** The player has the first spawn, and the bots have the next spawns. */
@@ -41,7 +42,9 @@ const HUD_TICKS = 6;
 export class Game {
   // Copies, because the tuning panel changes them.
   private readonly arena: ArenaData = structuredClone(junkyard);
-  private readonly truckTuning: TruckTuning = structuredClone(defaultTruck);
+  /** The tuning of each truck type, by the name of its file. */
+  private readonly truckTunings: Record<string, TruckTuning> =
+    structuredClone(TRUCK_TYPES);
   private readonly combatTuning = structuredClone(combatData);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
@@ -67,7 +70,7 @@ export class Game {
     brake: false,
     handbrake: false,
     boost: false,
-    jump: false,
+    power: false,
     flip: false,
   };
   private commands: readonly InputCommand[] = [this.command];
@@ -91,7 +94,10 @@ export class Game {
       ...this.renderTuning,
       ...this.weather,
     });
-    this.engineSound = new EngineSound(this.truckTuning, this.soundTuning);
+    this.engineSound = new EngineSound(
+      this.truckTunings.default,
+      this.soundTuning
+    );
     this.impactSound = new ImpactSound(this.impactTuning);
   }
 
@@ -119,16 +125,22 @@ export class Game {
   /** Starts a new sim with the current tuning. */
   private async respawn(): Promise<void> {
     const setup = useSetupStore.getState();
-    this.truckTuning.maxHp = setup.maxHp;
+    for (const tuning of Object.values(this.truckTunings)) {
+      tuning.maxHp = setup.maxHp;
+    }
     const spawns = this.arena.spawns.slice(0, setup.bots + 1);
+    // AIDEV-NOTE: The player selects a type. The bots take the types in the order of `match.json`.
+    const { trucks } = matchData;
+    const typeOf = (index: number): string =>
+      index === 0 ? setup.truckType : trucks[index % trucks.length].type;
     const sim = await Sim.create({
       seed: this.params.seed,
       arena: this.arena,
       combat: this.combatTuning,
       startTick: ticks(matchData.countdownSeconds),
-      trucks: spawns.map((point) => ({
-        type: "default",
-        tuning: this.truckTuning,
+      trucks: spawns.map((point, i) => ({
+        type: typeOf(i),
+        tuning: this.truckTunings[typeOf(i)],
         point,
       })),
     });
@@ -157,7 +169,9 @@ export class Game {
     this.finished = false;
     // The bots first, because the last spawn moves the camera.
     for (const id of [...botIds, PLAYER_ID]) {
-      this.renderer.spawnTruck(id, structuredClone(this.truckTuning.body));
+      const type = typeOf(id - 1);
+      const { body } = this.truckTunings[type];
+      this.renderer.spawnTruck(id, structuredClone(body), type);
     }
   }
 
@@ -168,7 +182,11 @@ export class Game {
     if (this.disposed) return;
     this.debugTools = new DebugTools(this.renderer, {
       groups: {
-        truck: this.truckTuning,
+        truck: this.truckTunings.default,
+        thunderTruck: this.truckTunings.thunder,
+        frostTruck: this.truckTunings.frost,
+        draculaTruck: this.truckTunings.dracula,
+        toxicTruck: this.truckTunings.toxic,
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,
@@ -215,6 +233,8 @@ export class Game {
         boost: player.boostMeter,
         shield: Math.ceil(player.shieldTicks * DT),
         speed: Math.abs(player.speed),
+        power: this.powerText(player),
+        powerMeter: this.powerMeter(player),
       });
       this.writeMap();
     }
@@ -235,6 +255,26 @@ export class Game {
       map.trucks[o + 3] = t.id === PLAYER_ID ? 1 : 0;
     }
     useMapStore.setState({ version: map.version + 1 });
+  }
+
+  /** The state of the power of the player for the HUD. An empty text in the cooldown or if the type has no power. */
+  private powerText(player: Readonly<TruckState>): string {
+    if (player.frozenTicks > 0) return "FROZEN";
+    if (player.stunTicks > 0) return "STUN";
+    if (player.powerLockTicks > 0) return "EMP LOCK";
+    const tuning = this.truckTunings[player.type];
+    if (!powerOf(tuning)) return "";
+    if (player.powerTicks > 0) return "POWER ON!";
+    return player.powerCooldownTicks > 0 ? "" : "POWER READY";
+  }
+
+  /** 0..1 for the power bar: the rest of the load or the active time, else the part of the cooldown that passed. */
+  private powerMeter(player: Readonly<TruckState>): number {
+    const tuning = this.truckTunings[player.type];
+    if (!powerOf(tuning)) return -1;
+    if (player.powerTicks > 0) return 1;
+    const full = ticks(cooldownOf(tuning));
+    return full > 0 ? 1 - player.powerCooldownTicks / full : 1;
   }
 
   private banner(tick: number): string {
@@ -292,6 +332,9 @@ export class Game {
       this.impactSound.land(event.fallSpeed, muted);
     }
     if (event.t === "pickup") this.renderer.pickup(event.e, event.kind, tick);
+    if (event.t === "power") {
+      this.renderer.power(event.power, event.pos, event.radius, tick);
+    }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);
     this.impactSound.hit(event.impulse, muted);

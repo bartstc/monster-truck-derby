@@ -37,11 +37,13 @@ export interface GroundLightTuning {
   turnRadPerSecond: number;
   /** The circle is brighter by this share at the top of a pulse. Only during the boost. */
   pulseStrength: number;
+  /** Thunder: the lines are brighter by this share while the power is loaded. */
+  loadStrength: number;
   /** The light disappears when the rear wheels are this high above the floor, in meters. */
   fadeHeight: number;
 }
 
-/** The rune circle and the beams of one truck on the floor. The front is +Z. */
+/** The rune circle (or the Thunder hex ring) and the beams of one truck on the floor. The front is +Z. */
 export class GroundLight {
   readonly object: Mesh;
   private readonly forward = new Vector3();
@@ -54,8 +56,13 @@ export class GroundLight {
     ramps: Ramps,
     arenaHalfSize: number,
     gridCell: Vector2,
-    private readonly tuning: GroundLightTuning
+    private readonly tuning: GroundLightTuning,
+    type: string
   ) {
+    const thunder = type === "thunder";
+    const frost = type === "frost";
+    const dracula = type === "dracula";
+    const toxic = type === "toxic";
     const radius = halfLength * FOOTPRINT_FACTOR;
     const back = radius + GLOW_REACH;
     const front = halfLength + BEAM_REACH;
@@ -64,10 +71,56 @@ export class GroundLight {
       .translate(0, 0, (front - back) / 2);
 
     this.uniforms = {
-      uLineColor: { value: new Color(ramps.magenta[1]) },
-      uRingColor: { value: new Color(ramps.cyan[2]) },
-      uGlowColor: { value: new Color(ramps.magenta[0]) },
-      uOuterColor: { value: new Color(ramps.violet[1]) },
+      uLineColor: {
+        value: new Color(
+          thunder
+            ? ramps.volt[1]
+            : frost
+              ? ramps.chrome[1]
+              : dracula
+                ? ramps.blood[2]
+                : toxic
+                  ? ramps.toxic[1]
+                  : ramps.magenta[1]
+        ),
+      },
+      uRingColor: {
+        value: new Color(
+          dracula ? ramps.blood[3] : toxic ? ramps.toxic[2] : ramps.cyan[2]
+        ),
+      },
+      uGlowColor: {
+        value: new Color(
+          thunder
+            ? ramps.volt[0]
+            : frost
+              ? ramps.cyan[0]
+              : dracula
+                ? ramps.blood[0]
+                : toxic
+                  ? ramps.toxic[0]
+                  : ramps.magenta[0]
+        ),
+      },
+      uOuterColor: {
+        value: new Color(
+          thunder
+            ? ramps.blue[0]
+            : frost
+              ? ramps.navy[1]
+              : dracula
+                ? ramps.blood[0]
+                : toxic
+                  ? ramps.teal[0]
+                  : ramps.violet[1]
+        ),
+      },
+      // 0: the rune circle. 1: the Thunder hex ring with a bolt. 2: the Frost crystal hexagon with a snowflake.
+      // 3: the Dracula blood pool with ripples and a bat. 4: the Toxic hex ring with a trefoil.
+      uSymbol: {
+        value: thunder ? 1 : frost ? 2 : dracula ? 3 : toxic ? 4 : 0,
+      },
+      uLoad: { value: 0 },
       uBeamColor: { value: new Color(ramps.cyan[1]) },
       uLineStrength: { value: 0 },
       uGlowStrength: { value: 0 },
@@ -108,6 +161,7 @@ export class GroundLight {
     truck: Readonly<Object3D>,
     height: number,
     boostActive: boolean,
+    loaded: boolean,
     seconds: number
   ): void {
     const { object, forward, uniforms, tuning } = this;
@@ -123,6 +177,7 @@ export class GroundLight {
     uniforms.uWave.value = boostActive ? beat : 1;
     uniforms.uTurnRad.value = seconds * tuning.turnRadPerSecond;
     uniforms.uLineStrength.value = tuning.lineStrength;
+    uniforms.uLoad.value = loaded ? tuning.loadStrength : 0;
     uniforms.uGlowStrength.value = tuning.glowStrength;
     uniforms.uBeamStrength.value = tuning.beamStrength;
   }

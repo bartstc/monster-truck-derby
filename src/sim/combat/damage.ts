@@ -49,6 +49,10 @@ export interface CombatTuning {
     hpShare: number;
     damagePerSecond: number;
   };
+  stun: {
+    /** After a stun, a new stun cannot start for this time. It prevents a lock. */
+    immuneSeconds: number;
+  };
   wall: {
     share: number;
     minSpeed: number;

@@ -18,10 +18,15 @@ import {
 import junkyardProps from "@/data/arena-props/junkyard.json";
 import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
+import draculaPaint from "@/data/truck-paint/dracula.json";
+import frostPaint from "@/data/truck-paint/frost.json";
+import thunderPaint from "@/data/truck-paint/thunder.json";
+import toxicPaint from "@/data/truck-paint/toxic.json";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import {
   type EntityId,
+  type PowerId,
   type PowerupKind,
   type SimState,
   type Vec3,
@@ -56,6 +61,8 @@ import { createPixelTarget } from "./passes/pixel-target";
 import { ReflectionPass } from "./passes/reflection-pass";
 import { ScenePass } from "./passes/scene-pass";
 import { UpscalePass } from "./passes/upscale-pass";
+import { PowerParticles, type PowerParticlesTuning } from "./power-particles";
+import { PowerView } from "./power-view";
 import { PowerupView } from "./powerup-view";
 import { PropsView } from "./props-view";
 import { Rain, type RainTuning } from "./rain";
@@ -118,6 +125,13 @@ export interface RenderTuning {
   hitSparks: WreckFireTuning;
   panels: WreckFireTuning;
   damageSmoke: SmokeTuning;
+  powerParticles: PowerParticlesTuning;
+}
+
+interface TruckPaint {
+  texture: Texture;
+  truck: Material;
+  wreck: Material;
 }
 
 interface TruckEntry {
@@ -142,6 +156,7 @@ export class Renderer {
   private readonly propsView: PropsView;
   private readonly shafts: LightShafts;
   private readonly powerups: PowerupView;
+  private readonly powerView: PowerView;
   private readonly rain: Rain;
   private readonly lightBudget: LightBudget;
   private readonly rearGlows: LightSource[] = [];
@@ -162,15 +177,15 @@ export class Renderer {
   private readonly wreckFire: WreckFire;
   private readonly damageSmoke: ExhaustSmoke;
   private readonly sparks: WreckFire;
+  private readonly powerParticles: PowerParticles;
   private readonly panels: WreckFire;
   /** The smoke of a wreck rises from the hood. Relative to the chassis. */
   private readonly hood = new Vector3(0.5, 1, 1.2);
   private readonly point = new Vector3();
   private readonly paintAtlas: PaintAtlas;
-  private readonly paintTexture: Texture;
-  private readonly truckMaterial: Material;
+  /** The paint of each truck type. All types have the same maps, so they share the atlas areas. */
+  private readonly paints: Record<string, TruckPaint>;
   /** A wreck has the same shape, but darker. */
-  private readonly wreckMaterial: Material;
   private readonly hiddenMaterial: HiddenMaterial;
   /** For flames and brake lamps. The bloom pass uses the alpha of 1. */
   private readonly glowMaterial: Material = new MeshBasicMaterial({
@@ -221,6 +236,7 @@ export class Renderer {
     );
     this.rain = new Rain(ramps.chrome[0], tuning.rain);
     this.powerups = new PowerupView(arena, ramps);
+    this.powerView = new PowerView(ramps);
     this.lightBudget = new LightBudget(ramps.chrome[1], ramps.magenta[1]);
     this.arenaHalfSize = arena.halfSize;
     this.sunDistance = arena.halfSize * 1.5;
@@ -256,6 +272,7 @@ export class Renderer {
       [ramps.chrome[1], ramps.cyan[2], ramps.cyan[1]],
       tuning.hitSparks
     );
+    this.powerParticles = new PowerParticles(ramps, tuning.powerParticles);
     this.panels = new WreckFire(
       [ramps.violet[2], ramps.violet[1], ramps.violet[0]],
       tuning.panels,
@@ -275,7 +292,9 @@ export class Renderer {
       this.shafts.object,
       this.smoke.object,
       this.rain.object,
-      this.powerups.object
+      this.powerups.object,
+      this.powerView.object,
+      this.powerParticles.object
     );
     this.notReflected.push(
       this.arenaView.floor,
@@ -287,21 +306,29 @@ export class Renderer {
     );
 
     this.paintAtlas = composePaintAtlas(truckPaint, ramps);
-    this.paintTexture = createPaintTexture(this.paintAtlas);
-    this.truckMaterial = this.surfaces.create({
-      id: SURFACE_ID.truck,
-      map: this.paintTexture,
-      vertexColors: true,
-      // The body is an open shell.
-      side: DoubleSide,
-    });
-    this.wreckMaterial = this.surfaces.create({
-      id: SURFACE_ID.truck,
-      map: this.paintTexture,
-      vertexColors: true,
-      side: DoubleSide,
-      color: ramps.navy[1],
-    });
+    const thunder = {
+      ...truckPaint,
+      legend: { ...truckPaint.legend, ...thunderPaint.legend },
+    };
+    const frost = {
+      ...truckPaint,
+      legend: { ...truckPaint.legend, ...frostPaint.legend },
+    };
+    const dracula = {
+      ...truckPaint,
+      legend: { ...truckPaint.legend, ...draculaPaint.legend },
+    };
+    const toxic = {
+      ...truckPaint,
+      legend: { ...truckPaint.legend, ...toxicPaint.legend },
+    };
+    this.paints = {
+      default: this.createPaint(this.paintAtlas),
+      thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
+      frost: this.createPaint(composePaintAtlas(frost, ramps)),
+      dracula: this.createPaint(composePaintAtlas(dracula, ramps)),
+      toxic: this.createPaint(composePaintAtlas(toxic, ramps)),
+    };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
     const { color, surface, litTarget } = this.scenePass;
@@ -340,26 +367,48 @@ export class Renderer {
     this.resizeObserver.observe(container);
   }
 
+  private createPaint(atlas: PaintAtlas): TruckPaint {
+    const texture = createPaintTexture(atlas);
+    const truck = this.surfaces.create({
+      id: SURFACE_ID.truck,
+      map: texture,
+      vertexColors: true,
+      // The body is an open shell.
+      side: DoubleSide,
+    });
+    const wreck = this.surfaces.create({
+      id: SURFACE_ID.truck,
+      map: texture,
+      vertexColors: true,
+      side: DoubleSide,
+      color: neonNight.ramps.navy[1],
+    });
+    return { texture, truck, wreck };
+  }
+
   /** Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a transition. */
-  spawnTruck(id: EntityId, size: TruckTuning["body"]): void {
+  spawnTruck(id: EntityId, size: TruckTuning["body"], type: string): void {
     this.removeTruck(id);
+    const paint = this.paints[type] ?? this.paints.default;
     const groundLight = new GroundLight(
       size,
       neonNight.ramps,
       this.arenaHalfSize,
       this.followCamera.gridCell,
-      this.tuning.groundLight
+      this.tuning.groundLight,
+      type
     );
     const view = new TruckView(
       size,
-      this.truckMaterial,
-      this.wreckMaterial,
+      paint.truck,
+      paint.wreck,
       this.glowMaterial,
       this.hiddenMaterial,
       this.paintAtlas,
       neonNight.ramps,
       this.tuning.rearGlow,
-      groundLight
+      groundLight,
+      type
     );
     const { ramps } = neonNight;
     const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
@@ -374,6 +423,7 @@ export class Renderer {
     this.wreckFire.clear();
     this.damageSmoke.clear();
     this.sparks.clear();
+    this.powerParticles.clear();
     this.panels.clear();
     this.followCamera.cut();
   }
@@ -403,6 +453,8 @@ export class Renderer {
         i > 0 && truck.hp > 0,
         seconds
       );
+      this.powerView.updateTruck(i, view.object.position, truck, seconds);
+      this.powerParticles.updateTruck(view.object.position, truck, seconds);
       // The first truck is the player.
       if (i === 0) {
         this.focus.copy(view.object.position);
@@ -416,6 +468,9 @@ export class Renderer {
     }
     this.updateHpBars(curr);
     this.powerups.update(curr, seconds);
+    this.powerView.update(seconds);
+    this.powerParticles.updateTrails(curr.trails, seconds);
+    this.powerParticles.update(seconds);
     this.smoke.update(seconds);
     this.wreckSmoke.update(seconds);
     this.wreckFire.update(seconds);
@@ -446,6 +501,7 @@ export class Renderer {
     this.shafts.dispose();
     this.rain.dispose();
     this.powerups.dispose();
+    this.powerView.dispose();
     this.lightBudget.dispose();
     this.tracks.dispose();
     this.smoke.dispose();
@@ -453,12 +509,15 @@ export class Renderer {
     this.wreckFire.dispose();
     this.damageSmoke.dispose();
     this.sparks.dispose();
+    this.powerParticles.dispose();
     this.panels.dispose();
     this.surfaces.dispose();
     this.glowMaterial.dispose();
-    this.wreckMaterial.dispose();
+    for (const paint of Object.values(this.paints)) {
+      paint.wreck.dispose();
+      paint.texture.dispose();
+    }
     this.hiddenMaterial.dispose();
-    this.paintTexture.dispose();
     this.reflectionPass.dispose();
     this.scenePass.dispose();
     this.outlinePass.dispose();
@@ -530,6 +589,17 @@ export class Renderer {
   /** The icon of the powerup above the truck. */
   pickup(id: EntityId, kind: PowerupKind, tick: number): void {
     this.powerups.pickup(id - 1, kind, tick * DT);
+  }
+
+  /** The release or the start of a power: a ring, and for Thunder a flash and a bolt. */
+  power(
+    power: PowerId,
+    pos: Readonly<Vec3>,
+    radius: number,
+    tick: number
+  ): void {
+    this.powerView.strike(power, pos, radius, tick * DT);
+    this.powerParticles.release(power, pos, tick * DT);
   }
 
   /** Sparks at the contact. A strong hit also throws fire and panels, like a blast. */

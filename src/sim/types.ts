@@ -17,6 +17,9 @@ export type PartId = "bumper" | "hood" | "door" | "wheel";
 
 export type PowerupKind = "boost" | "repair" | "shield";
 
+/** The active power of a truck type. */
+export type PowerId = "thunder" | "emp" | "cryo" | "drain" | "toxic";
+
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {
   tick: number;
@@ -28,7 +31,8 @@ export interface InputCommand {
   brake: boolean;
   handbrake: boolean;
   boost: boolean;
-  jump: boolean;
+  /** Uses the power of the truck type, if it is ready. */
+  power: boolean;
   /** Puts the truck on its wheels, if the cooldown is over. */
   flip: boolean;
 }
@@ -47,7 +51,9 @@ export type SimEvent =
   | { t: "eliminated"; e: EntityId; by?: EntityId }
   /** The wheels touch the ground after a jump. `fallSpeed` is the vertical speed before the contact, in m/s. */
   | { t: "landed"; e: EntityId; fallSpeed: number }
-  | { t: "pickup"; e: EntityId; kind: PowerupKind };
+  | { t: "pickup"; e: EntityId; kind: PowerupKind }
+  /** A power releases at `pos`. It affects the trucks within `radius` m. */
+  | { t: "power"; e: EntityId; power: PowerId; pos: Vec3; radius: number };
 
 export interface WheelState {
   contact: boolean;
@@ -103,6 +109,37 @@ export interface TruckState {
   rightingToRot: Quat;
   /** Ticks until the shield ends. The truck gets less damage while it is above 0. */
   shieldTicks: number;
+  /** Ticks until a loaded power ends. 0 when the power is not loaded. */
+  powerTicks: number;
+  /** Ticks until the power is ready again. */
+  powerCooldownTicks: number;
+  /** Ticks until the stun ends. A stunned truck gets neutral commands, but its physics continues. */
+  stunTicks: number;
+  /** Ticks until a new stun can start. It includes the current stun. */
+  stunImmuneTicks: number;
+  /** Ticks until the truck can use its power again after an EMP. */
+  powerLockTicks: number;
+  /** Ticks until the slow ends. The engine has `1 - slowShare` of its force and top speed. */
+  slowTicks: number;
+  slowShare: number;
+  /** Ticks until the Chill of a Cryo punch ends. A second Cryo punch in this time freezes the truck. */
+  chillTicks: number;
+  /** Ticks until the freeze ends. A frozen truck gets neutral commands, like a stunned truck. */
+  frozenTicks: number;
+  /** Ticks until a new freeze can start. It includes the current freeze. */
+  freezeImmuneTicks: number;
+  /** Ticks until the truck can heal again. The toxic trail sets it. */
+  noHealTicks: number;
+}
+
+/** A segment of a frost trail or a toxic trail on the floor. `ticks` is 0 for a free slot. */
+export interface TrailState {
+  /** The truck that made the segment. Its own trail has no effect on it. */
+  owner: EntityId;
+  power: PowerId;
+  x: number;
+  z: number;
+  ticks: number;
 }
 
 /** A pad has one powerup. When a truck takes it, the pad is empty for a time. */
@@ -119,4 +156,6 @@ export interface SimState {
   trucks: TruckState[];
   /** The same order as `ArenaData.pads`. */
   pads: PadState[];
+  /** A pool with a fixed length. A free slot has `ticks` 0. */
+  trails: TrailState[];
 }

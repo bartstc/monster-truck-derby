@@ -516,3 +516,93 @@ start and at each respawn. A truck on the floor within 2.5 m of a full pad takes
 tuning. A shield is `TruckState.shieldTicks`. The golden hash did not change, because the scripted truck touches no pad.
 **Cost:** Repair adds HP only. Parts do not come back.
 **Look at it again when:** Phase 5 adds powers and status effects.
+
+## D054 — A punch is a ram hit, and a power is a field in the truck data
+
+2026-12-20 · Proposed
+
+**Why:** The game has no punch action. A "punch" of a power is a `hit` event of the truck as the attacker, with at least
+`minDamage`. So the powers need no new input other than `InputCommand.power`, which replaces the unused `jump` field
+(approved by the dev). A power is an optional field in `TruckTuning`, for example `thunder`, so a type has one power at
+most, and a new type with an existing power needs only a data file and a paint. `updatePowers` in `src/sim/powers/`
+runs directly after `resolveHits`. A release sends one `power` event (approved by the dev), and the timers are in
+`TruckState`.
+**Rejected:** A new punch key, because ramming is the combat of the game. A `kind` string in the data, because JSON
+gives no literal type.
+**Look at it again when:** The EMP or Cryo Mode needs a shape that one field per power does not give.
+
+## D055 — A stun gives neutral commands, with a time of immunity
+
+2026-12-20 · Proposed
+
+**Why:** A stunned truck gets `NEUTRAL` in `Sim.step`, so it cannot drive, boost or use its power, but its physics
+continues. After a stun, a new stun cannot start for `combat.stun.immuneSeconds` (2 s), so repeated stuns cannot lock a
+truck.
+**Look at it again when:** Cryo Mode adds the freeze.
+
+## D056 — The player selects the truck type, and the bots take the types in turn
+
+2026-12-20 · Proposed
+
+**Why:** The menu has a "Truck" choice from `match.trucks`. Bot n gets the type `match.trucks[n % count]`, so each
+match has a mix of the types without a new choice in the menu. A bot presses the power key when a target is nearer than
+`ai.power.maxDistance` and in front of it.
+**Look at it again when:** The balance test of Phase 5 needs a fixed mix.
+
+## D057 — The garage is the menu background, with the real renderer
+
+2026-12-20 · Proposed
+
+**Why:** The player must see the selected truck before the match. `Garage` in `src/game/` creates a `Renderer` with the
+arena and one truck that turns on the first spawn point, closer than in a match (`src/data/garage.json`). No sim runs.
+The garage writes a state for the renderer in each frame, and it spawns the truck again when the "Truck" choice
+changes. So the preview has the same palette, outlines and paint as the match.
+**Rejected:** A second, small Three.js scene in `ui/`, because `ui/` cannot import `three`, and the look would differ.
+**Look at it again when:** The garage needs more than one truck, or a menu without the arena.
+
+## D058 — Thunder gets its own 3D parts and a `volt` palette ramp
+
+2026-12-20 · Proposed
+
+**Why:** The design brief needs a truck that looks electric, not only a new color. The parts are built in 3D with
+`MeshBuilder`, because D009 rejects sprites. `createBodyGeometry` takes the truck type, which selects the tones and
+the parts of each type (Thunder, Frost, and Cyberpunk for `default`). The flickering parts and the arcs use the glow material on the effect layer. The new ramp `volt`
+(#ffc84a, #ffe53d) is in the neon colors, so it glows. The dev asked for a strong yellow in place of the pale #f5ec97
+of the brief. The ramp `blue` (#233386, #374db7, #608fdd) gives the body a clear blue, because the lit `navy` tones
+looked purple next to Cyberpunk. The first tone is #233386, not the #233379 of the brief, because #233379 has the same lookup cell as `navy[1]`. `GroundLight` gets `uSymbol` for the symbol of the type.
+**Rejected:** A sprite for each state (D009). Chrome white for the yellow accent, because it does not look electric.
+**Look at it again when:** A fourth type comes. Then the parts of each type should move to their own file.
+
+## D059 — Dracula: a file for each type, and the `blood` and `bone` ramps
+
+2026-12-20 · Proposed
+
+**Why:** Dracula is the fourth type, so the parts of each type moved to their own file, as D058 said. `mesh-builder.ts`
+has `MeshBuilder` and the shared shapes, and `truck-tones.ts` has the tones. `thunder-geometry.ts`,
+`cyber-geometry.ts`, `frost-geometry.ts` and `dracula-geometry.ts` have the parts of the types. `truck-geometry.ts`
+keeps the shared parts, the wheels and the selection of the type. The brief needs crimson and bone, so the palette
+gets `blood` (#5a0c1a, #c0162c, #f0383c, #ff9a8c) and `bone` (#e8ddb8). The dev asked for red and black in place of the pink crimson of the brief. `blood[1]` and `blood[2]` are neon colors. The
+cape is a separate mesh with 4 prepared geometries, and the view selects one each 8 ticks. This allocates nothing.
+**Rejected:** A sprite for the cape (D009). A cape that bends in a vertex shader, because stepped rows look more like
+pixel art. Thunder, Frost and Dracula have their own tail light shapes (`TAILS` in `truck-geometry.ts`). The brake lamps are a
+bright copy of that shape. Cyberpunk keeps the strips of the rear paint map.
+
+## D060 — Toxic: the `teal`, `toxic` and `hazard` ramps
+
+2026-12-20 · Proposed
+
+**Why:** The dev asked for a green truck with orange accents. `teal` (#173a3f, #2c6662, #4f9a86) is the body, so that
+Toxic does not look like the blue Thunder. `toxic` (#3d7a77, #79d99a, #7cff5b) is the glow of the brief, and `hazard`
+(#b8481a, #ff8a2a) is the warning accent. `toxic[1]`, `toxic[2]` and `hazard[1]` are neon colors. The beacon is a
+separate mesh, so the view can turn it in steps of one eighth.
+**Rejected:** The `acid` ramp for the glow, because its green is darker than the brief.
+
+## D061 — The four powers share one power timer and a trail pool
+
+2026-12-20 · Proposed
+
+Each type has one power field in its truck data (`thunder`, `emp`, `cryo`, `drain`, `toxic`). `PowerId` has the five
+ids. The `power` SimEvent has no new fields: EMP, Drain, Cryo and Toxic push it at the release or at the start. The
+frost trail and the toxic trail are segments in one fixed pool in `SimState.trails`, so the sim allocates nothing per
+tick. The dev approved the `PowerId` and `SimEvent` changes and a new golden hash.
+**Rejected:** A trail as a Rapier sensor, because a distance test is simpler and deterministic.

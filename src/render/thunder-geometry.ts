@@ -1,0 +1,199 @@
+import { type BufferGeometry } from "three";
+
+import {
+  type BodySize,
+  MeshBuilder,
+  MODEL_HALF_SIZE,
+  type Tones,
+} from "./mesh-builder";
+import { type PaintAtlas, type Ramps } from "./paint-map";
+import { type TruckTones } from "./truck-tones";
+
+// AIDEV-NOTE: Thunder parts. The glowing cells and tips are in `createThunderGlowGeometry`, so that they can flicker.
+
+/** The hammer-head ram with a headlight bar. */
+export const addThunderRam = (mesh: MeshBuilder, tones: TruckTones): void => {
+  mesh.block({
+    x: [-1.2, 1.2],
+    y: [-0.2, 0.36],
+    z: [2.36, 2.72],
+    topX: [-1.1, 1.1],
+    topZ: [2.36, 2.62],
+    tones: tones.frame,
+  });
+  mesh.mirrored({
+    x: [0.9, 1.26],
+    y: [-0.26, 0.42],
+    z: [2.44, 2.8],
+    topZ: [2.44, 2.7],
+    tones: tones.chrome,
+  });
+  mesh.mirroredTube([0.5, 0, 2.2], [0.5, 0, 2.4], 0.1, tones.chrome);
+  // Hood vents
+  for (const x of [0.32, 0.5]) {
+    mesh.mirrored({
+      x: [x, x + 0.1],
+      y: [0.72, 0.8],
+      z: [1.0, 1.24],
+      tones: tones.frame,
+    });
+  }
+};
+
+/** Armor skirts, the frames of the capacitor cells, the cables, the coils, the stacks and the spoiler. */
+export const addThunderRig = (mesh: MeshBuilder, tones: TruckTones): void => {
+  // Armor skirts over the side skirts
+  mesh.mirrored({
+    x: [1.08, 1.22],
+    y: [-0.3, 0.02],
+    z: [-0.62, 0.62],
+    topX: [1.08, 1.16],
+    tones: tones.body,
+  });
+  // The frame of the stacked capacitor cells
+  mesh.mirrored({
+    x: [1.08, 1.2],
+    y: [0.04, 0.6],
+    z: [-0.58, 0.58],
+    tones: tones.frame,
+  });
+  // Cables from the cells to the coils
+  mesh.mirroredTube([1.12, 0.58, -0.5], [0.62, 0.86, -1.0], 0.03, tones.frame);
+  // Tesla coils: a stem and three rings
+  mesh.mirroredTube([0.55, 0.8, -1.0], [0.55, 1.62, -1.0], 0.05, tones.chrome);
+  for (const y of [0.96, 1.18, 1.4]) {
+    mesh.mirrored({
+      x: [0.45, 0.65],
+      y: [y, y + 0.08],
+      z: [-1.1, -0.9],
+      tones: tones.chrome,
+    });
+  }
+  // Twin exhaust stacks behind the cabin
+  mesh.mirroredTube(
+    [0.82, 0.78, -0.82],
+    [0.82, 1.5, -0.86],
+    0.07,
+    tones.chrome
+  );
+  mesh.mirrored({
+    x: [0.74, 0.9],
+    y: [1.5, 1.56],
+    z: [-0.94, -0.78],
+    tones: tones.frame,
+  });
+  // Flat spoiler with a bolt cutout in the middle
+  mesh.mirrored({
+    x: [0.6, 0.72],
+    y: [0.78, 0.92],
+    z: [-2.3, -2.1],
+    tones: tones.frame,
+  });
+  mesh.mirrored({
+    x: [0.18, 1.06],
+    y: [0.9, 0.98],
+    z: [-2.48, -2.06],
+    topZ: [-2.48, -2.14],
+    tones: tones.body,
+  });
+};
+
+/** Everything that glows and flickers on Thunder: cells, coil tips, vents, the roof bolt and the headlight bar. */
+export const createThunderGlowGeometry = (
+  size: BodySize,
+  ramps: Ramps,
+  atlas: PaintAtlas
+): BufferGeometry => {
+  const { volt, cyan } = ramps;
+  const mesh = new MeshBuilder(atlas);
+  mesh.transform.makeScale(
+    size.halfWidth / MODEL_HALF_SIZE.x,
+    size.halfHeight / MODEL_HALF_SIZE.y,
+    size.halfLength / MODEL_HALF_SIZE.z
+  );
+  const hot: Tones = [volt[1], volt[1], volt[1]];
+  const amber: Tones = [volt[0], volt[0], volt[0]];
+  const ice: Tones = [cyan[2], cyan[2], cyan[2]];
+  // Capacitor cells: two rows of three
+  for (const y of [0.08, 0.34]) {
+    for (const z of [-0.54, -0.16, 0.22]) {
+      mesh.mirrored({
+        x: [1.2, 1.23],
+        y: [y, y + 0.2],
+        z: [z, z + 0.32],
+        tones: y < 0.2 ? amber : hot,
+      });
+    }
+  }
+  // Coil tips
+  mesh.mirrored({
+    x: [0.47, 0.63],
+    y: [1.62, 1.78],
+    z: [-1.08, -0.92],
+    tones: hot,
+  });
+  // Hood vents
+  for (const x of [0.33, 0.51]) {
+    mesh.mirrored({
+      x: [x, x + 0.08],
+      y: [0.8, 0.82],
+      z: [1.02, 1.22],
+      tones: hot,
+    });
+  }
+  // Headlight bar on the ram
+  mesh.block({
+    x: [-0.86, 0.86],
+    y: [0.08, 0.22],
+    z: [2.72, 2.75],
+    tones: hot,
+  });
+  mesh.mirrored({
+    x: [0.92, 1.1],
+    y: [0.1, 0.2],
+    z: [2.8, 2.83],
+    tones: ice,
+  });
+  // Zig-zag bolt light bar on the roof. Not higher than the roof, see `addCabin`.
+  const zig = [
+    [-0.6, -0.28, 0.5, 0.56],
+    [-0.36, 0.02, 0.44, 0.5],
+    [-0.06, 0.32, 0.5, 0.56],
+    [0.24, 0.6, 0.44, 0.5],
+  ] as const;
+  for (const [x0, x1, z0, z1] of zig) {
+    mesh.block({ x: [x0, x1], y: [1.42, 1.48], z: [z0, z1], tones: hot });
+  }
+  // The bolt in the cutout of the spoiler, from two slanted blocks
+  mesh.block({
+    x: [-0.02, 0.12],
+    y: [0.9, 0.98],
+    z: [-2.3, -2.08],
+    topX: [-0.12, 0.02],
+    tones: hot,
+  });
+  mesh.block({
+    x: [-0.12, 0.02],
+    y: [0.9, 0.98],
+    z: [-2.48, -2.3],
+    tones: hot,
+  });
+  return mesh.build();
+};
+
+/** Thunder tail lights: a zig-zag bolt on each side. `z` is the depth on the tailgate. */
+export const addThunderTail = (
+  mesh: MeshBuilder,
+  tones: Tones,
+  z: readonly [number, number]
+): void => {
+  mesh.mirrored({ x: [0.56, 0.86], y: [0.52, 0.6], z, tones });
+  mesh.mirrored({
+    x: [0.5, 0.64],
+    y: [0.36, 0.52],
+    z,
+    topX: [0.58, 0.72],
+    tones,
+  });
+  mesh.mirrored({ x: [0.3, 0.6], y: [0.28, 0.36], z, tones });
+};

@@ -38,6 +38,20 @@ gave this rule.
 
 ---
 
+## L005 — No checks without a request, also to confirm a fix
+
+**Status:** new
+
+**Rule:** Do not run typecheck, lint or tests to confirm a change. Run them only when the dev asks in that turn. A
+bug report allows a check that finds the cause, not checks after the fix.
+
+**Why it failed:** After the start bug, I ran typecheck and lint after each change, as a habit. L003 and L004 already
+gave this rule.
+
+**Evidence:** Correction on 2026-12-20, during the Cyberpunk and Frost looks of Phase 5.
+
+---
+
 ## Archive
 
 - L003 — Verification runs on demand only → promoted: `CLAUDE.md` Workflow §3

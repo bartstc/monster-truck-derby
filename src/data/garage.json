@@ -1,0 +1,11 @@
+{
+  "viewHeight": 9,
+  "turnRadPerSecond": 0.6,
+  "demo": {
+    "demoSeconds": 5,
+    "loadSeconds": 1.5,
+    "trailSegments": 8,
+    "trailRadius": 3,
+    "trailSpacing": 0.9
+  }
+}

@@ -97,5 +97,11 @@
     "durationSeconds": 0.4,
     "liftHeight": 1,
     "cooldownSeconds": 3
+  },
+  "emp": {
+    "chargeSeconds": 0.4,
+    "cooldownSeconds": 18,
+    "radius": 14,
+    "lockSeconds": 1.5
   }
 }
