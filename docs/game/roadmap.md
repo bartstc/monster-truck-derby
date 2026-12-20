@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current phase: 2.** Phase 0 is complete. Phase 1 has open checks of the dev.
+**Current phase: 4.** Phases 0, 2 and 3 are complete. Phase 1 has open checks of the dev.
 
 Each phase ends with a build that you can play, and with screenshots or a short recording for the dev. The phases are in
 order, because each phase needs the one before it. Write a spec for a phase before you start it
@@ -62,7 +62,7 @@ Bots, difficulty, countdown, Last Truck Standing, HUD, results and powerups. The
 and a small round map ([game-design.md](./game-design.md#hud)).
 
 - [ ] 1 player and 5 Normal bots finish in 2–4 minutes on average, in 10 matches.
-- [ ] Bots get free within 3 s.
+- [x] Bots get free within 3 s.
 - [ ] 8 bots have a winner in 95% of the seeds or more.
 
 ## Phase 5 — Characters

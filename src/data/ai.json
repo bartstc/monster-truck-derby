@@ -1,0 +1,45 @@
+{
+  "retargetSeconds": 0.5,
+  "retargetMargin": 0.25,
+  "weights": { "distance": 10, "hp": 1, "attacksMe": 1.5, "human": 1 },
+  "attackMemorySeconds": 3,
+  "maxOnHuman": 2,
+  "steerGain": 2.5,
+  "lead": { "minSpeed": 8, "maxSeconds": 1.2 },
+  "boost": { "maxCosAngle": 0.985, "maxDistance": 25 },
+  "ram": { "distance": 6, "maxSteerStep": 0.2, "stallSeconds": 0.5 },
+  "recoverSeconds": 0.6,
+  "wall": { "baseLength": 4, "lengthPerSpeed": 0.4, "margin": 2 },
+  "unstick": {
+    "maxSpeed": 1,
+    "stuckSeconds": 1.5,
+    "reverseSeconds": 1,
+    "flipAfterTries": 2
+  },
+  "difficulties": {
+    "easy": {
+      "reactionTicks": 18,
+      "steerNoise": 0.25,
+      "lead": 0,
+      "boostChance": 0.2,
+      "humanBias": 0.6,
+      "capOnHuman": true
+    },
+    "normal": {
+      "reactionTicks": 9,
+      "steerNoise": 0.12,
+      "lead": 0.6,
+      "boostChance": 0.6,
+      "humanBias": 1,
+      "capOnHuman": true
+    },
+    "hard": {
+      "reactionTicks": 4,
+      "steerNoise": 0.04,
+      "lead": 1,
+      "boostChance": 1,
+      "humanBias": 1.2,
+      "capOnHuman": false
+    }
+  }
+}

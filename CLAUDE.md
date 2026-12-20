@@ -10,7 +10,7 @@ A browser game: one arena, monster trucks, the player against bots, and the last
 - `docs/decisions.md` — what we decided, why, and what we rejected
 - `docs/shortcuts.md` — what is temporary, incomplete or not verified
 - `docs/architecture.md` — the layers, the frame loop and the data flow
-- `docs/game/roadmap.md` — the phases. Current phase: **2**
+- `docs/game/roadmap.md` — the phases. Current phase: **4**
 - The file for your task in `docs/game/`: `rendering`, `physics`, `bot-ai`, `multiplayer`, `audio`, `game-design`, `characters`
 
 ## Stack

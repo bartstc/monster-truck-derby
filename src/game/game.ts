@@ -1,5 +1,6 @@
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
+import aiData from "@/data/ai.json";
 import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
@@ -12,6 +13,7 @@ import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
 import { Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
+import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { Sim } from "@/sim/sim";
 import { type InputCommand, type SimEvent } from "@/sim/types";
@@ -23,8 +25,8 @@ import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
 
 const PLAYER_ID = 1;
-/** A truck that stands still, for the hits of milestone 1. */
-const TARGET_ID = 2;
+/** The match has one truck at each spawn of the arena. The player has the first spawn. */
+const BOT_DIFFICULTY = "normal";
 /** The HUD gets new values at 10 Hz. */
 const HUD_TICKS = 6;
 
@@ -39,6 +41,7 @@ export class Game {
   private readonly weather = createWeather(DEFAULT_WEATHER);
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly impactTuning = structuredClone(impactSoundData);
+  private readonly aiTuning = structuredClone(aiData);
   private readonly params = readMatchParams(window.location.search);
 
   private readonly clock = new FixedStepClock();
@@ -60,8 +63,9 @@ export class Game {
     jump: false,
     flip: false,
   };
-  private readonly commands: readonly InputCommand[] = [this.command];
+  private commands: readonly InputCommand[] = [this.command];
   private sim: Sim | null = null;
+  private bots: Bots | null = null;
   private debugTools: DebugTools | null = null;
   private frameId = 0;
   private lastFrameMs: number | null = null;
@@ -103,18 +107,11 @@ export class Game {
       seed: this.params.seed,
       arena: this.arena,
       combat: this.combatTuning,
-      trucks: [
-        {
-          type: "default",
-          tuning: this.truckTuning,
-          point: this.arena.spawns[0],
-        },
-        {
-          type: "default",
-          tuning: this.truckTuning,
-          point: this.arena.spawns[1],
-        },
-      ],
+      trucks: this.arena.spawns.map((point) => ({
+        type: "default",
+        tuning: this.truckTuning,
+        point,
+      })),
     });
     // AIDEV-NOTE: StrictMode can call dispose() during the wait. Then nothing else frees this sim.
     if (this.disposed) {
@@ -123,8 +120,18 @@ export class Game {
     }
     this.sim?.dispose();
     this.sim = sim;
-    // The target first, because the last spawn moves the camera.
-    for (const id of [TARGET_ID, PLAYER_ID]) {
+    const ids = sim.curr.trucks.map((t) => t.id);
+    const botIds = ids.filter((id) => id !== PLAYER_ID);
+    this.bots = new Bots(this.aiTuning, this.arena, {
+      seed: this.params.seed,
+      ids: botIds,
+      humanId: PLAYER_ID,
+      difficulty: BOT_DIFFICULTY,
+      truckCount: ids.length,
+    });
+    this.commands = [this.command, ...this.bots.commands];
+    // The bots first, because the last spawn moves the camera.
+    for (const id of [...botIds, PLAYER_ID]) {
       this.renderer.spawnTruck(id, structuredClone(this.truckTuning.body));
     }
   }
@@ -142,6 +149,7 @@ export class Game {
         render: this.renderTuning,
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
+        ai: this.aiTuning,
       },
       weather: this.weather,
       arena: this.arena,
@@ -155,6 +163,7 @@ export class Game {
     if (!this.sim) return;
     this.keyboard.read(this.command);
     this.command.tick = this.sim.curr.tick;
+    this.bots?.think(this.sim.curr, this.sim.events);
     this.sim.step(this.commands);
     for (const event of this.sim.events) this.react(event, this.sim.curr.tick);
     const [player] = this.sim.curr.trucks;

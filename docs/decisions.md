@@ -462,3 +462,13 @@ contact after it sends `landed`, if it fell faster than 3 m/s. The dev approved 
 an impulse away from the attacker and up, by the damage. A crush has no push. A strong hit also throws fire and panels.
 **Cost:** The trucks fly more, so a truck can turn over more often.
 **Look at it again when:** Bots ram, or the push is too strong in a playtest.
+
+## D049 — The bots run before the step, outside `SimState`
+
+2026-12-20 · Proposed
+
+**Why:** A bot only writes an `InputCommand`, the same as the keyboard. `Bots` in `src/sim/ai/` reads the state and the
+events of the last tick, and `game/` gives its commands to `sim.step()`. Thus, the golden hash and `SimEvent` do not
+change. The bots have their own generator, from the match seed. The wall probes use the arena data, not ray casts.
+**Cost:** The memory, the observations and the generator of the bots are not in the serialized state.
+**Look at it again when:** Phase 6 adds replay and serialization, or Phase 8 runs bots on the server.
