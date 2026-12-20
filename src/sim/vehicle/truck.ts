@@ -77,7 +77,7 @@ export interface TruckTuning {
     brakeSine: number;
     /** The torque for a difference of 1 in the sine. */
     torqueNm: number;
-    /** Stops the rotation when the slide is larger than its target. */
+    /** Stops the rotation when the slide is larger than its target. With boost, it slows each change of the slide. */
     dampingNms: number;
     /** The speed that the throttle gives back in a slide. With about 1.4, a full turn keeps its speed. */
     speedKeep: number;
@@ -94,6 +94,8 @@ export interface TruckTuning {
     noseLiftSine: number;
     /** The side force of a full steer for each front wheel that the boost holds in the air. */
     airWheelSteerN: number;
+    /** The change of this force in each second, as a share of a full steer. A jump of the force feels like a lag. */
+    airSteerRatePerSecond: number;
     /** The torque for a difference of 1 in the sine. */
     noseLiftTorqueNm: number;
     noseLiftDampingNms: number;
@@ -217,6 +219,8 @@ export const createTruckState = (
     boostActive: false,
     boostReady: true,
     boostRestartTicks: 0,
+    airSteer: 0,
+    slideSine: 0,
     selfRightPhase: "idle",
     selfRightTicks: 0,
     flipCooldownTicks: 0,
@@ -319,6 +323,8 @@ export const copyTruckState = (
   out.boostActive = from.boostActive;
   out.boostReady = from.boostReady;
   out.boostRestartTicks = from.boostRestartTicks;
+  out.airSteer = from.airSteer;
+  out.slideSine = from.slideSine;
   out.selfRightPhase = from.selfRightPhase;
   out.selfRightTicks = from.selfRightTicks;
   out.flipCooldownTicks = from.flipCooldownTicks;

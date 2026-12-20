@@ -92,14 +92,20 @@ const steerWithNoseUp = (
   steer: number,
   { boost, body: size, steering }: TruckTuning
 ): void => {
-  if (!state.boostActive || state.speed <= 0) return;
   let inAir = 0;
   for (let i = 0; i < WHEEL_COUNT; i++) {
     if (isFrontWheel(i) && !state.wheels[i].contact) inAir += 1;
   }
-  if (inAir === 0) return;
+  if (!state.boostActive || state.speed <= 0 || inAir === 0) {
+    // The tires have grip again. A force that stays would push the truck at the landing.
+    state.airSteer = 0;
+    return;
+  }
+  const maxChange = boost.airSteerRatePerSecond * DT;
+  const change = steer - state.airSteer;
+  state.airSteer += Math.max(-maxChange, Math.min(maxChange, change));
   const share = Math.min(1, state.speed / steering.fastSpeed);
-  const impulse = -steer * boost.airWheelSteerN * inAir * share * DT;
+  const impulse = -state.airSteer * boost.airWheelSteerN * inAir * share * DT;
   // At a right angle to the movement, so the force turns the truck but adds no speed.
   const { vel } = state;
   const scale = impulse / length(vel);
@@ -119,16 +125,21 @@ const steerWithNoseUp = (
 const guideDrift = (
   { body, state }: Truck,
   { steer, throttle }: Readonly<InputCommand>,
-  tuning: TruckTuning["drift"]
+  tuning: TruckTuning["drift"],
+  contacts: number
 ): void => {
   const total = length(state.vel);
   const share = Math.min(1, total / tuning.minSpeed - 1);
+  const before = state.slideSine;
+  state.slideSine = 0;
   if (share <= 0 || state.speed <= 0) return;
   leftOf(state.rot, left);
   upOf(state.rot, up);
   const { vel, angVel } = state;
   // Positive when the nose points to the right of the movement.
   const slide = dot(vel, left) / total;
+  state.slideSine = slide;
+  if (contacts < 2) return;
   // The brake lights show the previous tick.
   const turnSine = state.boostActive ? tuning.boostSine : tuning.turnSine;
   const target = steer * (state.brakeLights ? tuning.brakeSine : turnSine);
@@ -136,8 +147,13 @@ const guideDrift = (
   // A positive rotation around `up` turns to the left.
   const rightRate = -dot(angVel, up);
   const tooFar = error * slide < 0 && rightRate * slide > 0;
-  const torque =
-    error * tuning.torqueNm - (tooFar ? rightRate * tuning.dampingNms : 0);
+  // With boost, the damping is continuous. A damping that starts suddenly stops the turn for a moment.
+  const dampedRate = state.boostActive
+    ? (slide - before) / DT
+    : tooFar
+      ? rightRate
+      : 0;
+  const torque = error * tuning.torqueNm - dampedRate * tuning.dampingNms;
   body.applyTorqueImpulse(setScaled(vector, up, -torque * share * DT), true);
 
   // The side force of the tires turns the movement, but in a slide it also pushes to the rear.
@@ -291,7 +307,7 @@ export const applyAssists = (
     liftNose(truck, tuning.boost);
     steerWithNoseUp(truck, command.steer, tuning);
   }
-  if (contacts >= 2) guideDrift(truck, command, tuning.drift);
+  guideDrift(truck, command, tuning.drift, contacts);
 
   if (contacts === 0) {
     controlInAir(truck, command, tuning.assists);

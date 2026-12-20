@@ -78,6 +78,10 @@ export interface TruckState {
   boostReady: boolean;
   /** Ticks until a start of the boost gives its impulse again. */
   boostRestartTicks: number;
+  /** -1..1. The steer of the front wheels that the boost holds in the air. It changes slowly. */
+  airSteer: number;
+  /** The sine of the slide angle in the previous tick. Positive when the nose points to the right of the movement. */
+  slideSine: number;
   selfRightPhase: SelfRightPhase;
   /** Ticks in the current phase. */
   selfRightTicks: number;

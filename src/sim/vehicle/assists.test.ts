@@ -111,7 +111,7 @@ describe("applyAssists", () => {
 
     let maxNose = 0;
     let minUp = 1;
-    for (let i = 0; i < seconds(1.1); i++) {
+    for (let i = 0; i < seconds(1.2); i++) {
       const truck = hold(sim, 1, keys);
       maxNose = Math.max(maxNose, noseY(truck));
       minUp = Math.min(minUp, upY(truck));
@@ -121,6 +121,27 @@ describe("applyAssists", () => {
     expect(sim.curr.trucks[0].vel.z).toBeLessThan(0);
     expect(maxNose).toBeGreaterThan(0.1);
     expect(minUp).toBeGreaterThan(0.9);
+    sim.dispose();
+  });
+
+  it("turns evenly with boost, without a stop of the rotation", async () => {
+    const sim = await createDrive();
+    hold(sim, seconds(1));
+    hold(sim, seconds(8), { throttle: 1 }, (t) => t.speed >= 22);
+
+    const keys = { throttle: 1, steer: 1, boost: true };
+    hold(sim, seconds(0.35), keys);
+    let slowest = Infinity;
+    let fastest = 0;
+    for (let i = 0; i < seconds(1); i++) {
+      const rightRate = -hold(sim, 1, keys).angVel.y;
+      slowest = Math.min(slowest, rightRate);
+      fastest = Math.max(fastest, rightRate);
+    }
+
+    // Before the fix, the rotation went from 4 rad/s to 0.4 rad/s and up again.
+    expect(slowest).toBeGreaterThan(1);
+    expect(fastest).toBeLessThan(3.2);
     sim.dispose();
   });
 
