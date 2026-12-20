@@ -73,8 +73,16 @@ The HUD uses a pixel font on the 480×270 grid.
 | Top center    | Number of trucks that remain, or the time                                      |
 | Above a truck | Name and small HP bar, within 40 m. Not for the player                         |
 | In the world  | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font |
-| Bottom right  | Boost meter                                                                    |
+| Bottom left   | Small round map with the arena and the other trucks                            |
+| Bottom right  | Speedometer (dial) and nitro bar                                               |
 | Edges         | Arrows to threats that are not on the screen                                   |
+
+**Nitro bar** (planned for Phase 4). The player cannot use the nitro all the time. The bar empties in 3 s of use, and
+fills again in 10 s without use. The values are `boost.durationSeconds` and `boost.fillSeconds` of each truck. The sim
+already has this meter (`boostMeter`), so the HUD only shows it. An empty bar must be easy to see.
+
+**Speedometer and map** (planned for Phase 4). The speedometer is a dial with the speed of the truck, next to the nitro
+bar. The map is small and round, and it shows the arena and the other trucks around the player.
 
 React draws the fixed elements. The renderer draws the elements that follow a truck, because they move in each frame.
 

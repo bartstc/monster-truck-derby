@@ -76,6 +76,16 @@ A temporary script measured these facts with Rapier 0.21.0:
 **Center of mass.** Rapier calculates it from the colliders. Add a small heavy collider low in the chassis, or use
 `setAdditionalMassProperties`. A low center of mass and a tall body give much tilt without constant rollovers.
 
+## Colliders
+
+The wheels of the vehicle are rays, and the chassis is a box. Three more shapes close the gaps (D028). They have no mass,
+and on flat ground the truck drives the same as without them.
+
+- **Shell:** a convex hull around the hood, the cabin and the roll cage (`body.shell`). The truck lies on its real roof.
+- **Wheels:** one cylinder for each wheel, at the place of the shortest suspension. It stops a tire at a wall or at the
+  side of a ramp. Its radius is smaller than the tire (0.65 m of 0.8 m), so that the ray touches the ground first.
+  With 0.6 m or less, a tire goes into the side of a ramp.
+
 ## Throttle and Brake
 
 The direction keys give only a throttle. When the throttle is opposite to the movement, the sim brakes. When the truck
@@ -94,10 +104,16 @@ The assists are in `src/sim/vehicle/assists.ts` and run each tick.
 
 - **Air control.** When no wheel touches, apply torque from steer and throttle (pitch ±4,000 N·m, yaw ±3,000 N·m). Add
   a weak torque toward upright, so that most jumps land on the wheels. Forward throttle lifts the nose (D017).
-- **Self-right.** When `up · worldUp` is less than 0.3 and the speed is less than 2 m/s for 1.5 s, lift and turn the
+- **Self-right.** When `up · worldUp` is less than 0.6 (D028) and the speed is less than 2 m/s for 1.5 s, lift and turn the
   truck. The `flip` command does the same with a cooldown of 3 s.
 - **Downforce.** When all wheels touch, apply `F = k · v²` with `k` approximately 4.
-- **Boost.** More engine force, a small impulse at the start, and a meter that empties. The meter fills slowly again.
+- **Boost.** More engine force, a small impulse at the start, and a meter that empties. The meter fills slowly again. It does
+  not work in reverse (D029).
+- **Nose lift** (D027). When the boost starts on the ground, a torque guides the nose to an angle. The target goes back to
+  0 in the restart time (1 s). Measured: 19° from standstill, 10° at 22 m/s and 7° at 25 m/s. On a ramp, the nose gets to
+  49° at most. The front wheels are off the ground for 0.5–1.1 s, and the truck does not steer in that time. With a
+  `noseLiftSine` of 0.6, a truck that steers turned over. One impulse is not safe: 6,000 N·m·s gives 15°, and 8,000
+  turns the truck on its rear.
 
 The extra lean of the body (3–6°) is visual. The renderer calculates it from the suspension lengths.
 

@@ -53,16 +53,19 @@ camera shows less of the arena, and that is a problem at 25 m/s. Thus, D019 in [
 
 Each part is at least 2 art pixels wide in the game. Smaller parts flicker when the truck turns.
 
-| Part    | Detail                                                                                                                            |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Hood    | Goes down to the nose in a curve, with a supercharger in the center                                                               |
-| Cabin   | Extended: sloped front and rear windows, two side windows on each side, pillars in the body color, a curved roof                  |
-| Sides   | Two doors on each side with dark seams, a neon line, side mirrors                                                                 |
-| Arches  | Round wheel arches, cut into the body, with curved fenders that stand out. Dark inside                                            |
-| Nose    | Grille with 5–7 vertical bars, two lamps with a frame, a bumper from bent tubes                                                   |
-| Rear    | Open cargo bed with a roll cage and a glowing tank, two rear lamps, a bumper from bent tubes                                      |
-| Chassis | Dark frame with tubes to the axles, two axles and four shock absorbers, all visible between the body and the wheels               |
-| Wheels  | Wide tires with round shoulders and two rows of tread blocks, a deep bright rim with 5 spokes and a hub. The spokes show the spin |
+| Part    | Detail                                                                                                                                                                            |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hood    | Goes down to the nose in a curve, with a supercharger in the center                                                                                                               |
+| Cabin   | Extended: sloped front and rear windows, two side windows on each side, pillars in the body color, a curved roof                                                                  |
+| Sides   | Two doors on each side with dark seams, a neon line, side mirrors                                                                                                                 |
+| Arches  | Round wheel arches, cut into the body, with curved fenders that stand out. Dark inside                                                                                            |
+| Nose    | Grille with 5–7 vertical bars, two lamps with a frame, a bumper from bent tubes                                                                                                   |
+| Rear    | Open cargo bed with a roll cage and a glowing tank, two rear lamps, a bumper from bent tubes                                                                                      |
+| Chassis | Dark frame with tubes to the axles, two axles and four shock absorbers, all visible between the body and the wheels                                                               |
+| Wheels  | Wide tires that bulge out over the rim, with round shoulders and two rows of tread blocks. A small, recessed rim with a bright ring, 5 spokes and a hub. The spokes show the spin |
+
+Small puffs of smoke come from the two exhaust pipes (`exhaustSmoke` in `src/data/render.json`). During the boost, the
+flames replace them. All trucks share one pool of 160 puffs and one draw call.
 
 The axles and the shock absorbers follow the suspension of each wheel. The body keeps the sizes in
 `src/data/trucks/*.json`. The look never changes the colliders.

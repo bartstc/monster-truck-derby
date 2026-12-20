@@ -35,12 +35,12 @@ Order in each tick, for each truck in ascending id:
 
 **Boost** — fields: `meter` (0..1), `active`:
 
-- inactive → active: boost held, meter > 0, and the key was released since the last use. Apply the start impulse only if the restart time passed.
+- inactive → active: boost held, not in reverse (D029), meter > 0, and the key was released since the last use. Apply the start impulse only if the restart time passed. Then a torque lifts the nose during the restart time, while a wheel has contact (D027).
 - active → inactive: released or meter 0. Active empties the meter, inactive fills it.
 
 **Self-right** — states: `idle`, `lying`, `righting`:
 
-- idle → lying: `up · worldUp < 0.3` and speed < 2 m/s. Start a timer.
+- idle → lying: `up · worldUp < 0.6` (D028) and speed < 2 m/s. Start a timer.
 - lying → idle: a condition is false. lying → righting: the timer is 1.5 s.
 - idle or lying → righting: `flip` in the command and the cooldown is over.
 - righting → idle: after 0.4 s. The truck rises 1.5 m, keeps its heading, becomes upright, and has no velocity.

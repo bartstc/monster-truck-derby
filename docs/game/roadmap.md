@@ -50,7 +50,8 @@ Damage, crush, HP, parts, smoke and fire, elimination, sparks, debris, hitstop, 
 
 ## Phase 4 — Bots and match
 
-Bots, difficulty, countdown, Last Truck Standing, HUD, results and powerups.
+Bots, difficulty, countdown, Last Truck Standing, HUD, results and powerups. The HUD includes a speedometer, a nitro bar
+and a small round map ([game-design.md](./game-design.md#hud)).
 
 - [ ] 1 player and 5 Normal bots finish in 2–4 minutes on average, in 10 matches.
 - [ ] Bots get free within 3 s.

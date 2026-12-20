@@ -238,3 +238,32 @@ strength in `src/data/render.json`, so the dev can remove one and keep the other
 draw of the scene, so each truck, flame and neon line reflects without extra code.
 **Rejected:** Painted reflections, because they do not follow the trucks. Sprites and depth blur, for the reasons in the
 roadmap.
+
+## D027 — The start of the boost lifts the nose
+
+2026-12-20 · Accepted
+
+**Why:** The dev asked for a nose that goes higher when the nitro starts. A torque guides the nose to about 19° from
+standstill, and to a smaller angle at speed.
+**Cost:** The truck does not steer while its front wheels are off the ground, for 1.1 s at most on flat ground.
+**Rejected:** One impulse at the start, because a little more impulse turns the truck over on its back.
+**Look at it again when:** The dev plays the build.
+
+## D028 — The truck has a shell collider and wheel cylinders
+
+2026-12-20 · Accepted
+
+**Why:** The dev saw the cabin in the floor when the truck lies on its roof, and a tire in the side of a ramp. The only
+collider was a box without the cabin and the wheels. The new shapes have no mass, so they do not change the driving on
+flat ground. The self-right now starts at a lean of 53° (before: 73°), because in a script some trucks stayed on their
+side.
+**Cost:** With nitro on a ramp, the nose can go higher than before: 55° in one script, and the truck landed on its wheels.
+**Rejected:** Cylinders that follow the suspension, because they can hit the floor before the ray at a landing.
+
+## D029 — The boost does not work in reverse
+
+2026-12-20 · Proposed
+
+**Why:** The dev wrote that the nitro cannot be used when the truck goes back. Before, Shift and S gave a push to the
+front and emptied the meter.
+**Rejected:** A boost to the rear.
