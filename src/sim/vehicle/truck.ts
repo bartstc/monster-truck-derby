@@ -13,6 +13,7 @@ import { type EntityId, type Quat, type TruckState } from "../types";
 
 /** The data of one truck type, `src/data/trucks/<type>.json`. Lengths in m, speeds in m/s. */
 export interface TruckTuning {
+  maxHp: number;
   /** The sim reads these values only when it creates the truck. */
   body: {
     halfWidth: number;
@@ -196,7 +197,8 @@ const spawnRotation = (point: SpawnPoint): Quat => {
 
 export const createTruckState = (
   id: EntityId,
-  spawn: TruckSpawn
+  spawn: TruckSpawn,
+  truckCount = 1
 ): TruckState => {
   const { x, y, z } = spawn.point;
   const rot = spawnRotation(spawn.point);
@@ -208,6 +210,9 @@ export const createTruckState = (
     vel: { x: 0, y: 0, z: 0 },
     angVel: { x: 0, y: 0, z: 0 },
     speed: 0,
+    hp: spawn.tuning.maxHp,
+    maxHp: spawn.tuning.maxHp,
+    hitCooldowns: Array.from({ length: truckCount }, () => 0),
     wheels: Array.from({ length: WHEEL_COUNT }, () => ({
       contact: false,
       suspensionLength: spawn.tuning.suspension.restLength,
@@ -312,6 +317,11 @@ export const copyTruckState = (
   copyVec(from.vel, out.vel);
   copyVec(from.angVel, out.angVel);
   out.speed = from.speed;
+  out.hp = from.hp;
+  out.maxHp = from.maxHp;
+  for (let i = 0; i < from.hitCooldowns.length; i++) {
+    out.hitCooldowns[i] = from.hitCooldowns[i];
+  }
   for (let i = 0; i < WHEEL_COUNT; i++) {
     out.wheels[i].contact = from.wheels[i].contact;
     out.wheels[i].suspensionLength = from.wheels[i].suspensionLength;

@@ -25,5 +25,8 @@
     { "x": 26, "z": -22, "halfWidth": 1.5, "halfHeight": 1.4, "halfLength": 4 },
     { "x": -24, "z": 20, "halfWidth": 2, "halfHeight": 1.4, "halfLength": 2 }
   ],
-  "spawns": [{ "x": 0, "y": 1.6, "z": 36, "yawRad": 3.14159265 }]
+  "spawns": [
+    { "x": 0, "y": 1.6, "z": 36, "yawRad": 3.14159265 },
+    { "x": 0, "y": 1.6, "z": -10, "yawRad": 1.57079633 }
+  ]
 }

@@ -1,3 +1,4 @@
+import combatData from "@/data/combat.json";
 import truckData from "@/data/trucks/default.json";
 import { type ArenaData, type SpawnPoint } from "@/sim/arena";
 import { DT } from "@/sim/constants";
@@ -18,22 +19,27 @@ export const createFlatArena = (
   ...extend,
 });
 
-/** One truck of the type `default` on a flat floor. It looks to +Z. */
-export const createDrive = (
-  point: Partial<SpawnPoint> = {},
+/** Trucks of the type `default`. Without a value, a truck stands in the center and looks to +Z. */
+export const createMatch = (
+  points: readonly Partial<SpawnPoint>[],
   arena: Partial<ArenaData> = {}
 ): Promise<Sim> =>
   Sim.create({
     seed: 1,
     arena: createFlatArena(arena),
-    trucks: [
-      {
-        type: "default",
-        tuning: structuredClone(truckData),
-        point: { x: 0, y: 1.4, z: 0, yawRad: 0, ...point },
-      },
-    ],
+    combat: combatData,
+    trucks: points.map((point) => ({
+      type: "default",
+      tuning: structuredClone(truckData),
+      point: { x: 0, y: 1.4, z: 0, yawRad: 0, ...point },
+    })),
   });
+
+/** One truck on a flat floor. */
+export const createDrive = (
+  point: Partial<SpawnPoint> = {},
+  arena: Partial<ArenaData> = {}
+): Promise<Sim> => createMatch([point], arena);
 
 export const createCommand = (
   extend: Partial<InputCommand> = {}

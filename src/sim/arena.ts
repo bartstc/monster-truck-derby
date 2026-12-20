@@ -1,4 +1,4 @@
-import RAPIER, { type World } from "@dimforge/rapier3d-compat";
+import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
 
 import { ARENA_GROUPS } from "./collision-groups";
 import { detCos, detSin } from "./math/det";
@@ -50,15 +50,14 @@ const addBox = (
   halfX: number,
   halfY: number,
   halfZ: number
-): void => {
+): Collider =>
   world.createCollider(
     RAPIER.ColliderDesc.cuboid(halfX, halfY, halfZ)
       .setTranslation(x, y, z)
       .setCollisionGroups(ARENA_GROUPS)
   );
-};
 
-const addRamp = (world: World, ramp: RampData): void => {
+const addRamp = (world: World, ramp: RampData): Collider => {
   const w = ramp.width / 2;
   const l = ramp.length / 2;
   const h = ramp.height;
@@ -71,7 +70,7 @@ const addRamp = (world: World, ramp: RampData): void => {
   const desc = RAPIER.ColliderDesc.convexHull(points);
   if (!desc) throw new Error("The ramp has no volume.");
 
-  world.createCollider(
+  return world.createCollider(
     desc
       .setTranslation(ramp.x, 0, ramp.z)
       .setRotation({
@@ -84,8 +83,8 @@ const addRamp = (world: World, ramp: RampData): void => {
   );
 };
 
-/** Adds the static colliders. The top of the floor is at y = 0. */
-export const createArena = (world: World, arena: ArenaData): void => {
+/** Adds the static colliders. The top of the floor is at y = 0. Returns all colliders without the floor. */
+export const createArena = (world: World, arena: ArenaData): Collider[] => {
   const half = arena.halfSize;
   const wallHalf = arena.wall.thickness / 2;
   const wallY = arena.wall.colliderHeight / 2;
@@ -100,21 +99,22 @@ export const createArena = (world: World, arena: ArenaData): void => {
     FLOOR_HALF_THICKNESS,
     outer
   );
-  addBox(world, half + wallHalf, wallY, 0, wallHalf, wallY, outer);
-  addBox(world, -half - wallHalf, wallY, 0, wallHalf, wallY, outer);
-  addBox(world, 0, wallY, half + wallHalf, outer, wallY, wallHalf);
-  addBox(world, 0, wallY, -half - wallHalf, outer, wallY, wallHalf);
-
-  for (const ramp of arena.ramps) addRamp(world, ramp);
-  for (const block of arena.blocks) {
-    addBox(
-      world,
-      block.x,
-      block.halfHeight,
-      block.z,
-      block.halfWidth,
-      block.halfHeight,
-      block.halfLength
-    );
-  }
+  return [
+    addBox(world, half + wallHalf, wallY, 0, wallHalf, wallY, outer),
+    addBox(world, -half - wallHalf, wallY, 0, wallHalf, wallY, outer),
+    addBox(world, 0, wallY, half + wallHalf, outer, wallY, wallHalf),
+    addBox(world, 0, wallY, -half - wallHalf, outer, wallY, wallHalf),
+    ...arena.ramps.map((ramp) => addRamp(world, ramp)),
+    ...arena.blocks.map((block) =>
+      addBox(
+        world,
+        block.x,
+        block.halfHeight,
+        block.z,
+        block.halfWidth,
+        block.halfHeight,
+        block.halfLength
+      )
+    ),
+  ];
 };

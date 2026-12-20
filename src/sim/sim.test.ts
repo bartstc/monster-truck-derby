@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import junkyard from "@/data/arenas/junkyard.json";
+import combatData from "@/data/combat.json";
 import truckData from "@/data/trucks/default.json";
 import {
   createCommand,
@@ -93,6 +94,7 @@ describe("Sim", () => {
     const sim = await Sim.create({
       seed: 1,
       arena: createFlatArena(),
+      combat: combatData,
       trucks: [
         {
           type: "default",
@@ -137,6 +139,7 @@ describe("Sim", () => {
     const sim = await Sim.create({
       seed: 1,
       arena: structuredClone(junkyard),
+      combat: combatData,
       trucks: [
         {
           type: "default",

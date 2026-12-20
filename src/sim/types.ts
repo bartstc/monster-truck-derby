@@ -69,6 +69,14 @@ export interface TruckState {
   angVel: Vec3;
   /** Signed speed along the forward axis, in m/s. */
   speed: number;
+  /** 0 is a wreck. It stays in the arena and does not drive. */
+  hp: number;
+  maxHp: number;
+  /**
+   * Ticks until a contact gives damage again, with the same index as `SimState.trucks`. A pair uses only the array of
+   * its first truck. The own index of a truck is for the walls.
+   */
+  hitCooldowns: number[];
   /** Front left, front right, rear left, rear right. */
   wheels: WheelState[];
   /** The truck brakes. Reverse does not turn them on. */

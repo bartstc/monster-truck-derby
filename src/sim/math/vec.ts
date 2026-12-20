@@ -5,6 +5,16 @@ export const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>): number =>
 
 export const length = (v: Readonly<Vec3>): number => Math.sqrt(dot(v, v));
 
+export const setDifference = (
+  a: Readonly<Vec3>,
+  b: Readonly<Vec3>,
+  out: Vec3
+): void => {
+  out.x = a.x - b.x;
+  out.y = a.y - b.y;
+  out.z = a.z - b.z;
+};
+
 export const copyVec = (from: Readonly<Vec3>, out: Vec3): void => {
   out.x = from.x;
   out.y = from.y;

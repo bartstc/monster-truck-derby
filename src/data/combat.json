@@ -1,0 +1,21 @@
+{
+  "damage": {
+    "base": 4,
+    "minClosingSpeed": 3,
+    "speedExponent": 1.3,
+    "sideBonus": 0.5,
+    "selfShare": 0.25,
+    "cooldownSeconds": 0.4
+  },
+  "crush": {
+    "multiplier": 3,
+    "minFallSpeed": 4,
+    "roofToleranceM": 0.2,
+    "minNormalY": 0.6
+  },
+  "wall": {
+    "share": 0.15,
+    "minSpeed": 12,
+    "maxNormalY": 0.5
+  }
+}

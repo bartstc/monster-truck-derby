@@ -1,4 +1,5 @@
 import junkyard from "@/data/arenas/junkyard.json";
+import combatData from "@/data/combat.json";
 import truckData from "@/data/trucks/default.json";
 import { Sim } from "@/sim/sim";
 import { type InputCommand, type SimState } from "@/sim/types";
@@ -43,6 +44,7 @@ export const runScriptedMatch = async ({
   const sim = await Sim.create({
     seed,
     arena: structuredClone(junkyard),
+    combat: combatData,
     trucks: [
       {
         type: "default",
