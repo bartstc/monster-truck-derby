@@ -62,9 +62,29 @@ export interface TruckTuning {
   grip: {
     frontSlip: number;
     rearSlip: number;
-    handbrakeRearSlip: number;
-    sideStiffness: number;
-    handbrakeRearSideStiffness: number;
+    /** Both axles get less grip while the truck brakes, so the truck keeps its speed in a drift. */
+    brakeFrontSlip: number;
+    brakeRearSlip: number;
+    frontSideStiffness: number;
+    /** Lower than the front, so the rear slides a little in each turn. */
+    rearSideStiffness: number;
+    brakeRearSideStiffness: number;
+  };
+  drift: {
+    /** The sine of the slide angle that a full steer gets in a turn, with boost and with a brake. */
+    turnSine: number;
+    boostSine: number;
+    brakeSine: number;
+    /** The torque for a difference of 1 in the sine. */
+    torqueNm: number;
+    /** Stops the rotation when the slide is larger than its target. */
+    dampingNms: number;
+    /** The speed that the throttle gives back in a slide. With about 1.4, a full turn keeps its speed. */
+    speedKeep: number;
+    /** The assist starts at this speed, and it is complete at two times this speed. */
+    minSpeed: number;
+    /** With a full steer, the brake is weaker by this share. */
+    brakeReduction: number;
   };
   boost: {
     forceFactor: number;
@@ -72,6 +92,8 @@ export interface TruckTuning {
     startSpeedIncrease: number;
     /** The sine of the angle that the nose gets when the boost starts on the ground. */
     noseLiftSine: number;
+    /** The side force of a full steer for each front wheel that the boost holds in the air. */
+    airWheelSteerN: number;
     /** The torque for a difference of 1 in the sine. */
     noseLiftTorqueNm: number;
     noseLiftDampingNms: number;

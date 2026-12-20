@@ -18,7 +18,8 @@ const ROOF = { y: 1.7, rollRad: Math.PI };
 describe("applyAssists", () => {
   it("drives faster with boost until the meter is empty, and then fills it", async () => {
     const sim = await createDrive();
-    hold(sim, seconds(8), { throttle: 1 });
+    // A longer run would end at the wall of the test arena.
+    hold(sim, seconds(5), { throttle: 1 });
     const keys = { throttle: 1, boost: true };
 
     const boosted = hold(sim, seconds(2), keys);
@@ -98,6 +99,30 @@ describe("applyAssists", () => {
       sim.dispose();
     }
   );
+
+  it.each([
+    ["from standstill", 0],
+    ["at speed", 2.5],
+  ])("turns while the boost holds the nose up, %s", async (_name, runUp) => {
+    const sim = await createDrive();
+    hold(sim, seconds(1));
+    hold(sim, seconds(runUp), { throttle: 1 });
+    const keys = { throttle: 1, steer: 1, boost: true };
+
+    let maxNose = 0;
+    let minUp = 1;
+    for (let i = 0; i < seconds(1.1); i++) {
+      const truck = hold(sim, 1, keys);
+      maxNose = Math.max(maxNose, noseY(truck));
+      minUp = Math.min(minUp, upY(truck));
+    }
+
+    // The truck started in the direction +Z, so the path turned by 90° when this is not positive.
+    expect(sim.curr.trucks[0].vel.z).toBeLessThan(0);
+    expect(maxNose).toBeGreaterThan(0.1);
+    expect(minUp).toBeGreaterThan(0.9);
+    sim.dispose();
+  });
 
   it.each([
     ["lifts the nose with forward throttle", 1],

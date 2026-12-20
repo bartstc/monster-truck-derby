@@ -106,6 +106,39 @@ describe("driveTruck", () => {
     sim.dispose();
   });
 
+  it.each([
+    ["the handbrake", { throttle: 1, handbrake: true }],
+    ["the opposite throttle", { throttle: -1 }],
+  ])("drifts with %s and steer, and does not spin", async (_name, keys) => {
+    const sim = await createDrive();
+    hold(sim, seconds(10), { throttle: 1 }, (t) => t.speed > 22);
+
+    let largest = 0;
+    const truck = hold(sim, seconds(1), { ...keys, steer: 1 }, (t) => {
+      largest = Math.max(largest, slideAngle(t));
+      return false;
+    });
+
+    expect(largest).toBeGreaterThan(0.6);
+    expect(largest).toBeLessThan(1.2);
+    expect(Math.hypot(truck.vel.x, truck.vel.z)).toBeGreaterThan(7);
+    sim.dispose();
+  });
+
+  it("slides a little in a full turn, and keeps its speed", async () => {
+    const sim = await createDrive();
+    hold(sim, seconds(10), { throttle: 1 }, (t) => t.speed > 22);
+
+    const truck = hold(sim, seconds(2), { throttle: 1, steer: 1 });
+
+    expect(slideAngle(truck)).toBeGreaterThan(0.2);
+    expect(slideAngle(truck)).toBeLessThan(0.5);
+    const speed = Math.hypot(truck.vel.x, truck.vel.z);
+    expect(speed).toBeGreaterThan(19);
+    expect(speed).toBeLessThan(26);
+    sim.dispose();
+  });
+
   it("slides with the handbrake, and gets the grip back", async () => {
     const turn = { throttle: 1, steer: 1 };
     const sim = await createDrive();

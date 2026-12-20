@@ -36,9 +36,9 @@
   },
   "engine": {
     "forcePerRearWheelN": 18000,
-    "topSpeed": 25,
+    "topSpeed": 32,
     "reverseTopSpeed": 10,
-    "fadeShare": 0.3
+    "fadeShare": 0.8
   },
   "steering": {
     "maxSteerRad": 0.6,
@@ -54,15 +54,28 @@
   "grip": {
     "frontSlip": 5,
     "rearSlip": 4.6,
-    "handbrakeRearSlip": 1.6,
-    "sideStiffness": 0.8,
-    "handbrakeRearSideStiffness": 0.35
+    "brakeFrontSlip": 1.2,
+    "brakeRearSlip": 1,
+    "frontSideStiffness": 0.15,
+    "rearSideStiffness": 0.1,
+    "brakeRearSideStiffness": 0.35
+  },
+  "drift": {
+    "turnSine": 0.35,
+    "boostSine": 0.5,
+    "brakeSine": 0.7,
+    "torqueNm": 80000,
+    "dampingNms": 80000,
+    "speedKeep": 1.4,
+    "minSpeed": 4,
+    "brakeReduction": 0.8
   },
   "boost": {
     "forceFactor": 1.5,
-    "topSpeed": 32,
+    "topSpeed": 40,
     "startSpeedIncrease": 3,
     "noseLiftSine": 0.4,
+    "airWheelSteerN": 60000,
     "noseLiftTorqueNm": 300000,
     "noseLiftDampingNms": 45000,
     "restartSeconds": 1,

@@ -61,7 +61,11 @@ export const driveTruck = (
   else if (throttle === 0) brake = brakes.rollingBrake;
   else if (opposite) brake = brakes.brake * Math.abs(throttle);
 
-  state.brakeLights = opposite || handbrake;
+  const braking = opposite || handbrake;
+  state.brakeLights = braking;
+  if (braking) {
+    brake *= 1 - tuning.drift.brakeReduction * Math.abs(command.steer);
+  }
 
   const steer = nextSteer(
     state.wheels[0].steerRad,
@@ -72,7 +76,6 @@ export const driveTruck = (
 
   for (let i = 0; i < WHEEL_COUNT; i++) {
     const front = isFrontWheel(i);
-    const slides = handbrake && !front;
 
     vehicle.setWheelSuspensionRestLength(i, suspension.restLength);
     vehicle.setWheelMaxSuspensionTravel(i, suspension.travel);
@@ -85,11 +88,15 @@ export const driveTruck = (
     vehicle.setWheelEngineForce(i, front ? 0 : force);
     vehicle.setWheelBrake(i, brake);
 
-    const rearSlip = slides ? grip.handbrakeRearSlip : grip.rearSlip;
-    vehicle.setWheelFrictionSlip(i, front ? grip.frontSlip : rearSlip);
+    const frontSlip = braking ? grip.brakeFrontSlip : grip.frontSlip;
+    const rearSlip = braking ? grip.brakeRearSlip : grip.rearSlip;
+    vehicle.setWheelFrictionSlip(i, front ? frontSlip : rearSlip);
+    const rearStiffness = braking
+      ? grip.brakeRearSideStiffness
+      : grip.rearSideStiffness;
     vehicle.setWheelSideFrictionStiffness(
       i,
-      slides ? grip.handbrakeRearSideStiffness : grip.sideStiffness
+      front ? grip.frontSideStiffness : rearStiffness
     );
   }
 };

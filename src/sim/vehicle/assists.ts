@@ -2,6 +2,7 @@ import { DT } from "../constants";
 import {
   copyQuat,
   copyVec,
+  dot,
   forwardOf,
   leftOf,
   length,
@@ -14,7 +15,12 @@ import {
   type Vec3,
 } from "../types";
 
-import { type Truck, type TruckTuning } from "./truck";
+import {
+  isFrontWheel,
+  type Truck,
+  type TruckTuning,
+  WHEEL_COUNT,
+} from "./truck";
 
 // Scratch objects. Each function fills them before it reads them.
 const up: Vec3 = { x: 0, y: 0, z: 0 };
@@ -78,6 +84,70 @@ const liftNose = (
     (tuning.noseLiftSine * share - forward.y) * tuning.noseLiftTorqueNm -
     noseRate * tuning.noseLiftDampingNms;
   body.applyTorqueImpulse(setScaled(vector, left, -torque * DT), true);
+};
+
+/** Replaces the grip of the front tires while the boost holds them in the air. Without it, the truck goes straight on. */
+const steerWithNoseUp = (
+  { body, state }: Truck,
+  steer: number,
+  { boost, body: size, steering }: TruckTuning
+): void => {
+  if (!state.boostActive || state.speed <= 0) return;
+  let inAir = 0;
+  for (let i = 0; i < WHEEL_COUNT; i++) {
+    if (isFrontWheel(i) && !state.wheels[i].contact) inAir += 1;
+  }
+  if (inAir === 0) return;
+  const share = Math.min(1, state.speed / steering.fastSpeed);
+  const impulse = -steer * boost.airWheelSteerN * inAir * share * DT;
+  // At a right angle to the movement, so the force turns the truck but adds no speed.
+  const { vel } = state;
+  const scale = impulse / length(vel);
+  vector.x = vel.z * scale;
+  vector.y = 0;
+  vector.z = -vel.x * scale;
+  body.applyImpulse(vector, true);
+  upOf(state.rot, up);
+  // The force acts at the front axle, so it also turns the truck.
+  body.applyTorqueImpulse(setScaled(vector, up, impulse * size.wheelZ), true);
+};
+
+/**
+ * Guides the slide angle to a target that follows the steer, so that the truck drifts and does not spin.
+ * AIDEV-NOTE: The tires alone give almost no slide or a full spin. A spin puts the tires sideways and stops the truck.
+ */
+const guideDrift = (
+  { body, state }: Truck,
+  { steer, throttle }: Readonly<InputCommand>,
+  tuning: TruckTuning["drift"]
+): void => {
+  const total = length(state.vel);
+  const share = Math.min(1, total / tuning.minSpeed - 1);
+  if (share <= 0 || state.speed <= 0) return;
+  leftOf(state.rot, left);
+  upOf(state.rot, up);
+  const { vel, angVel } = state;
+  // Positive when the nose points to the right of the movement.
+  const slide = dot(vel, left) / total;
+  // The brake lights show the previous tick.
+  const turnSine = state.boostActive ? tuning.boostSine : tuning.turnSine;
+  const target = steer * (state.brakeLights ? tuning.brakeSine : turnSine);
+  const error = target - slide;
+  // A positive rotation around `up` turns to the left.
+  const rightRate = -dot(angVel, up);
+  const tooFar = error * slide < 0 && rightRate * slide > 0;
+  const torque =
+    error * tuning.torqueNm - (tooFar ? rightRate * tuning.dampingNms : 0);
+  body.applyTorqueImpulse(setScaled(vector, up, -torque * share * DT), true);
+
+  // The side force of the tires turns the movement, but in a slide it also pushes to the rear.
+  // A slide against the steer gives nothing back, because a slalom would then add speed.
+  if (throttle <= 0 || state.brakeLights || steer * slide <= 0) return;
+  // The limit of the slide stops a large drift with boost from adding speed.
+  const limited = Math.min(Math.abs(slide), tuning.turnSine) * Math.sign(slide);
+  const keep =
+    Math.max(0, rightRate * limited) * tuning.speedKeep * throttle * share;
+  body.applyImpulse(setScaled(vector, vel, keep * body.mass() * DT), true);
 };
 
 /** Writes the upright rotation with the same heading to `out`. */
@@ -217,7 +287,11 @@ export const applyAssists = (
   let contacts = 0;
   for (const wheel of state.wheels) if (wheel.contact) contacts += 1;
 
-  if (contacts > 0) liftNose(truck, tuning.boost);
+  if (contacts > 0) {
+    liftNose(truck, tuning.boost);
+    steerWithNoseUp(truck, command.steer, tuning);
+  }
+  if (contacts >= 2) guideDrift(truck, command, tuning.drift);
 
   if (contacts === 0) {
     controlInAir(truck, command, tuning.assists);
