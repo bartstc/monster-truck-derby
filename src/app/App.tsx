@@ -1,5 +1,6 @@
 import { ErrorBoundary } from "react-error-boundary";
 
+import { Hud } from "@/ui/Hud";
 import { MainMenu } from "@/ui/MainMenu";
 import { MuteButton } from "@/ui/MuteButton";
 import { useScreenStore } from "@/ui/stores/screen-store";
@@ -20,6 +21,7 @@ export const App = () => {
       {screen === "match" ? (
         <>
           <GameCanvas />
+          <Hud />
           <MuteButton muted={muted} onToggle={toggleMuted} />
         </>
       ) : (

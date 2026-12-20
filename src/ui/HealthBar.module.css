@@ -1,0 +1,24 @@
+.bar {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid var(--cyan-1);
+  background: var(--ink-0);
+}
+
+.segment {
+  width: 12px;
+  height: 16px;
+  background: var(--violet-0);
+}
+
+.segment[data-on="true"] {
+  background: var(--acid-1);
+}
+
+.segment[data-on="true"][data-low="true"] {
+  background: var(--magenta-1);
+}
