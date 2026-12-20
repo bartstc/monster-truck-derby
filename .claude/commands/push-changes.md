@@ -29,7 +29,7 @@ If a topic is provided, focus on documenting that topic.
 
 ## # Commonly used branches:
 
-- `core` – Production branch. Never push (unless the user says otherwise).
+- `main` – Production branch. Never push (unless the user says otherwise).
 - `basic` – Production branch. Never push (unless the user says otherwise).
 
 PS: always run `git status` to get the current branch name.

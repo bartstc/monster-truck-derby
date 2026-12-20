@@ -4,7 +4,7 @@ Dev-triggered only. Run when the dev decides the work is done.
 
 ## Steps
 
-1. List changed files: `git diff --name-only --diff-filter=d core...HEAD` plus `git status --porcelain` (staged, unstaged, untracked). Keep `*.ts`, `*.tsx`, `*.mjs` that still exist.
+1. List changed files: `git diff --name-only --diff-filter=d main...HEAD` plus `git status --porcelain` (staged, unstaged, untracked). Keep `*.ts`, `*.tsx`, `*.mjs` that still exist.
 2. Run `pnpm typecheck` (whole project — tsc cannot be scoped to files).
 3. Run `pnpm exec eslint --max-warnings 0 <changed files>`.
 4. Fix reported errors in changed files only. Rerun steps 2–3. Stop after the first clean pass or after 3 rounds.

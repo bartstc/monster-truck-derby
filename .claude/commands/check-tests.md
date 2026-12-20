@@ -4,7 +4,7 @@ Dev-triggered only. Run separately from `/check`.
 
 ## Steps
 
-1. List changed files: `git diff --name-only --diff-filter=d core...HEAD` plus `git status --porcelain`. Keep source files under `src/` that still exist.
+1. List changed files: `git diff --name-only --diff-filter=d main...HEAD` plus `git status --porcelain`. Keep source files under `src/` that still exist.
 2. Run `pnpm exec vitest related --run <changed files>` (projects `unit` and `ui`).
 3. On failure, decide whether the code or the test is wrong. Fix the code unless the test encodes outdated behavior the task intentionally changed — then say so explicitly. Rerun. Stop after 3 rounds.
 

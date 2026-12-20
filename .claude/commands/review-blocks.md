@@ -4,7 +4,7 @@ Dev-triggered only. Read-only review — do not edit files.
 
 ## Steps
 
-1. Get the diff: `git diff core...HEAD` plus uncommitted changes (`git diff`, untracked files). If `$ARGUMENTS` names files or a path, limit to those.
+1. Get the diff: `git diff main...HEAD` plus uncommitted changes (`git diff`, untracked files). If `$ARGUMENTS` names files or a path, limit to those.
 2. For each changed file, identify which building block it implements (see `.claude/skills/building-blocks/SKILL.md` for the catalogue).
 3. Read the matching rule file(s) in `.claude/skills/building-blocks/rules/<block>.md`. Read only the blocks present in the diff.
 4. Check each file against its rule file: placement, naming, shape, responsibilities, forbidden patterns. Flag code that should be a block but isn't (e.g. a tuning number in a sim system, a game rule in a component, a color that is not from the palette).

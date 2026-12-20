@@ -3,10 +3,10 @@ name: CI
 on:
   push:
     branches:
-      - core
+      - main
   pull_request:
     branches:
-      - core
+      - main
 
 env:
   NODE_VERSION: "24.x"
@@ -14,11 +14,11 @@ env:
   # ----- Static analysis toggles & config -----
   # Flip to "false" to disable a tool.
   SNYK_ENABLED: "true"
-  SONARCLOUD_ENABLED: "true"
+  SONARCLOUD_ENABLED: "false"
 
   # The branch on which static-analysis jobs run (push or PR target).
   # Fork users: change to your default branch (e.g. "main").
-  STATIC_ANALYSIS_BRANCH: "core"
+  STATIC_ANALYSIS_BRANCH: "main"
 
   # Fork users: replace these with your own SonarCloud org slug and project key.
   # Find the project key in SonarCloud:
