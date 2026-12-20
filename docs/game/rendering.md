@@ -29,8 +29,9 @@ We use `WebGLRenderer`. WebGPU is a possible later path, not a v1 dependency.
 
 480×270 multiplied by 4 is 1920×1080.
 
-**Start point.** Phase 1 uses the Three.js addon `RenderPixelatedPass`, which has depth and normal edges
-(`depthEdgeStrength` 0.4, `normalEdgeStrength` 0.3). Phase 2 replaces it with our own scene pass, because we need
+**What exists now.** Phase 1 uses the Three.js addon `RenderPixelatedPass`, which has depth and normal edges. The
+strengths are in `src/data/render.json`. Then `UpscalePass` crops the border, applies the sub-pixel offset and scales
+the picture to the canvas. The canvas has the size of the scaled picture in device pixels. Phase 2 replaces it with our own scene pass, because we need
 outlines in palette colors, an ID for each material, and access to the depth and the normals.
 
 ## Outlines
@@ -77,7 +78,10 @@ cam.position.copy(new Vector3(sx, sy, p.z).applyQuaternion(camRot));
 upscalePass.uniforms.uSubpixel.value.set(errX, errY);
 ```
 
-The example shows the math. The real code reuses scratch objects.
+The example shows the math. The real code is in `src/render/follow-camera.ts`, and it reuses scratch objects.
+
+**Near and far.** `RenderPixelatedPass` finds a depth edge at 1–2% of the depth range. A large range removes the outlines
+of the trucks. Thus, the camera calculates a small range around the visible floor, plus 12 m on each side.
 
 - **Zoom.** Change the size of the frustum and calculate `texel` again in each frame. A pulse of 0.15–0.3 s shimmers,
   and the player sees it as impact energy. Do not stay in a different zoom for a long time.
@@ -86,9 +90,10 @@ The example shows the math. The real code reuses scratch objects.
 
 ## Light and Materials
 
+- The trucks already use `MeshToonMaterial` with 3 steps (D023). The arena still uses `MeshLambertMaterial`.
 - Toon materials (`MeshToonMaterial`, or a patch of `MeshLambertMaterial`) with a gradient map of 3–4 steps.
 - Each material has a highlight, a middle and a shadow color from the palette.
-- One directional light, the dusk sun, with a 1024 shadow map and hard shadows (`shadow.radius = 0`).
+- One directional light, a cold moon, with a 1024 shadow map and hard shadows (`shadow.radius = 0`).
 - Six dynamic point or spot lights at most, for lamps and fires. Neon signs are unlit colors that go into the bloom.
 
 ## Atmosphere
@@ -100,20 +105,21 @@ The example shows the math. The real code reuses scratch objects.
 | Bloom                    | A blur at the art resolution, before the palette pass                                                       |
 | Ash and embers           | `InstancedMesh` of quads of 1–2 art pixels that move with the wind                                          |
 | Dust and smoke           | Instanced billboards. Alpha has 3 steps through a Bayer discard, so no blending and no sorting              |
-| Tire tracks              | Ring buffer of approximately 2,000 quads that fade in 3 dithered steps                                      |
+| Tire tracks              | Ring buffer of 2,000 quads that fade in 3 dithered steps (`src/render/tire-tracks.ts`)                      |
 | Silhouette through walls | Render hidden trucks again with `GreaterDepth`, a flat team color and a 50% dither                          |
 
 ## Palette
 
-- The palette is in `src/data/palettes/dusk.json`, as named ramps. The base is **Endesga 32** from Lospec.
-- The target is the 28-color palette "Dusk Junkyard": rust and brown, the blue-grays `#262b44`, `#3a4466` and `#5a6988`,
-  one cyan ramp for neon and headlights, `#f77622`, `#feae34` and `#fee761` for fire and sunset, and two greens,
-  `#265c42` and `#193c3e`. Phase 2 completes it.
+- The palette is in `src/data/palettes/neon-night.json`, as 7 named ramps with 19 colors (D020). We selected the colors
+  ourselves, after the two neon pictures in [truck-look.md](./truck-look.md).
+- `ink`, `navy` and the darkest `violet` are for the ground and the night. `violet` is the body of the truck. `cyan` and
+  `magenta` are the neon colors, and `acid` is a small green accent. `chrome` is for metal and light.
+- The palette has no warm ramp. Phase 2 completes it, and Phase 3 needs colors for fire and sparks.
 - The palette pass uses a 3D lookup texture of 32³. An offline script maps each RGB value to the nearest palette color
   in OKLab. The shader adds the Bayer threshold before the lookup.
 - Dither only the sky, the fog and the smoke, with a strength of approximately 0.3. A dither of the full scene is noisy
   at this resolution. The UI has no dither.
-- The theme is a rusted junkyard at dusk. A different theme is mostly a different lookup texture.
+- The theme is an arcane cyberpunk arena at night. A different theme is mostly a different lookup texture.
 
 ## Shimmer Checklist
 
@@ -128,14 +134,14 @@ The example shows the math. The real code reuses scratch objects.
 All candidates are low-poly. **Verify each license before you add a file.** The model lists come from the first
 research and can be old.
 
-| Need                              | Candidate                                                                     | License          |
-| --------------------------------- | ----------------------------------------------------------------------------- | ---------------- |
-| Monster truck                     | Kenney Toy Car Kit, or RGSDev "Free Low Poly Vehicles Pack" (separate wheels) | CC0              |
-| Junk cars, wheels, debris         | Kenney Car Kit 3.1, Quaternius Cars                                           | CC0              |
-| Barrels, tents, flags, start arch | Kenney Racing Kit                                                             | CC0              |
-| Other props, signs, fences        | Poly Pizza, Kenney, Quaternius                                                | Check each model |
-| Textures (few)                    | ambientCG                                                                     | CC0              |
-| Pixel fonts                       | Kenney fonts                                                                  | Check each file  |
+| Need                              | Candidate                                                                | License          |
+| --------------------------------- | ------------------------------------------------------------------------ | ---------------- |
+| Monster truck                     | Our own code and paint maps, see [truck-look.md](./truck-look.md) (D018) | Our own          |
+| Junk cars, wheels, debris         | Kenney Car Kit 3.1, Quaternius Cars                                      | CC0              |
+| Barrels, tents, flags, start arch | Kenney Racing Kit                                                        | CC0              |
+| Other props, signs, fences        | Poly Pizza, Kenney, Quaternius                                           | Check each model |
+| Textures (few)                    | ambientCG                                                                | CC0              |
+| Pixel fonts                       | Kenney fonts                                                             | Check each file  |
 
 Build the arena from simple shapes or from data. That is faster than a match of different kits, and the silhouettes are clear.
 

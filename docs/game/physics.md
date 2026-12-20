@@ -35,6 +35,9 @@ world.step(eventQueue);
 
 ### Start values
 
+The current values are in `src/data/trucks/default.json`. This table gives the first ones. D021 made the truck longer, and D022
+made it stronger.
+
 | Parameter                       | Start value                                      |
 | ------------------------------- | ------------------------------------------------ |
 | Half size of the chassis        | 1.1 × 0.45 × 1.9 m                               |
@@ -61,7 +64,12 @@ A temporary script measured these facts with Rapier 0.21.0:
   With 20,000 N, the truck flips at the landing from the ramp. With 40,000 N, it lands on its wheels.
 - **Handbrake.** The side friction stiffness alone gives almost no drift. The rear friction slip makes the drift, and
   the
-  change is sudden: 2.0 holds, and 1.6 slides.
+  change is sudden: 2.0 holds, and 1.6 slides. The speed matters too. With 1.6, the truck does not drift at 10–16 m/s
+  and spins at 20 m/s. With 1.2, it slides from approximately 13 m/s.
+- **Brake.** Space brakes all wheels and stops the engine, also with W held (D025). The truck stops from 20 m/s in 1.6 s
+  and 17 m. With steer, the rear slides, and from 20 m/s the truck turns by approximately 150°.
+- **Engine force.** With 18,000 N for each rear wheel, the truck goes from 0 to 10 m/s in 0.9 s, and in 0.4 s with boost
+  (×1.5). Before, the times were 1.7 s and 0.9 s. With 22,000 N, the boost turns the truck over on its back.
 - **Steer sign.** With +Z forward, a positive wheel angle turns the truck to +X, and this is its left side. A command
   with a positive steer means right, so the sim changes the sign.
 
@@ -85,13 +93,11 @@ without the truck group in its mask went through another truck and stayed on the
 The assists are in `src/sim/vehicle/assists.ts` and run each tick.
 
 - **Air control.** When no wheel touches, apply torque from steer and throttle (pitch ±4,000 N·m, yaw ±3,000 N·m). Add
-  a weak torque toward upright, so that most jumps land on the wheels.
+  a weak torque toward upright, so that most jumps land on the wheels. Forward throttle lifts the nose (D017).
 - **Self-right.** When `up · worldUp` is less than 0.3 and the speed is less than 2 m/s for 1.5 s, lift and turn the
   truck. The `flip` command does the same with a cooldown of 3 s.
 - **Downforce.** When all wheels touch, apply `F = k · v²` with `k` approximately 4.
 - **Boost.** More engine force, a small impulse at the start, and a meter that empties. The meter fills slowly again.
-- **Jump** (not decided). The dev decides after the first drive. An upward impulse of `mass × 6 m/s` when 3 or more
-  wheels touch, with a cooldown.
 
 The extra lean of the body (3–6°) is visual. The renderer calculates it from the suspension lengths.
 

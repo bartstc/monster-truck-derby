@@ -13,6 +13,7 @@ A new agent or developer starts here. The agents keep it up to date as part of e
 | How do the parts of the code fit together?         | [architecture.md](./architecture.md)                                                                 |
 | What is the game? What are the rules and controls? | [game/game-design.md](./game/game-design.md)                                                         |
 | How does the picture get its look?                 | [game/rendering.md](./game/rendering.md)                                                             |
+| What must the trucks look like?                    | [game/truck-look.md](./game/truck-look.md)                                                           |
 | How do the truck, the damage and the crush work?   | [game/physics.md](./game/physics.md)                                                                 |
 | How do truck types and their powers fit in?        | [game/characters.md](./game/characters.md)                                                           |
 | How do the bots think?                             | [game/bot-ai.md](./game/bot-ai.md)                                                                   |

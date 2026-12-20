@@ -2,7 +2,7 @@
 schema_version: 1
 id: 005-one-truck
 artifact: tasks
-status: review
+status: approved
 author: bartstc
 created: 2026-12-20
 last_updated: 2026-12-20
@@ -29,13 +29,17 @@ last_updated: 2026-12-20
 10. [S] Add the snap with unit tests — `src/render/follow-camera.ts` (R15)
 11. [S] Add `RenderPixelatedPass`, `upscalePass` and F3 — `src/render/renderer.ts`, `src/render/passes/upscale-pass.ts` (R15, R16)
 12. [P] Create the tire tracks — `src/render/tire-tracks.ts` (R17)
+13. [P] Add the `chrome` ramp, the paint maps and `paint-map.ts` with tests — `src/data/palettes/neon-night.json`, `src/data/truck-paint/default.json`, `src/render/paint-map.ts` (R23)
+14. [S] Create the body: hood, cabin, sides, arches, nose, rear, roof bar — `src/render/truck-geometry.ts` (R22, R23)
+15. [S] Create the wheels, the axles and the shock absorbers, and connect them to the suspension — `src/render/truck-geometry.ts`, `src/render/truck-view.ts` (R22, R24)
+16. [S] After task 11, compare the truck with the reference pictures from 8 directions, and correct the details that flicker — `src/render/` (R22, R23)
 
 ### Milestone 3 — Rest
 
-13. [P] Create the engine sound — `src/audio/engine-sound.ts`, `src/data/engine-sound.json` (R18)
-14. [P] Read the seed, with tests — `src/game/match-params.ts`, `src/sim/sim.ts` (R19)
-15. [P] Add `stats.js` — `src/debug/frame-stats.ts` (R20)
-16. [S] Create the scripted match (throttle, steer, handbrake, boost, ramp, flip) and the hash test, then ask for approval of the hash — `src/test-lib/determinism.ts`, `src/sim/determinism.test.ts` (R21)
+17. [P] Create the engine sound — `src/audio/engine-sound.ts`, `src/data/engine-sound.json` (R18)
+18. [P] Read the seed, with tests — `src/game/match-params.ts`, `src/sim/sim.ts` (R19)
+19. [P] Add `stats.js` — `src/debug/frame-stats.ts` (R20)
+20. [S] Create the scripted match (throttle, steer, handbrake, boost, ramp, flip) and the hash test, then ask for approval of the hash — `src/test-lib/determinism.ts`, `src/sim/determinism.test.ts` (R21)
 
 ## 2. Error & Edge Cases
 
@@ -52,8 +56,8 @@ last_updated: 2026-12-20
 
 ## 3. Acceptance Criteria
 
-- [ ] Milestone 1: the dev drives, drifts, jumps from the ramp, and decides about the jump (key E).
-- [ ] Milestone 2: a recording of 10 s shows no shimmer on static geometry at a stable 60 fps, and the tracks fade.
+- [x] Milestone 1: the dev drives, drifts, jumps from the ramp, and decides about the jump (key E).
+- [ ] Milestone 2: a recording of 10 s shows no shimmer on static geometry at a stable 60 fps, the tracks fade, and the dev accepts the truck with the checklist in [truck-look.md](../../docs/game/truck-look.md).
 - [ ] Milestone 3: the golden hash test passes in Node.
 
 ## 5. References
@@ -61,4 +65,4 @@ last_updated: 2026-12-20
 - Before implementing each building block, read `.agents/skills/building-blocks/rules/{type}.md` for its type.
 - Before implementing a block that has a contract in `contracts/`, read that contract in addition to its rule file.
 - Before writing a test, read `.agents/skills/test-building-blocks/rules/{type}.md`. The scripted match must not import from Node, so that a browser can run it in Phase 6. Only the test file calculates the MD5.
-- [physics.md](../../docs/game/physics.md), [rendering.md](../../docs/game/rendering.md), [audio.md](../../docs/game/audio.md), [characters.md](../../docs/game/characters.md)
+- [physics.md](../../docs/game/physics.md), [rendering.md](../../docs/game/rendering.md), [truck-look.md](../../docs/game/truck-look.md), [audio.md](../../docs/game/audio.md), [characters.md](../../docs/game/characters.md)

@@ -116,7 +116,7 @@ Refer to
 
 ## D013 — Characters are Phase 5, before the determinism phase
 
-2026-12-20 · Proposed
+2026-12-20 · Accepted
 
 **Why:** Characters need damage and bots. The replay and serialization tests then cover the powers too.
 **Rejected:** To add them after the determinism phase, because its proofs would be old.
@@ -144,3 +144,87 @@ run it later.
 
 **Why:** It is a part of the feel. The tuning panel shows its meter until the HUD exists.
 **Rejected:** To wait for the HUD in Phase 4.
+
+## D017 — Forward throttle lifts the nose in the air
+
+2026-12-20 · Accepted
+
+**Why:** The player usually holds W during a jump. In a script, the truck then landed on its nose or rolled over when
+the throttle lowered the nose. With the opposite sign, all 8 jumps ended upright.
+**Rejected:** Forward throttle that lowers the nose.
+**Look at it again when:** The dev plays milestone 1.
+
+## D018 — The truck look is our own code and data
+
+2026-12-20 · Proposed
+
+**Why:** The dev wants a detailed truck in the style of the [reference pictures](./game/truck-look.md). Parts from
+geometry and painted pixel maps give this look and have no license risk.
+**Rejected:** A downloaded CC0 model, because a low-poly kit probably does not have this look. The candidates are not
+checked.
+**Look at it again when:** The dev judges the truck at the end of milestone 2.
+
+## D019 — The art resolution stays at 480×270, with a `viewHeight` of 18
+
+2026-12-20 · Accepted
+
+**Why:** The truck is clear at this size, with approximately 85 art pixels. The pixels stay large.
+**Cost:** The view is 32 m wide and not 46 m. At 25 m/s, the player sees obstacles later.
+**Rejected:** 640×360. It changes invariant 8 of `CLAUDE.md`, the pixels look smaller, and each pass has 1.8 times as many
+pixels.
+**Look at it again when:** A match has bots, and the dev sees too little of the arena.
+
+## D020 — The theme is an arcane cyberpunk night, with the palette "Neon Night"
+
+2026-12-20 · Accepted
+
+**Why:** The dev asked for more arcane and more cyberpunk colors, with two
+[reference pictures](./game/truck-look.md). Dark navy and violet ground makes the cyan and magenta parts clear.
+**Rejected:** The first palette "Dusk Junkyard" with rust, moss and orange.
+**Look at it again when:** The dev judges the exact colors, or Phase 3 adds fire.
+
+## D021 — The truck is a long pickup with an extended cabin
+
+2026-12-20 · Accepted
+
+**Why:** The dev found the cabin and the bed too short. The half length of the chassis is now 2.35 m (before: 1.9 m), and
+the half wheelbase is 1.7 m (before: 1.4 m).
+**Cost:** The colliders are longer too, so the turning circle is wider. The air torques are 1.4–1.5 times larger, to
+compensate for the larger inertia.
+**Rejected:** A longer look on the old colliders, because the truck would go into walls.
+**Look at it again when:** The dev drives the longer truck.
+
+## D022 — The truck has two times the engine force, but the same top speed
+
+2026-12-20 · Accepted
+
+**Why:** The dev said that the truck drives like a normal car. Each rear wheel now has 18,000 N (before: 9,000 N), and the
+boost starts with 3 m/s (before: 1.5 m/s). The boost factor is 1.5 (before: 1.6), and the maximum steer is 0.6 rad
+(before: 0.55 rad).
+**Rejected:** 22,000 N, because the truck then falls on its back with boost.
+**Look at it again when:** The dev drives it.
+
+## D023 — The truck has a curved body and toon shading
+
+2026-12-20 · Accepted
+
+**Why:** The dev found the truck too rectangular, and gave [pictures](./game/truck-look.md) of the preferred pixel style.
+The body now has round arches, a curved hood and roof, a roll cage and tubes. Three flat tones replace the soft light.
+**Cost:** The triangle limit for each truck is 3,500 (before: 3,000). The roof lamps and the exhaust pipes are removed.
+**Look at it again when:** Eight trucks are in the arena, or the dev judges the look.
+
+## D024 — The game has no jump
+
+2026-12-20 · Accepted
+
+**Why:** The dev decided it after driving the truck. Ramps give the jumps.
+**Cost:** The `jump` field of `InputCommand` has no use. Its removal needs a separate approval.
+
+## D025 — Space is the brake, and reverse shows no brake lights
+
+2026-12-20 · Accepted
+
+**Why:** The dev asked for it. Space uses the `handbrake` field of `InputCommand`, brakes all wheels and stops the engine.
+The rear still slides in a turn. The brake lights are on only while the truck brakes, so they go off when S drives it to
+the rear.
+**Rejected:** A handbrake that only removes the grip of the rear wheels.

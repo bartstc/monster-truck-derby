@@ -31,7 +31,7 @@ Order in each tick, for each truck in ascending id:
 - throttle 0: no engine force, and a weak rolling brake, so that the truck stops.
 - throttle opposite to `speed`, and `|speed| > standSpeed`: brake on all wheels, no engine force.
 - otherwise: rear engine force = `throttle × force × boost × fade`. `fade` goes from 1 to 0 over the last 30% of the top speed. Forward, boost and reverse have their own top speed.
-- handbrake: rear friction slip and rear side stiffness change to the handbrake values. Without it, they go back.
+- handbrake: brake on all wheels, no engine force (D025). The rear friction slip and rear side stiffness change to the handbrake values. Without it, they go back.
 
 **Boost** — fields: `meter` (0..1), `active`:
 

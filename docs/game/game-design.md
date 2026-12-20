@@ -41,16 +41,15 @@ survives 4–7 large hits. The physics values are in [physics.md](./physics.md).
 
 ## Controls
 
-| Action            | Keys                |
-| ----------------- | ------------------- |
-| Throttle          | W or ↑              |
-| Brake, reverse    | S or ↓              |
-| Steer             | A, D or ←, →        |
-| Handbrake (drift) | Space               |
-| Boost             | Shift               |
-| Jump (if enabled) | E                   |
-| Flip              | R (cooldown of 3 s) |
-| Pause             | Esc                 |
+| Action                   | Keys                |
+| ------------------------ | ------------------- |
+| Throttle                 | W or ↑              |
+| Brake, reverse           | S or ↓              |
+| Steer                    | A, D or ←, →        |
+| Brake (slides in a turn) | Space               |
+| Boost                    | Shift               |
+| Flip                     | R (cooldown of 3 s) |
+| Pause                    | Esc                 |
 
 Use `KeyboardEvent.code`, so that the keys do not depend on the language of the keyboard. The bindings are data.
 

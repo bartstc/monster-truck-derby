@@ -47,10 +47,18 @@ The dev gave these ideas. They test the design. They are not the final list.
 - **Presentation:** bats replace the model while the timer runs.
 - **Risk:** the truck can become solid inside another truck. The power must end only at a free position, with a limit.
 
+## Truck Detail Ideas
+
+These are ideas of the dev for later. They are details of the look, and nobody planned them yet.
+
+1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
+   [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
+   now has two short pipes at the rear.
+
 ## Open Questions
 
-- The ability key needs a new field in `InputCommand`. The jump can be the power of one character instead of a move for
-  all.
+- The ability key needs a new field in `InputCommand`. The game has no jump for all (D024),
+  but a jump can be the power of one character.
 - Does a power have a cooldown, a meter, or the same meter as the boost?
 - Can a stunned truck use its power?
 - Do names such as Thor need a different name or look, so that they do not resemble a protected character? The myth is

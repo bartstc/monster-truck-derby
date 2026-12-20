@@ -28,20 +28,20 @@ Folders with a star do not exist yet. The phase that needs them creates them.
     ├── app/           # React root, GameCanvas
     ├── game/          # Connects the layers, owns the frame loop
     ├── sim/           # Game rules and physics, pure TypeScript
-    │   ├── vehicle/ * # Vehicle controller, assists
+    │   ├── vehicle/   # Vehicle controller, assists
     │   ├── combat/ *  # Damage, crush, parts
     │   ├── ai/ *      # Bots
     │   ├── modes/ *   # Round flow, winner
-    │   └── math/ *    # det.ts, deterministic math
+    │   └── math/      # det.ts, deterministic math
     ├── render/        # Three.js: scene, passes, camera, effects
     ├── audio/ *       # Web Audio
-    ├── input/ *       # Keyboard, key bindings
+    ├── input/         # Keyboard, key bindings
     ├── ui/            # Menus, HUD, results, stores
-    ├── debug/ *       # Tuning panel, stats, physics lines (dev only)
+    ├── debug/         # Tuning panel, stats, physics lines (dev only)
     ├── data/          # JSON: palettes, trucks, arenas, tuning
     ├── lib/           # Generic helpers
     ├── types/         # Generic TypeScript types
-    └── test-lib/ *    # Test fixtures and helpers
+    └── test-lib/      # Test fixtures and helpers
 ```
 
 ## Dependency Rule

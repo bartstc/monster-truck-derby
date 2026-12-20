@@ -2,7 +2,7 @@
 schema_version: 1
 id: 005-one-truck
 artifact: design
-status: review
+status: approved
 author: bartstc
 created: 2026-12-20
 last_updated: 2026-12-20
@@ -24,6 +24,11 @@ last_updated: 2026-12-20
 - `src/input/keyboard.ts` — keys to `InputCommand`, with throttle and steer quantized to int8 steps
 - `src/render/truck-view.ts`, `src/render/arena-view.ts` — placeholder shapes in palette colors
 - `src/render/follow-camera.ts` — follows the truck; milestone 2 adds the snap and returns the snap error
+- `src/render/truck-view.ts` in milestone 2 — moves the wheels, the axles and the shock absorbers; the detailed shape replaces the boxes (R22, R24)
+- `src/render/truck-geometry.ts` — one function for each part, then one merged geometry with vertex colors (R22)
+- `src/render/paint-map.ts` — text maps to a `NearestFilter` texture, with unit tests (R23)
+- `src/data/truck-paint/default.json` (data-file) — the paint maps
+- `chrome` ramp in `src/data/palettes/neon-night.json`
 - `upscalePass` (render-pass) — sub-pixel offset, crop of the 2 px border, integer upscale, color space
 - `src/render/tire-tracks.ts` — ring buffer of instanced quads
 - `src/audio/engine-sound.ts` — synthesizer from [audio.md](../../docs/game/audio.md); the buses come later
@@ -48,6 +53,7 @@ last_updated: 2026-12-20
 - **State and not events.** Render and audio read wheels, contacts, speed and boost from `SimState`. Phase 1 adds no `SimEvent`. Rejected: a callback or an event for each contact, because a contact is a state.
 - **Tuning is a parameter of each truck.** The panel changes a copy of the truck data that `Game` gives to the sim. Respawn creates a new `Sim`. Rejected: a method that changes the sim from outside, because `step` is the only entry point.
 - **The snap is separate from the pass.** `RenderPixelatedPass` stays unmodified at 484×274 with pixel size 1. `upscalePass` does the offset and the crop, so Phase 2 can replace the first pass only. Rejected: a CSS offset of the canvas, because it makes device pixels uneven.
+- **The truck look is our own code and data (D018).** Parts come from geometry, and flat surface detail comes from paint maps. Rejected: a downloaded model, because a low-poly kit probably does not have this look (not checked). Rejected: single-pixel details, because they flicker when the truck turns.
 - **Characters.** Trucks and arena have separate collision groups for colliders and wheel rays. The rules are in [characters.md](../../docs/game/characters.md). Rejected: an ability interface now (D012).
 
 ## 3. Boundaries
@@ -63,6 +69,7 @@ last_updated: 2026-12-20
 - Change `InputCommand` in `src/sim/types.ts` beyond `flip`, or change `SimEvent`
 - Store the first golden hash, or change it after that
 - Add a dependency to `package.json`, or change `eslint.layers.mjs`
+- Change the art resolution (D019)
 - Start the next milestone before the dev played the build
 
 ### 🚫 Never (hard stops)

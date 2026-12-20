@@ -17,7 +17,7 @@ The template code is removed. The layers, the lint rules and the docs exist.
 ## Phase 1 — One truck
 
 The Rapier truck with 4 wheels, keyboard commands, the snapped camera with the sub-pixel offset, `RenderPixelatedPass`
-at 480×270, tire tracks, a placeholder engine sound, the `seed` URL parameter, the debug tools, and the golden hash in
+at 480×270, a detailed truck ([truck-look.md](./truck-look.md)), tire tracks, a placeholder engine sound, the `seed` URL parameter, the debug tools, and the golden hash in
 Node. The spec is in [`specs/005-one-truck/`](../../specs/005-one-truck/requirements.md).
 
 The phase has three milestones: drive, look, and the rest. The dev plays each one before the next one starts.
@@ -27,15 +27,16 @@ This phase also creates `src/sim/math/det.ts`, when the steering first needs it.
 - [ ] The truck drives, drifts with the handbrake and bounces on a ramp.
 - [ ] A recording of 10 s shows no shimmer on static geometry, at a stable 60 fps.
 - [ ] The tracks fade.
+- [ ] The dev accepts the truck look with the checklist in [truck-look.md](./truck-look.md).
 - [ ] The golden hash test passes in Node.
-- [ ] The dev decided if the game has a jump (key E).
+- [x] The dev decided that the game has no jump (D024).
 
 ## Phase 2 — Look
 
 Our own scene pass with palette outlines, toon materials, the complete palette with a lookup texture and dither, fog,
-light shafts, ash, bloom, silhouettes through walls, and the real models.
+light shafts, ash, bloom, silhouettes through walls, and the real models of the props.
 
-- [ ] Next to the reference image, a screenshot shows dusk, rust, fog and glow.
+- [ ] Next to the reference image, a screenshot shows night, neon, fog and glow.
 - [ ] A test of the pixels finds only palette colors.
 - [ ] A hidden truck shows a silhouette.
 
@@ -87,3 +88,16 @@ Engine loops, squeal, announcer, music, settings (volume, keys), arena details a
 A Colyseus room that runs `sim/` in Node, prediction of the own truck, interpolation of other trucks, and a lobby.
 
 - [ ] 4 players with a simulated latency of 100 ms see no correction larger than 0.5 m in normal driving.
+
+## Ideas for Later
+
+These ideas have no phase yet.
+
+- **Look, from two style notes of the dev.** Candidates for Phase 2: outlines in a dark violet or navy, a cyan light with a
+  magenta light from the opposite side, a wet floor with broken neon reflections, and slow cloud shadows. Try each one
+  alone, and keep it only if the dev likes it more than the current look. Not useful for us: sprites that face the
+  camera, because a truck needs all directions, and depth of field, because it blurs the pixels.
+
+- **Gravity arena.** A map similar to the game "Atomic Heart: The Cube", where the match plays with gravity and with the
+  ground. For example, the direction of gravity changes, or parts of the floor move and turn. Make our own design, and
+  do not copy assets. It needs a design first, because the assists, the self-right and the camera assume that up is +Y.

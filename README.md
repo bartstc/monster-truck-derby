@@ -1,6 +1,6 @@
 # Monster Truck Derby
 
-A browser game: heavy, bouncy monster trucks crash into each other in a rusted junkyard, and the last truck wins. It is
+A browser game: heavy, bouncy monster trucks crash into each other in a neon arena at night, and the last truck wins. It is
 real 3D at 480×270, drawn to look like pixel art.
 
 **Status:** the repository is ready for Phase 1. The app shows a menu and an empty canvas. There is no truck yet. The
