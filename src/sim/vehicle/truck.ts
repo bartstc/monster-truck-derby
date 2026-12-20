@@ -1,4 +1,5 @@
 import RAPIER, {
+  type ColliderDesc,
   type DynamicRayCastVehicleController,
   type RigidBody,
   type World,
@@ -23,8 +24,12 @@ export interface TruckTuning {
     lowMassY: number;
     friction: number;
     restitution: number;
+    /** The corners of the hood, the cabin and the roll cage on the left side: [x, y, z] from the chassis center. */
+    shell: number[][];
     wheelRadius: number;
     wheelWidth: number;
+    /** Smaller than the tire, so that the ray of the wheel touches the ground first. */
+    wheelColliderRadius: number;
     /** The connection points of the wheels, relative to the chassis center. */
     wheelX: number;
     wheelY: number;
@@ -65,6 +70,11 @@ export interface TruckTuning {
     forceFactor: number;
     topSpeed: number;
     startSpeedIncrease: number;
+    /** The sine of the angle that the nose gets when the boost starts on the ground. */
+    noseLiftSine: number;
+    /** The torque for a difference of 1 in the sine. */
+    noseLiftTorqueNm: number;
+    noseLiftDampingNms: number;
     restartSeconds: number;
     durationSeconds: number;
     fillSeconds: number;
@@ -104,8 +114,51 @@ export const WHEEL_COUNT = 4;
 export const isFrontWheel = (index: number): boolean => index < 2;
 
 const DOWN = { x: 0, y: -1, z: 0 };
+const HALF_SQRT = Math.sqrt(0.5);
 const AXLE = { x: -1, y: 0, z: 0 };
 const forward = { x: 0, y: 0, z: 0 };
+
+/**
+ * The shapes that the player sees outside of the chassis box. They have no mass, so they do not change the driving.
+ * AIDEV-NOTE: The wheel cylinders stay where the suspension is shortest. A cylinder that follows the suspension would
+ * hit the floor before the ray at a landing.
+ */
+const addOuterColliders = (
+  world: World,
+  body: RigidBody,
+  { body: size, suspension }: TruckTuning
+): void => {
+  const add = (desc: ColliderDesc) =>
+    world.createCollider(
+      desc
+        .setMass(0)
+        .setFriction(size.friction)
+        .setRestitution(size.restitution)
+        .setCollisionGroups(TRUCK_GROUPS),
+      body
+    );
+
+  const shell = RAPIER.ColliderDesc.convexHull(
+    new Float32Array(size.shell.flatMap(([x, y, z]) => [x, y, z, -x, y, z]))
+  );
+  if (!shell) throw new Error("The shell of the truck has no volume.");
+  add(shell);
+
+  const y = size.wheelY - (suspension.restLength - suspension.travel);
+  for (const x of [size.wheelX, -size.wheelX]) {
+    for (const z of [size.wheelZ, -size.wheelZ]) {
+      add(
+        RAPIER.ColliderDesc.cylinder(
+          size.wheelWidth / 2,
+          size.wheelColliderRadius
+        )
+          .setTranslation(x, y, z)
+          // The axis of a cylinder is Y. This turns it to X.
+          .setRotation({ x: 0, y: 0, z: HALF_SQRT, w: HALF_SQRT })
+      );
+    }
+  }
+};
 
 /** Yaw, and then roll around the forward axis. */
 const spawnRotation = (point: SpawnPoint): Quat => {
@@ -179,6 +232,8 @@ export const createTruck = (
       .setCollisionGroups(NO_CONTACT_GROUPS),
     body
   );
+
+  addOuterColliders(world, body, tuning);
 
   const vehicle = world.createVehicleController(body);
   vehicle.indexUpAxis = 1;

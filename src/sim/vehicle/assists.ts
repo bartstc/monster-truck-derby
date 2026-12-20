@@ -59,6 +59,27 @@ const updateBoost = (
     : Math.min(1, state.boostMeter + DT / tuning.fillSeconds);
 };
 
+/**
+ * Guides the nose to an angle that goes back to 0 during the restart time of the boost.
+ * AIDEV-NOTE: One impulse is not safe. The engine force lifts the nose too, and a little more impulse turns the truck over.
+ */
+const liftNose = (
+  { body, state }: Truck,
+  tuning: TruckTuning["boost"]
+): void => {
+  if (!state.boostActive || state.boostRestartTicks === 0) return;
+  forwardOf(state.rot, forward);
+  leftOf(state.rot, left);
+  const share = state.boostRestartTicks / ticks(tuning.restartSeconds);
+  const { angVel } = state;
+  // A positive rotation around `left` lowers the nose.
+  const noseRate = -(angVel.x * left.x + angVel.y * left.y + angVel.z * left.z);
+  const torque =
+    (tuning.noseLiftSine * share - forward.y) * tuning.noseLiftTorqueNm -
+    noseRate * tuning.noseLiftDampingNms;
+  body.applyTorqueImpulse(setScaled(vector, left, -torque * DT), true);
+};
+
 /** Writes the upright rotation with the same heading to `out`. */
 const uprightRotation = (rot: Readonly<Quat>, out: Quat): void => {
   forwardOf(rot, forward);
@@ -186,12 +207,17 @@ export const applyAssists = (
 ): void => {
   const { body, state } = truck;
   const righting = state.selfRightPhase === "righting";
-  updateBoost(truck, command.boost && !righting, tuning.boost);
+  // The boost pushes forward, so it does not work in reverse.
+  const reverse =
+    command.throttle < 0 || state.speed < -tuning.brakes.standSpeed;
+  updateBoost(truck, command.boost && !righting && !reverse, tuning.boost);
   updateSelfRight(truck, command.flip, tuning.selfRight);
   if (righting || state.selfRightPhase === "righting") return;
 
   let contacts = 0;
   for (const wheel of state.wheels) if (wheel.contact) contacts += 1;
+
+  if (contacts > 0) liftNose(truck, tuning.boost);
 
   if (contacts === 0) {
     controlInAir(truck, command, tuning.assists);

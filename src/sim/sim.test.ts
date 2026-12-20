@@ -62,6 +62,31 @@ describe("Sim", () => {
     sim.dispose();
   });
 
+  it("stops a tire at the side of a ramp", async () => {
+    const sim = await createDrive({ x: 6.5, z: 24 }, { ramps: [RAMP] });
+    const side = RAMP.x + RAMP.width / 2;
+    let gap = Infinity;
+
+    hold(sim, seconds(4), { throttle: 0.5, steer: 0.3 }, ({ pos, rot }) => {
+      const { x, y, z, w } = rot;
+      // The outer side of the right rear tire
+      const outer = -truckData.body.wheelX - truckData.body.wheelWidth / 2;
+      const rear = -truckData.body.wheelZ;
+      const tireX =
+        pos.x + outer * (1 - 2 * (y * y + z * z)) + rear * 2 * (x * z + w * y);
+      const tireZ =
+        pos.z + outer * 2 * (x * z - w * y) + rear * (1 - 2 * (x * x + y * y));
+      if (tireZ > RAMP.z && tireZ < RAMP.z + RAMP.length / 2) {
+        gap = Math.min(gap, tireX - side);
+      }
+      return false;
+    });
+
+    expect(gap).toBeGreaterThan(-0.1);
+    expect(gap).toBeLessThan(0.3);
+    sim.dispose();
+  });
+
   it("drives two truck types, each with its own tuning and command", async () => {
     const slow = structuredClone(truckData);
     slow.engine.topSpeed = 8;

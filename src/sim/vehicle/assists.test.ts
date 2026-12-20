@@ -13,7 +13,7 @@ const upY = ({ rot }: TruckState): number =>
   1 - 2 * (rot.x * rot.x + rot.z * rot.z);
 const noseY = ({ rot }: TruckState): number =>
   2 * (rot.y * rot.z - rot.w * rot.x);
-const ROOF = { y: 0.6, rollRad: Math.PI };
+const ROOF = { y: 1.7, rollRad: Math.PI };
 
 describe("applyAssists", () => {
   it("drives faster with boost until the meter is empty, and then fills it", async () => {
@@ -35,6 +35,32 @@ describe("applyAssists", () => {
     sim.dispose();
   });
 
+  it("does not start the boost in reverse", async () => {
+    const sim = await createDrive();
+    hold(sim, seconds(1));
+
+    const keys = { throttle: -1, boost: true };
+    const starts = hold(sim, seconds(2), keys, (t) => t.boostActive);
+    expect(starts.boostActive).toBe(false);
+    expect(starts.speed).toBeLessThan(-3);
+
+    // The truck still rolls to the rear.
+    expect(hold(sim, 1, { boost: true }).boostActive).toBe(false);
+    expect(sim.curr.trucks[0].boostMeter).toBe(1);
+    sim.dispose();
+  });
+
+  it("rests on its roof, not in the floor", async () => {
+    const sim = await createDrive({ ...ROOF, y: 3 });
+
+    const truck = hold(sim, seconds(1.3));
+
+    expect(upY(truck)).toBeLessThan(-0.7);
+    // The roof is 1.48 m above the center of the chassis.
+    expect(truck.pos.y).toBeGreaterThan(1.3);
+    sim.dispose();
+  });
+
   it("gives the start impulse only after the restart time", async () => {
     const sim = await createDrive();
     hold(sim, seconds(1));
@@ -48,6 +74,30 @@ describe("applyAssists", () => {
     expect(after).toBeLessThanOrEqual(before);
     sim.dispose();
   });
+
+  it.each([
+    ["from standstill", 0, 0.25],
+    ["at speed", 3, 0.1],
+  ])(
+    "lifts the nose at the start of the boost %s, and lands on the wheels",
+    async (_name, runUp, minNose) => {
+      const sim = await createDrive();
+      hold(sim, seconds(1));
+      hold(sim, seconds(runUp), { throttle: 1 });
+
+      let maxNose = 0;
+      for (let i = 0; i < seconds(2); i++) {
+        const truck = hold(sim, 1, { throttle: 1, boost: true });
+        maxNose = Math.max(maxNose, noseY(truck));
+      }
+
+      expect(maxNose).toBeGreaterThan(minNose);
+      expect(maxNose).toBeLessThan(0.5);
+      expect(upY(sim.curr.trucks[0])).toBeGreaterThan(0.95);
+      expect(sim.curr.trucks[0].wheels.every((w) => w.contact)).toBe(true);
+      sim.dispose();
+    }
+  );
 
   it.each([
     ["lifts the nose with forward throttle", 1],

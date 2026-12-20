@@ -18,7 +18,11 @@ const addNumbers = (gui: GUI, tree: TuningTree): void => {
       const limit = value === 0 ? 1 : value * 3;
       const min = value > 0 ? 0 : -Math.abs(limit);
       gui.add(tree as Record<string, number>, key, min, Math.abs(limit));
-    } else if (typeof value === "object" && value !== null) {
+    } else if (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value)
+    ) {
       const title = key === "body" ? "body (after Respawn)" : key;
       addNumbers(gui.addFolder(title).close(), value);
     }

@@ -8,8 +8,20 @@
     "lowMassY": -0.35,
     "friction": 0.3,
     "restitution": 0.2,
+    "shell": [
+      [1, 0, 2.2],
+      [0.78, 0.58, 2.35],
+      [0.86, 0.7, 2.1],
+      [0.15, 1.06, 1.58],
+      [0.65, 1.36, 0.45],
+      [0.64, 1.48, -0.15],
+      [0.66, 1.46, -0.5],
+      [0.92, 0.8, -2.35],
+      [1, 0, -2.35]
+    ],
     "wheelRadius": 0.8,
     "wheelWidth": 0.85,
+    "wheelColliderRadius": 0.65,
     "wheelX": 1.4,
     "wheelY": 0,
     "wheelZ": 1.7
@@ -50,6 +62,9 @@
     "forceFactor": 1.5,
     "topSpeed": 32,
     "startSpeedIncrease": 3,
+    "noseLiftSine": 0.4,
+    "noseLiftTorqueNm": 300000,
+    "noseLiftDampingNms": 45000,
     "restartSeconds": 1,
     "durationSeconds": 3,
     "fillSeconds": 10
@@ -61,11 +76,11 @@
     "downforce": 4
   },
   "selfRight": {
-    "maxUpDot": 0.3,
+    "maxUpDot": 0.6,
     "maxSpeed": 2,
     "waitSeconds": 1.5,
     "durationSeconds": 0.4,
-    "liftHeight": 1.5,
+    "liftHeight": 1,
     "cooldownSeconds": 3
   }
 }
