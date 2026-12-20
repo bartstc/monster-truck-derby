@@ -1,359 +1,54 @@
+import { type BufferGeometry, MathUtils, Matrix4 } from "three";
+
+import { addCyberFront } from "./cyber-geometry";
+import { addDraculaBody, addDraculaTail } from "./dracula-geometry";
+import { addFrostCrystals, addFrostJaw, addFrostTail } from "./frost-geometry";
 import {
-  BufferGeometry,
-  Color,
-  Float32BufferAttribute,
-  MathUtils,
-  Matrix4,
-  Quaternion,
-  Vector3,
-} from "three";
-import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+  type BodySize,
+  MeshBuilder,
+  MODEL_HALF_SIZE,
+  type Point,
+  type Projection,
+  range,
+  type Section,
+  type Tones,
+} from "./mesh-builder";
+import { type PaintAtlas, type Ramps } from "./paint-map";
+import {
+  addThunderRam,
+  addThunderRig,
+  addThunderTail,
+} from "./thunder-geometry";
+import { addToxicBody, addToxicTail } from "./toxic-geometry";
+import { createTones, type TruckTones } from "./truck-tones";
 
-import { type TruckTuning } from "@/sim/vehicle/truck";
-
-import { type PaintArea, type PaintAtlas, type Ramps } from "./paint-map";
-
-type BodySize = TruckTuning["body"];
-type Face = "front" | "back" | "left" | "right" | "top" | "bottom";
-type Point = readonly [number, number, number];
-
-/** Dark, middle and light color of one material. */
-type Tones = readonly [string, string, string];
-
-/** A box. The `top` values make the upper rectangle different from the lower one. */
-interface Block {
-  x: readonly [number, number];
-  y: readonly [number, number];
-  z: readonly [number, number];
-  tones: Tones;
-  topX?: readonly [number, number];
-  topZ?: readonly [number, number];
-  /** The height of the top at the front. The default is `y[1]`. */
-  topFrontY?: number;
-  /** The paint map of a face. Other faces get a flat tone. */
-  paint?: Partial<Record<Face, string>>;
-}
-
-/** One cut through the body: the left outline, from the lower edge to the top. */
-interface Section {
-  z: number;
-  outline: readonly (readonly [number, number])[];
-}
-
-/** Projects a paint map on a surface. `u` goes from the first to the second z, `v` from the top. */
-interface Projection {
-  map: string;
-  z: readonly [number, number];
-  /** The heights for a side, or the half width for a top. */
-  across: readonly [number, number];
-}
-
-/** A curved surface through sections from the front to the rear, on both sides of the truck. */
-interface Shell {
-  sections: readonly Section[];
-  /** The surface between two points of the outline. */
-  strips: readonly (string | Projection)[];
-  /** The surface between the two last points of the outline. */
-  top: string | Projection;
-}
-
-/** The chassis that the parts below are made for. Other sizes scale them. */
-const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
-const WHITE = "#ffffff";
-const TIRE_SIDES = 14;
 const TREAD_BLOCKS = 7;
-const SPOKES = 5;
-/** Faces that meet at a smaller angle look like one curved surface. */
-const CREASE_ANGLE = 0.45;
-
-/** Collects flat faces with a color and a paint area. */
-class MeshBuilder {
-  /** Moves each new point. */
-  readonly transform = new Matrix4();
-  private readonly positions: number[] = [];
-  private readonly colors: number[] = [];
-  private readonly uvs: number[] = [];
-  private readonly color = new Color();
-  private readonly point = new Vector3();
-
-  constructor(private readonly atlas: PaintAtlas) {}
-
-  block(block: Block): void {
-    const [x0, x1] = block.x;
-    const [y0, y1] = block.y;
-    const [z0, z1] = block.z;
-    const [tx0, tx1] = block.topX ?? block.x;
-    const [tz0, tz1] = block.topZ ?? block.z;
-    const front = block.topFrontY ?? y1;
-
-    const low = {
-      backRight: [x0, y0, z0],
-      backLeft: [x1, y0, z0],
-      frontRight: [x0, y0, z1],
-      frontLeft: [x1, y0, z1],
-    } as const;
-    const high = {
-      backRight: [tx0, y1, tz0],
-      backLeft: [tx1, y1, tz0],
-      frontRight: [tx0, front, tz1],
-      frontLeft: [tx1, front, tz1],
-    } as const;
-
-    const add = (face: Face, corners: readonly Point[], tone: number) => {
-      const map = block.paint?.[face];
-      if (map) this.paintedQuad(corners, map, face === "right");
-      else this.quad(corners, block.tones[tone]);
-    };
-    // +X is the left side of the truck. The corners start at the lower left, seen from outside.
-    add(
-      "front",
-      [low.frontRight, low.frontLeft, high.frontLeft, high.frontRight],
-      1
-    );
-    add(
-      "back",
-      [low.backLeft, low.backRight, high.backRight, high.backLeft],
-      1
-    );
-    add(
-      "left",
-      [low.frontLeft, low.backLeft, high.backLeft, high.frontLeft],
-      1
-    );
-    add(
-      "right",
-      [low.backRight, low.frontRight, high.frontRight, high.backRight],
-      1
-    );
-    add(
-      "top",
-      [high.backLeft, high.backRight, high.frontRight, high.frontLeft],
-      2
-    );
-    add(
-      "bottom",
-      [low.backRight, low.backLeft, low.frontLeft, low.frontRight],
-      0
-    );
-  }
-
-  /** The same block on both sides of the truck. Give the left one. */
-  mirrored(block: Block): void {
-    const flip = ([a, b]: readonly [number, number]) => [-b, -a] as const;
-    this.block(block);
-    this.block({
-      ...block,
-      x: flip(block.x),
-      topX: block.topX && flip(block.topX),
-    });
-  }
-
-  /** Turns a half profile around the X axis. Each point is [x, radius, color up to the next point]. */
-  lathe(profile: readonly (readonly [number, number, string])[]): void {
-    const rim = (i: number, x: number, radius: number): Point => {
-      const angle = (i / TIRE_SIDES) * Math.PI * 2;
-      return [x, Math.cos(angle) * radius, Math.sin(angle) * radius];
-    };
-    for (let p = 0; p < profile.length - 1; p++) {
-      const [x0, r0, color] = profile[p];
-      const [x1, r1] = profile[p + 1];
-      for (let i = 0; i < TIRE_SIDES; i++) {
-        const [a, b] = [rim(i, x0, r0), rim(i + 1, x0, r0)];
-        const [c, d] = [rim(i + 1, x1, r1), rim(i, x1, r1)];
-        if (r0 > 0) this.triangle([a, b, c], color);
-        if (r1 > 0) this.triangle([a, c, d], color);
-      }
-    }
-  }
-
-  /** A straight bar between two points. */
-  tube(from: Point, to: Point, radius: number, tones: Tones): void {
-    const start = new Vector3(...from);
-    const along = new Vector3(...to).sub(start);
-    const length = along.length();
-    const outer = this.transform.clone();
-    this.transform
-      .multiply(new Matrix4().makeTranslation(start))
-      .multiply(
-        new Matrix4().makeRotationFromQuaternion(
-          new Quaternion().setFromUnitVectors(
-            new Vector3(0, 0, 1),
-            along.normalize()
-          )
-        )
-      );
-    this.block({
-      x: [-radius, radius],
-      y: [-radius, radius],
-      z: [0, length],
-      tones,
-    });
-    this.transform.copy(outer);
-  }
-
-  /** The same bar on both sides of the truck. */
-  mirroredTube(from: Point, to: Point, radius: number, tones: Tones): void {
-    this.tube(from, to, radius, tones);
-    this.tube(
-      [-from[0], from[1], from[2]],
-      [-to[0], to[1], to[2]],
-      radius,
-      tones
-    );
-  }
-
-  shell({ sections, strips, top }: Shell): void {
-    for (let i = 0; i < sections.length - 1; i++) {
-      const front = sections[i];
-      const rear = sections[i + 1];
-      const at = (section: Section, j: number, side: number): Point => {
-        const [x, y] = section.outline[j];
-        return [x * side, y, section.z];
-      };
-      strips.forEach((surface, j) => {
-        this.surface(
-          [
-            at(front, j, 1),
-            at(rear, j, 1),
-            at(rear, j + 1, 1),
-            at(front, j + 1, 1),
-          ],
-          surface,
-          1
-        );
-        this.surface(
-          [
-            at(rear, j, -1),
-            at(front, j, -1),
-            at(front, j + 1, -1),
-            at(rear, j + 1, -1),
-          ],
-          surface,
-          1
-        );
-      });
-      const last = strips.length;
-      this.surface(
-        [
-          at(front, last, 1),
-          at(rear, last, 1),
-          at(rear, last, -1),
-          at(front, last, -1),
-        ],
-        top,
-        0
-      );
-    }
-  }
-
-  /** Closes the front or the rear end of a shell. */
-  cap({ outline, z }: Section, color: string, facing: 1 | -1): void {
-    const points: Point[] = [
-      ...outline.map(([x, y]): Point => [x * facing, y, z]),
-      ...outline.map(([x, y]): Point => [-x * facing, y, z]).reverse(),
-    ];
-    for (let i = 1; i < points.length - 1; i++) {
-      this.triangle([points[0], points[i], points[i + 1]], color);
-    }
-  }
-
-  /** A flat picture. The corners start at the lower left, seen from outside. */
-  picture(corners: readonly Point[], map: string): void {
-    this.paintedQuad(corners, map, false);
-  }
-
-  build(): BufferGeometry {
-    const geometry = new BufferGeometry();
-    const set = (name: string, values: number[], size: number) =>
-      geometry.setAttribute(name, new Float32BufferAttribute(values, size));
-    set("position", this.positions, 3);
-    set("color", this.colors, 3);
-    set("uv", this.uvs, 2);
-    return toCreasedNormals(geometry, CREASE_ANGLE);
-  }
-
-  /** `axis` is the coordinate across the truck or up: 0 for x, 1 for y. */
-  private surface(
-    corners: readonly Point[],
-    surface: string | Projection,
-    axis: 0 | 1
-  ): void {
-    if (typeof surface === "string") {
-      this.quad(corners, surface);
-      return;
-    }
-    const { left, right, top, bottom } = this.area(surface.map);
-    const share = (value: number, [from, to]: readonly [number, number]) =>
-      MathUtils.clamp((value - from) / (to - from), 0.001, 0.999);
-    const [a, b, c, d] = corners;
-    for (const corner of [a, b, c, a, c, d]) {
-      const along = share(corner[2], surface.z);
-      const across = share(corner[axis], surface.across);
-      // The rows of a side go down. The rows of a top go from the front to the rear.
-      const [u, v] = axis === 1 ? [along, across] : [across, along];
-      this.vertex(
-        corner,
-        WHITE,
-        MathUtils.lerp(left, right, u),
-        MathUtils.lerp(top, bottom, v)
-      );
-    }
-  }
-
-  private area(map: string): PaintArea {
-    const area: PaintArea | undefined = this.atlas.areas[map];
-    if (!area) throw new Error(`No paint map "${map}"`);
-    return area;
-  }
-
-  private quad([a, b, c, d]: readonly Point[], color: string): void {
-    this.triangle([a, b, c], color);
-    this.triangle([a, c, d], color);
-  }
-
-  private triangle(corners: readonly Point[], color: string): void {
-    const { left, top } = this.atlas.blank;
-    for (const corner of corners) this.vertex(corner, color, left, top);
-  }
-
-  private paintedQuad(
-    [a, b, c, d]: readonly Point[],
-    map: string,
-    mirror: boolean
-  ): void {
-    const area = this.area(map);
-    const { top, bottom } = area;
-    const left = mirror ? area.right : area.left;
-    const right = mirror ? area.left : area.right;
-    this.vertex(a, WHITE, left, bottom);
-    this.vertex(b, WHITE, right, bottom);
-    this.vertex(c, WHITE, right, top);
-    this.vertex(a, WHITE, left, bottom);
-    this.vertex(c, WHITE, right, top);
-    this.vertex(d, WHITE, left, top);
-  }
-
-  private vertex(corner: Point, color: string, u: number, v: number): void {
-    const { x, y, z } = this.point.set(...corner).applyMatrix4(this.transform);
-    this.positions.push(x, y, z);
-    this.color.set(color).toArray(this.colors, this.colors.length);
-    this.uvs.push(u, v);
-  }
-}
-
-/** The materials of the truck. The colors of the body are in the paint maps too. */
-const createTones = (ramps: Ramps) => {
-  const { violet, ink, navy, chrome, cyan, magenta, acid } = ramps;
-  return {
-    body: [violet[1], violet[2], violet[3]],
-    frame: [ink[0], ink[0], navy[0]],
-    chrome: [navy[2], chrome[0], chrome[1]],
-    lamp: [cyan[1], cyan[2], cyan[2]],
-    glow: [acid[0], acid[1], acid[1]],
-    neon: [magenta[1], magenta[1], magenta[2]],
-  } satisfies Record<string, Tones>;
+/** The tail lights stand on the tailgate. The brake lamps are a bright copy in front of them. */
+const TAIL_Z = [-2.42, -2.38] as const;
+const BRAKE_Z = [-2.45, -2.43] as const;
+/** Types with their own roof parts in place of the roof lamps. */
+const ROOF_LAMPLESS = { thunder: true, dracula: true, toxic: true };
+/** The tail lights of a type. Cyberpunk has none, because its rear paint map and spoiler have them. */
+const TAILS: Record<
+  string,
+  (mesh: MeshBuilder, tones: Tones, z: readonly [number, number]) => void
+> = {
+  thunder: addThunderTail,
+  frost: addFrostTail,
+  dracula: addDraculaTail,
+  toxic: addToxicTail,
 };
-type TruckTones = ReturnType<typeof createTones>;
+const SPOKES = 5;
+/** Toxic: acid marks on the tire. A share of the turn, the inner and outer radius, and the half width, by radius. */
+const SPLASHES = [
+  [0.04, 0.64, 0.8, 0.06],
+  [0.09, 0.7, 0.76, 0.12],
+  [0.31, 0.66, 0.74, 0.05],
+  [0.36, 0.6, 0.82, 0.03],
+  [0.58, 0.68, 0.8, 0.08],
+  [0.79, 0.62, 0.72, 0.04],
+  [0.83, 0.72, 0.8, 0.1],
+] as const;
 
 const { z: HALF } = MODEL_HALF_SIZE;
 const COWL_Z = 0.95;
@@ -369,11 +64,6 @@ const SIDE: Projection = {
   z: [HALF, -HALF],
   across: [0.75, -0.1],
 };
-
-const range = (from: number, to: number, steps: number): number[] =>
-  Array.from({ length: steps + 1 }, (_, i) =>
-    MathUtils.lerp(from, to, i / steps)
-  );
 
 /** The outline of the body at `z`: wheel arch, fender, shoulder and top edge. */
 const bodySection = (z: number, wheelZ: number, topY: number): Section => {
@@ -485,7 +175,8 @@ const addFront = (
 const addDoors = (
   mesh: MeshBuilder,
   tones: TruckTones,
-  wheelZ: number
+  wheelZ: number,
+  cyber: boolean
 ): void => {
   mesh.shell({
     sections: range(COWL_Z, BED_Z, 8).map((z) => bodySection(z, wheelZ, 0.8)),
@@ -509,6 +200,7 @@ const addDoors = (
     topZ: [-0.78, 0.78],
     tones: tones.body,
   });
+  if (!cyber) return;
   mesh.mirrored({
     x: [1.04, 1.17],
     y: [-0.4, -0.3],
@@ -517,7 +209,11 @@ const addDoors = (
   });
 };
 
-const addCabin = (mesh: MeshBuilder, tones: TruckTones): void => {
+const addCabin = (
+  mesh: MeshBuilder,
+  tones: TruckTones,
+  lampless: boolean
+): void => {
   // The side view of the cabin, from the windshield to the rear window
   const profile = [
     [1.15, 0.79],
@@ -567,6 +263,7 @@ const addCabin = (mesh: MeshBuilder, tones: TruckTones): void => {
     z: [0.36, 0.56],
     tones: tones.frame,
   });
+  if (lampless) return;
   for (const x of [0.06, 0.36]) {
     mesh.mirrored({
       x: [x, x + 0.22],
@@ -577,7 +274,12 @@ const addCabin = (mesh: MeshBuilder, tones: TruckTones): void => {
   }
 };
 
-const addBed = (mesh: MeshBuilder, tones: TruckTones, wheelZ: number): void => {
+const addBed = (
+  mesh: MeshBuilder,
+  tones: TruckTones,
+  wheelZ: number,
+  cyber: boolean
+): void => {
   const sections = range(BED_Z, -HALF, 11).map((z) => {
     const { outline } = bodySection(z, wheelZ, 0.8);
     const [x] = outline[4];
@@ -611,20 +313,49 @@ const addBed = (mesh: MeshBuilder, tones: TruckTones, wheelZ: number): void => {
   mesh.mirroredTube([0.62, 1.4, -0.5], [0.7, 0.72, -2], 0.06, tones.chrome);
   mesh.mirroredTube([0.66, 1.08, -1.2], [0.7, 0.5, -0.85], 0.05, tones.chrome);
   mesh.tube([-0.66, 1.08, -1.2], [0.66, 1.08, -1.2], 0.06, tones.chrome);
-  // Spoiler
+  if (!cyber) return;
+  // A long, high spoiler on two slanted struts, with end plates. Not higher than the roof, see `addCabin`.
   mesh.mirrored({
-    x: [0.6, 0.72],
-    y: [0.78, 0.92],
-    z: [-2.3, -2.1],
+    x: [0.5, 0.6],
+    y: [0.78, 1.26],
+    z: [-2.2, -2.02],
+    topZ: [-2.42, -2.26],
     tones: tones.frame,
   });
   mesh.block({
-    x: [-1, 1],
-    y: [0.9, 0.99],
-    z: [-2.46, -2.06],
-    topZ: [-2.46, -2.12],
+    x: [-1.16, 1.16],
+    y: [1.26, 1.34],
+    z: [-2.66, -2.06],
+    topZ: [-2.66, -2.16],
     tones: tones.body,
   });
+  mesh.mirrored({
+    x: [1.08, 1.16],
+    y: [1.1, 1.44],
+    z: [-2.7, -2.14],
+    topZ: [-2.7, -2.36],
+    tones: tones.frame,
+  });
+  mesh.block({
+    x: [-1.08, 1.08],
+    y: [1.34, 1.37],
+    z: [-2.64, -2.6],
+    tones: tones.neon,
+  });
+  // Linear tail lights: thin stacked lines over the full width
+  for (const [y, half] of [
+    [0.24, 0.8],
+    [0.3, 0.84],
+    [0.66, 0.84],
+    [0.72, 0.8],
+  ] as const) {
+    mesh.block({
+      x: [-half, half],
+      y: [y, y + 0.03],
+      z: [-2.41, -2.38],
+      tones: tones.neon,
+    });
+  }
   // Antenna
   mesh.tube([-0.8, 0.78, -0.85], [-0.8, 1.7, -1.2], 0.035, tones.chrome);
   mesh.block({
@@ -648,10 +379,9 @@ const addBed = (mesh: MeshBuilder, tones: TruckTones, wheelZ: number): void => {
 };
 
 const addBumpers = (mesh: MeshBuilder, tones: TruckTones): void => {
-  for (const [z, y, side] of [
-    [2.48, 0, 1],
-    [-2.44, 0.04, -1],
-  ]) {
+  const bumpers = [[-2.44, 0.04, -1]];
+  // The front belongs to the type: the Thunder ram or the Cyberpunk splitter.
+  for (const [z, y, side] of bumpers) {
     mesh.tube([-0.7, y, z], [0.7, y, z], 0.1, tones.chrome);
     mesh.mirroredTube(
       [0.66, y, z],
@@ -667,13 +397,16 @@ const addExhausts = (mesh: MeshBuilder, tones: TruckTones): void => {
   mesh.mirroredTube([EXHAUST[0], -0.1, -2], EXHAUST, 0.1, tones.chrome);
 };
 
+/** `type` is the truck type. It selects the tones and the parts of the type. */
 export const createBodyGeometry = (
   size: BodySize,
   ramps: Ramps,
-  atlas: PaintAtlas
+  atlas: PaintAtlas,
+  type: string
 ): BufferGeometry => {
   const mesh = new MeshBuilder(atlas);
-  const tones = createTones(ramps);
+  const tones = createTones(ramps, type);
+  const cyber = !(type in TAILS);
   const scaleZ = size.halfLength / MODEL_HALF_SIZE.z;
   const wheelZ = size.wheelZ / scaleZ;
   mesh.transform.makeScale(
@@ -683,31 +416,113 @@ export const createBodyGeometry = (
   );
   addFrame(mesh, tones, wheelZ);
   addFront(mesh, tones, wheelZ);
-  addDoors(mesh, tones, wheelZ);
-  addCabin(mesh, tones);
-  addBed(mesh, tones, wheelZ);
+  addDoors(mesh, tones, wheelZ, cyber);
+  addCabin(mesh, tones, type in ROOF_LAMPLESS);
+  addBed(mesh, tones, wheelZ, cyber);
   addBumpers(mesh, tones);
   addExhausts(mesh, tones);
+  if (type === "thunder") {
+    addThunderRam(mesh, tones);
+    addThunderRig(mesh, tones);
+  } else if (type === "frost") {
+    addFrostJaw(mesh, tones);
+    addFrostCrystals(mesh, tones);
+  } else if (type === "dracula") {
+    addDraculaBody(mesh, tones);
+  } else if (type === "toxic") {
+    addToxicBody(mesh, tones);
+  } else {
+    addCyberFront(mesh, tones);
+  }
+  TAILS[type]?.(mesh, tones.lamp, TAIL_Z);
   return mesh.build();
+};
+
+/** The colors and the counts of the wheel of a type. */
+interface WheelStyle {
+  hub: string;
+  ring: string;
+  spoke: Tones;
+  spokes: number;
+  treadBlocks: number;
+  /** Ice studs on the tread blocks. */
+  studs?: Tones;
+  /** Acid splashes on both sides of the tire. */
+  splashes?: Tones;
+}
+
+const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
+  const { ink, navy, chrome, cyan, magenta, volt, blue, blood, teal, toxic } =
+    ramps;
+  switch (type) {
+    // Thunder: amber hub, yellow ring, blue rim, more and narrower tread blocks
+    case "thunder":
+      return {
+        hub: volt[0],
+        ring: volt[1],
+        spoke: [blue[0], blue[2], blue[0]],
+        spokes: 6,
+        treadBlocks: 9,
+      };
+    // Frost: white rim, cyan ring, six spokes like a snowflake, and ice studs in the tread
+    case "frost":
+      return {
+        hub: cyan[2],
+        ring: cyan[1],
+        spoke: [chrome[0], chrome[1], chrome[0]],
+        spokes: 6,
+        treadBlocks: TREAD_BLOCKS,
+        studs: [cyan[1], cyan[2], cyan[2]],
+      };
+    // Dracula: crimson rim rings, a dark rim with four spokes like a cross, and more tread blocks
+    case "dracula":
+      return {
+        hub: blood[2],
+        ring: blood[1],
+        spoke: [ink[0], blood[0], ink[0]],
+        spokes: 4,
+        treadBlocks: 8,
+      };
+    // Toxic: a lime hub, an acid-green ring and a teal rim with three spokes like a trefoil
+    case "toxic":
+      return {
+        hub: toxic[2],
+        ring: toxic[1],
+        spoke: [teal[0], teal[2], teal[0]],
+        spokes: 3,
+        treadBlocks: 6,
+        splashes: [toxic[0], toxic[1], toxic[1]],
+      };
+    default:
+      return {
+        hub: magenta[1],
+        ring: cyan[1],
+        spoke: [navy[2], chrome[0], navy[2]],
+        spokes: SPOKES,
+        treadBlocks: TREAD_BLOCKS,
+      };
+  }
 };
 
 /** A wheel with its axle along X. Both sides look the same. */
 export const createWheelGeometry = (
   size: BodySize,
   ramps: Ramps,
-  atlas: PaintAtlas
+  atlas: PaintAtlas,
+  type: string
 ): BufferGeometry => {
   const { wheelRadius: radius } = size;
   const halfWidth = size.wheelWidth / 2;
-  const { ink, navy, chrome, cyan, magenta } = ramps;
+  const { ink, navy } = ramps;
+  const style = wheelStyle(ramps, type);
   const mesh = new MeshBuilder(atlas);
 
   // From the hub to the tread: hub, deep rim, bright ring, then the side of the tire, which bulges out over the rim
   const rimX = halfWidth * 0.72;
   const half = [
-    [rimX, 0, magenta[1]],
+    [rimX, 0, style.hub],
     [rimX, radius * 0.1, ink[0]],
-    [rimX - 0.08, radius * 0.34, cyan[1]],
+    [rimX - 0.08, radius * 0.34, style.ring],
     [rimX + 0.04, radius * 0.46, ink[0]],
     [halfWidth, radius * 0.62, ink[0]],
     [halfWidth, radius * 0.82, navy[2]],
@@ -722,8 +537,8 @@ export const createWheelGeometry = (
   ]);
 
   // Large tread blocks. The gaps between them are the notches.
-  for (let i = 0; i < TREAD_BLOCKS; i++) {
-    mesh.transform.makeRotationX((i / TREAD_BLOCKS) * Math.PI * 2);
+  for (let i = 0; i < style.treadBlocks; i++) {
+    mesh.transform.makeRotationX((i / style.treadBlocks) * Math.PI * 2);
     mesh.block({
       x: [-halfWidth * 0.88, halfWidth * 0.88],
       y: [radius * 0.84, radius * 0.97],
@@ -732,16 +547,38 @@ export const createWheelGeometry = (
       topZ: [-radius * 0.3, radius * 0.3],
       tones: [ink[0], navy[0], navy[0]],
     });
+    if (style.studs) {
+      for (const x of [-0.45, 0, 0.45]) {
+        mesh.block({
+          x: [halfWidth * x - 0.05, halfWidth * x + 0.05],
+          y: [radius * 0.97, radius * 1.0],
+          z: [-0.05, 0.05],
+          tones: style.studs,
+        });
+      }
+    }
   }
-  for (let i = 0; i < SPOKES; i++) {
-    mesh.transform.makeRotationX((i / SPOKES) * Math.PI * 2);
+  for (let i = 0; i < style.spokes; i++) {
+    mesh.transform.makeRotationX((i / style.spokes) * Math.PI * 2);
     mesh.block({
       x: [-rimX + 0.01, rimX - 0.01],
       y: [radius * 0.08, radius * 0.37],
       z: [-radius * 0.07, radius * 0.07],
       topZ: [-radius * 0.11, radius * 0.11],
-      tones: [navy[2], chrome[0], navy[2]],
+      tones: style.spoke,
     });
+  }
+  // Irregular acid marks on the sidewall: a share of the turn, the inner and outer radius, and the half width
+  if (style.splashes) {
+    for (const [turn, from, to, half] of SPLASHES) {
+      mesh.transform.makeRotationX(turn * Math.PI * 2);
+      mesh.mirrored({
+        x: [halfWidth - 0.02, halfWidth + 0.015],
+        y: [radius * from, radius * to],
+        z: [-radius * half, radius * half],
+        tones: style.splashes,
+      });
+    }
   }
   mesh.transform.identity();
   return mesh.build();
@@ -782,19 +619,32 @@ export const createFlameGeometry = (
   return mesh.build();
 };
 
-/** The bright rear strips. They cover the strips in the `rear` paint map. */
+/** The bright rear strips. They cover the strips in the `rear` paint map, or the tail lights of the type. */
 export const createBrakeLampGeometry = (
   size: BodySize,
   ramps: Ramps,
-  atlas: PaintAtlas
+  atlas: PaintAtlas,
+  type: string
 ): BufferGeometry => {
-  const { magenta } = ramps;
+  const { magenta, volt, cyan, blood, hazard } = ramps;
   const mesh = new MeshBuilder(atlas);
   mesh.transform.makeScale(
     size.halfWidth / MODEL_HALF_SIZE.x,
     size.halfHeight / MODEL_HALF_SIZE.y,
     size.halfLength / MODEL_HALF_SIZE.z
   );
+  const tail = TAILS[type];
+  if (tail) {
+    const colors: Record<string, string> = {
+      thunder: volt[1],
+      frost: cyan[2],
+      dracula: blood[2],
+      toxic: hazard[1],
+    };
+    const color = colors[type];
+    tail(mesh, [color, color, color], BRAKE_Z);
+    return mesh.build();
+  }
   const core: Tones = [magenta[2], magenta[2], magenta[2]];
   const z = [-2.42, -2.36] as const;
   mesh.block({ x: [-0.86, 0.86], y: [0.49, 0.58], z, tones: core });

@@ -1,6 +1,6 @@
 # Characters
 
-A character is a truck type with its own tuning, look and, possibly, a power. Characters come in Phase 5
+A character is a truck type with its own tuning, look and, possibly, a power. Characters are Phase 5
 ([roadmap.md](./roadmap.md)). This document says which rules keep the code ready for them, and what is not decided.
 
 ## What Makes a Character
@@ -27,48 +27,144 @@ These rules keep the cost of characters low. They add almost no work now.
 4. **Systems iterate over a list of trucks**, also when there is only one.
 5. **Commands go through one place before they reach the vehicle.** A stun can then replace them with neutral commands.
 
-**Do not build an ability system before Phase 5.** The correct shape is not known before damage and two real powers
-exist.
+The shape of the powers is in D054.
 
 ## Typical Lights
 
 All truck types have the same two normal front beams. The typical light of a character is the pattern on the floor around the
-truck (`src/render/ground-light.frag`). It is subtle, and it becomes brighter during the boost. The other types have no
-pattern yet.
+truck (`src/render/ground-light.frag`). It is subtle, and it becomes brighter during the boost. All types use the same
+pattern now.
 
-## Cyberpunk
+## Shared Rules
 
-The first truck type. It is the truck that the game has now. The dev selected the name "for now", and the power.
+- Each type has one active power. The player presses `E`, and the HUD shows `POWER READY`, `POWER 3!` while it is
+  loaded, `POWER 9` in the cooldown, and `STUN`.
+- Each power has a telegraph of 0.3–0.5 s or more (a glow, a ring or a flash), so that the other trucks can react.
+- A power does not change the steering or the normal hits, if the power does not say so.
+- A "punch" is a hit of the truck as the attacker, with at least `minDamage` (D054). The game has no punch key.
+- A stun gives neutral commands, and a time of immunity follows it (D055).
+- The body shell is the same for all types. A type can add its own parts, tones, glow parts and ground symbol (D058).
+
+## Thunder (`thunder`) — built
+
+A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: burst and area control.
+
+- **Power: Thunder Punch.** Press to load for 4 s. The next punch releases the lightning at the target. The target and
+  each truck within 11.75 m of it (about 2.5 truck lengths) are stunned for 1 s. The attacker is not stunned.
+- **Cooldown:** 14 s after a release. After a load time without a hit, only 50% (7 s).
+- **Telegraph:** while it is loaded, a hex ring crackles around the truck in white and amber. Stepped yellow arcs
+  jump from the coil tips to the ram, the glow parts stay on, and the ground symbol is brighter (`loadStrength`).
+- **Release:** a white flash of 1–3 frames, a branching stepped bolt from the sky, and a stepped yellow shock
+  ring on the ground. A stunned truck shows a blinking bolt.
+- **Idle:** the capacitor cells, the coil tips and the other glow parts flicker.
+- **Counterplay:** stay out of the radius, avoid the punch, or drop the charge with an EMP (not built).
+- **Weakness:** easy to predict while it is loaded. No help for mobility.
+- **Tuning:** heavier (3,400 kg) and slower (30 m/s). The numbers are in `src/data/trucks/thunder.json`.
+- **Paint:** `blue` body, cyan neon and strong yellow `volt` stripes (`src/data/truck-paint/thunder.json`, only a legend).
+- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils with glowing tips, a zig-zag
+  bolt light bar on the roof, stacked capacitor cells and armor skirts on the sides, cables, twin exhaust stacks, glowing
+  hood vents, and a flat spoiler with a bolt cutout. The glow parts are a separate mesh (`createThunderGlowGeometry`).
+- **Wheels:** an amber hub, a yellow ring, a blue rim with six spokes, and nine narrower tread blocks.
+- **Tail lights:** a yellow zig-zag bolt on each side.
+- **Ground symbol:** a double hex ring in `volt` with a pixel bolt that points to the front, an amber glow and the cyan
+  inner beams. The ring turns slowly.
+
+## Cyberpunk (`default`) — built
+
+A hacker rig that stops powers instead of damage. Role: counter and utility. The id of the type stays `default`.
 
 - **Look.** Refer to [truck-look.md](./truck-look.md). Do not use the name or the shape of the "Cybertruck", because they
-  belong to Tesla.
-- **Typical light.** A rune circle on the floor. The nose has a thin cyan strip, and the rear has thin magenta strips.
-- **Power: EMP pulse.** Active. A wave goes out from the truck. The trucks near it lose the engine and the nitro for 1 s.
-  They can still steer and brake, which makes the power different from the stun of Thor.
-- **Sim:** a timer in ticks on each truck that the wave hits. While it runs, the truck gets neutral throttle and boost.
-- **Presentation:** a later `SimEvent` starts a ring of light from the roof sign. The neon of the other trucks goes off.
-- **Risk:** repeated pulses can lock a truck. A time of immunity after each pulse prevents this.
-- **Not decided:** the radius, the cooldown and the time of immunity.
+  belong to Tesla. Gunmetal indigo with neon seams, magenta accent and acid-green glitch pixels. The ground symbol is a
+  circuit reticle ring.
+- **Parts (built):** a long, high spoiler on slanted struts with end plates and a neon edge, four thin linear tail
+  lights over the full width, a thin light line across the nose, and a big angular front splitter with canards and air
+  fins (`addCyberFront` in `truck-geometry.ts`). The wheels have a magenta hub, a cyan ring and five spokes
+  (`wheelStyle`). The light lines use the magenta `neon` tones.
+- **Power: EMP Pulse.** Press to charge for 0.4 s. Then a pulse goes out to about 3 truck lengths. Enemy trucks in it
+  lose an active power (a loaded Thunder Punch, Cryo Mode) and cannot use a new power for about 1.5 s.
+- **Cooldown:** 18 s.
+- **Limits:** no effect on the steering, the speed or the hits. It removes ground effects in the radius, for example a
+  frost trail (an inference of the design, not confirmed).
+- **Telegraph:** a cyan ring on the ground during the charge. The HUD of the trucks in range glitches.
+- **Weakness:** no direct damage. Weak against trucks that do not use their power.
 
-Do not build the power before Phase 5. The id of the type stays `default` until a second truck exists.
+## Frost (`frost`) — built
 
-## Example Ideas
+A hunter that needs two hits, but freezes its victim. Role: control of one target.
 
-The dev gave these ideas. They test the design. They are not the final list.
+- **Power: Cryo Mode.** Active for 6 s. The truck leaves a frost trail: a truck on it is slower by about 40% for 4 s for
+  each segment. Punches apply Chill (slower by about 25%). A second punch on a chilled target within 4 s freezes it for
+  about 1.5 s.
+- **Cooldown:** 18 s.
+- **Limits:** a frozen truck cannot move or punch. After a freeze, the target is immune to a freeze for 4 s.
+- **Telegraph:** icy mist and sparkles around the truck. The trail shows on the ground.
+- **Weakness:** needs two hits in a time window. Weak against groups.
+- **Look (built, no power yet):** an original ice shark. Do not copy a real shark truck.
+  - Body: ice white and pale blue (`src/data/truck-paint/frost.json`), cyan stripes and cyan neon.
+  - Front: a long, low snout that goes down, a dark mouth with icicle teeth up and down, a frozen lower jaw as the ram,
+    and narrow ice eyes.
+  - Rear: a closed, streamlined box over the bed, from the cabin roof to the tailgate, with a dark side window. Its roof
+    goes down in a curve to the rear. A big, swept crystal dorsal fin with flat faces and two smaller shards stand on
+    the box. The fin is higher than the collision shell.
+  - Sides: three glowing frost cracks on each door.
+  - Wheels: a white rim with six spokes like a snowflake, a cyan hub and ring, and cyan ice studs in the tread.
+  - Tail lights: a row of cyan icicles that hang from one line on each side.
+  - Ground symbol: a white crystal hexagon with spikes on its corners and a snowflake of six arms inside.
+  - Tuning: a copy of `default.json` in `src/data/trucks/frost.json`. Cryo Mode is not built.
 
-### Thor
+## Dracula (`dracula`) — built
 
-- **Passive.** A strong hit stuns the other truck and the trucks near it for 1 s.
-- **Sim:** a stun timer in ticks on each truck. A stunned truck gets neutral commands, but its physics continues.
-- **Presentation:** a new `SimEvent` starts the bolts. The stun timer in the state shows which trucks are stunned.
-- **Risk:** repeated stuns can lock a truck. A time of immunity after each stun prevents this.
+A cyberpunk-gothic vampire truck that heals when it bites. Role: a brawler that stays in the fight.
 
-### Dracula
+- **Power: Blood Drain.** Press to load for 4 s. The next punch that lands heals Dracula by about 20% of max HP.
+- **Cooldown:** about 16 s, half of it after a miss.
+- **Limits:** an EMP cancels the load. The Thunder stun does not stop it.
+- **Telegraph (not built):** the jaw opens wide, the fangs glow, wisps rise and bats orbit. At the bite the jaw snaps
+  shut, and a beam links the two trucks for about 6 frames.
+- **Look (built, no power yet):** original. Do not copy the head, horns or tongue of an existing character.
+  - Body: black and red (`src/data/truck-paint/dracula.json`), with red stripes and red neon seams.
+  - Front: a fanged monster mouth. Two long bone fangs and small teeth stand in front of the upper jaw. The lower jaw is
+    a wide bumper with large teeth up at its front edge. A crimson throat glows deep in the mouth.
+  - Cabin: two crimson eye slits on the windshield that slant up to the sides. No roof lamps.
+  - Rear: a ragged cape from the roof over the bed, in stepped rows with a crimson lining. It flutters in 4 frames.
+    High collar fins behind the cabin, lined with crimson. Twin exhaust stacks with glowing tips.
+  - Sides: crimson bat-wing ribs on each door. They are also the bat emblem.
+  - Idle: the throat, the eyes and the stack tips pulse like a slow heart beat.
+  - Wheels: a red hub and rim ring, a black rim with four spokes like a cross, and 8 tread blocks.
+  - Tail lights: a red fang on each side that points down, and a thin bar between them.
+  - Ground symbol: a dim crimson pool, 1.4 times the footprint, with stepped rings that move slowly out and a bat in
+    the middle.
+  - Tuning: a copy of `default.json` in `src/data/trucks/dracula.json`. Blood Drain is not built.
 
-- **Active.** The truck becomes a group of bats for 3 s. Other trucks cannot hit it.
-- **Sim:** a timer in ticks. The collision mask of the truck excludes trucks but not the arena. It gets no damage.
-- **Presentation:** bats replace the model while the timer runs.
-- **Risk:** the truck can become solid inside another truck. The power must end only at a free position, with a limit.
+## Toxic (`toxic`) — built
+
+A hazmat tanker that poisons the arena. Role: area denial.
+
+- **Power: Toxic Cloud.** Active for 5 s. The truck leaves a toxic trail, and each segment lasts about 4 s. An enemy
+  truck in the trail loses about 3% of max HP each second. It cannot heal in the trail and for about 3 s after it.
+- **Cooldown:** about 17 s.
+- **Limits:** Toxic is immune to its own cloud. An EMP cancels the power and clears the segments in its radius.
+- **Telegraph (not built):** the tanks boil, the vents spew thick mist, the beacon flashes and the ground sign turns
+  faster.
+- **Look (built, no power yet):** an original hazmat tanker.
+  - Body: teal (`src/data/truck-paint/toxic.json`), with acid-green stripes and neon, and orange hazard accents.
+  - Front: a faceted teal armor plow with a steel blade, chamfered wings that go back to the fenders, a dark middle rib
+    with a green light line, rivets, green wing lamps and short orange stripes on the lower edge. Above it, a dark
+    gas-mask grille with a green slit and two round filter canisters. Armor plates over the windshield leave a narrow
+    visor slit.
+  - Bed: a big orange hazard barrel stands in the middle, with dark ribs, a trefoil sign and a glowing green lid that
+    runs over. Two glass tanks of glowing green liquid lie across the bed before and behind it, with steel bands,
+    orange valves and pipes to the barrel.
+  - Roof: two vent stacks with hoods, and a green hazard beacon that turns in steps. No roof lamps.
+  - Sides: riveted armor plates, a green trefoil and an orange warning triangle on each door, and orange stripes on
+    the skirts.
+  - Rear: a rack of two orange drums on the bumper, and a green drip under the exhaust.
+  - Idle: the bubbles on the tanks and the barrel, and the mist over the vents, come and go in steps.
+  - Wheels: a lime hub, an acid-green ring, a teal rim with three spokes like a trefoil, 6 tread blocks, and acid
+    marks on both sidewalls.
+  - Tail lights: two orange hazard chevrons on each side.
+  - Ground symbol: a double hex ring in acid green with a trefoil of three circles inside, and a lime inner ring.
+  - Tuning: a copy of `default.json` in `src/data/trucks/toxic.json`. Toxic Cloud is not built.
 
 ## Truck Detail Ideas
 
@@ -77,13 +173,41 @@ These are ideas of the dev for later. They are details of the look, and nobody p
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
    now has two short pipes at the rear.
+2. **Tall front stacks with flames.** Two tall pipes stand up through the hood behind the grille. Each pipe has a bend
+   and a flame at the top. Refer to [front pipes](./references/truck-front-pipes-green.png). A big chrome grille and a
+   low bumper go with them.
+3. **A lamp bar on the roof.** Four round lamps in a row on the front edge of the roof. Refer to
+   [roof lamps](./references/truck-roof-lamps.png). The lamps must stay inside the collision shell or above it.
+4. **Side pipes.** Chrome pipes that come out of the side behind the cab, bend up and throw flames. Refer to
+   [side pipes](./references/truck-side-pipes.png).
+5. **An engine in front.** An open engine block with a blower and a hood scoop above the hood. Refer to
+   [hood scoop](./references/truck-hood-scoop.png) and the right side of [roof lamps](./references/truck-roof-lamps.png).
+
+The pictures are only references for the look. They are not assets of the game, and the game must not copy them.
+Give each idea to one type at most, so that the types stay different. Ideas 2–5 are from 2026-12-20.
+
+## Power Implementation
+
+`src/sim/powers/update-powers.ts` has all five powers. The numbers are in the power field of each file in
+`src/data/trucks/`.
+
+- **Timers.** `powerTicks` counts the load (Thunder, Drain), the charge (EMP) or the active time (Cryo, Toxic). An EMP
+  sets `powerTicks` to 0 and starts the full cooldown. It also sets `powerLockTicks`.
+- **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
+  `chillTicks`, `frozenTicks` and `freezeImmuneTicks` are for Cryo. A frozen truck gets neutral commands.
+  `noHealTicks` stops the repair pad and the drain heal.
+- **Trails.** `SimState.trails` is a pool of 64 segments. Cryo and Toxic drop a segment each 0.2 s. A new segment
+  replaces the oldest when the pool is full. A truck is immune to its own trail.
+- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white), freeze (cyan) and lock (magenta). `PowerParticles` adds blocks
+  (`render.json` `powerParticles`): Dracula drips dark blood while the drain is loaded and splashes at the heal. Toxic
+  throws glowing acid bubbles from the truck and the trail. Frost releases cold vapor from the truck, the trail and a
+  frozen truck. Blood and vapor have no glow, so that they do not look like neon. The rings of Frost and Toxic are
+  see-through (opacity 0.35). A trail has no floor shape: only vapor or acid rises from it.
+- **Garage.** Each 5 s the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+  shows the power name, its text, the cooldown, the top speed and the mass.
+- **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 
 ## Open Questions
 
-- The ability key needs a new field in `InputCommand`. The game has no jump for all (D024),
-  but a jump can be the power of one character.
-- Does a power have a cooldown, a meter, or the same meter as the boost?
-- Can a stunned truck use its power?
-- Do names such as Thor need a different name or look, so that they do not resemble a protected character? The myth is
-  free,
-  but the design of a film or comic is not.
+- Do names such as Thunder need a different look, so that they do not resemble a protected character?
+- Can a stunned truck keep a loaded power? Now the load time continues during a stun.

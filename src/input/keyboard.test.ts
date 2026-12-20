@@ -12,6 +12,7 @@ const BINDINGS = {
   handbrake: ["Space"],
   boost: ["ShiftLeft"],
   flip: ["KeyR"],
+  power: ["KeyE"],
 };
 
 describe("Keyboard", () => {

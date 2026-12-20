@@ -5,6 +5,7 @@ import styles from "./Hud.module.css";
 import { Minimap } from "./Minimap";
 import { NitroBar } from "./NitroBar";
 import { PixelText } from "./PixelText";
+import { PowerBar } from "./PowerBar";
 import { Speedometer } from "./Speedometer";
 import { useHudStore } from "./stores/hud-store";
 
@@ -19,6 +20,8 @@ export const Hud = () => {
   const boost = useHudStore((state) => state.boost);
   const speed = useHudStore((state) => state.speed);
   const shield = useHudStore((state) => state.shield);
+  const power = useHudStore((state) => state.power);
+  const powerMeter = useHudStore((state) => state.powerMeter);
 
   return (
     <div className={styles.layer}>
@@ -35,7 +38,15 @@ export const Hud = () => {
           scale={COUNTER_SCALE}
         />
       )}
+      {power && (
+        <PixelText
+          className={styles.power}
+          text={power}
+          scale={COUNTER_SCALE}
+        />
+      )}
       <NitroBar meter={boost} />
+      {powerMeter >= 0 && <PowerBar meter={powerMeter} />}
       <Speedometer speed={speed} maxSpeed={defaultTruck.boost.topSpeed} />
       <Minimap />
       {banner && (

@@ -8,6 +8,12 @@ import { detectLandings } from "./combat/detect-landings";
 import { resolveHits } from "./combat/resolve-hits";
 import { DT } from "./constants";
 import {
+  copyTrails,
+  createTrails,
+  startPower,
+  updatePowers,
+} from "./powers/update-powers";
+import {
   collectPowerups,
   copyPads,
   createPads,
@@ -40,7 +46,7 @@ const NEUTRAL: Readonly<InputCommand> = {
   brake: false,
   handbrake: false,
   boost: false,
-  jump: false,
+  power: false,
   flip: false,
 };
 
@@ -96,12 +102,14 @@ export class Sim {
       rng: { ...rng },
       trucks: trucks.map((t, i) => createTruckState(i + 1, t, trucks.length)),
       pads: structuredClone(pads),
+      trails: createTrails(),
     };
     this.curr = {
       tick: 0,
       rng,
       trucks: trucks.map((t, i) => createTruckState(i + 1, t, trucks.length)),
       pads,
+      trails: createTrails(),
     };
     this.trucks = trucks.map(({ tuning }, i) =>
       createTruck(this.world, this.curr.trucks[i], tuning)
@@ -116,6 +124,7 @@ export class Sim {
       copyTruckState(this.curr.trucks[i], this.prev.trucks[i]);
     }
     copyPads(this.curr.pads, this.prev.pads);
+    copyTrails(this.curr.trails, this.prev.trails);
     this.curr.tick += 1;
     this.events.length = 0;
     this.world.gravity.y = GRAVITY * this.arena.gravityScale;
@@ -123,8 +132,13 @@ export class Sim {
     for (const truck of this.trucks) {
       const { state, tuning } = truck;
       const started = this.curr.tick > this.startTick;
-      const command =
-        state.hp > 0 && started ? this.commandOf(state.id, commands) : NEUTRAL;
+      const active =
+        state.hp > 0 &&
+        started &&
+        state.stunTicks === 0 &&
+        state.frozenTicks === 0;
+      const command = active ? this.commandOf(state.id, commands) : NEUTRAL;
+      startPower(truck, command, this.events);
       // A wreck gets no help, so it also stays on its roof.
       if (state.hp > 0) applyAssists(truck, command, tuning);
       const righting = state.selfRightPhase === "righting";
@@ -141,6 +155,7 @@ export class Sim {
       this.combat,
       this.events
     );
+    updatePowers(this.trucks, this.curr.trails, this.combat, this.events);
     burnTrucks(this.trucks, this.combat, this.events);
     detectLandings(this.prev, this.curr, this.combat.landing, this.events);
     collectPowerups(this.curr, this.arena, this.combat.powerups, this.events);
@@ -163,7 +178,7 @@ export class Sim {
     this.world.free();
   }
 
-  /** The one place where a command reaches a truck. A later stun replaces the command here. */
+  /** The one place where a command reaches a truck. A stunned or frozen truck gets `NEUTRAL` in `step`. */
   private commandOf(
     id: EntityId,
     commands: readonly InputCommand[]

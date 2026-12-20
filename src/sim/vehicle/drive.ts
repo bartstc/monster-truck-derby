@@ -30,15 +30,17 @@ const engineForce = (
   throttle: number,
   speed: number,
   boost: boolean,
+  slowShare: number,
   tuning: TruckTuning
 ): number => {
   const { engine } = tuning;
-  const forwardTop = boost ? tuning.boost.topSpeed : engine.topSpeed;
+  const slow = 1 - slowShare;
+  const forwardTop = (boost ? tuning.boost.topSpeed : engine.topSpeed) * slow;
   const top = throttle > 0 ? forwardTop : engine.reverseTopSpeed;
   const share = (speed * Math.sign(throttle)) / top;
   const fade = clamp((1 - share) / engine.fadeShare, 0, 1);
   const factor = boost ? tuning.boost.forceFactor : 1;
-  return throttle * engine.forcePerRearWheelN * factor * fade;
+  return throttle * engine.forcePerRearWheelN * factor * fade * slow;
 };
 
 /** Steer, engine, brake and grip. Refer to `specs/005-one-truck/contracts/drive-truck.md`. */
@@ -55,7 +57,13 @@ export const driveTruck = (
   const force =
     throttle === 0 || opposite || handbrake
       ? 0
-      : engineForce(throttle, speed, state.boostActive, tuning);
+      : engineForce(
+          throttle,
+          speed,
+          state.boostActive,
+          state.slowShare,
+          tuning
+        );
   let brake = 0;
   if (handbrake) brake = brakes.brake;
   else if (throttle === 0) brake = brakes.rollingBrake;

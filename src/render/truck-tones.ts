@@ -1,0 +1,63 @@
+import { type Tones } from "./mesh-builder";
+import { type Ramps } from "./paint-map";
+
+/** The materials of the truck. The colors of the body are in the paint maps too. */
+export const createTones = (ramps: Ramps, type: string) => {
+  const {
+    violet,
+    ink,
+    navy,
+    chrome,
+    cyan,
+    magenta,
+    acid,
+    volt,
+    blue,
+    blood,
+    bone,
+    teal,
+    toxic,
+    hazard,
+  } = ramps;
+  const thunder = type === "thunder";
+  const frost = type === "frost";
+  const dracula = type === "dracula";
+  const toxicType = type === "toxic";
+  const bodies: Record<string, Tones> = {
+    thunder: [blue[0], blue[1], blue[2]],
+    frost: [navy[2], chrome[0], chrome[1]],
+    dracula: [ink[0], ink[0], blood[0]],
+    toxic: [teal[0], teal[1], teal[2]],
+  };
+  return {
+    body: bodies[type] ?? [violet[1], violet[2], violet[3]],
+    frame: [ink[0], ink[0], navy[0]],
+    chrome: [navy[2], chrome[0], chrome[1]],
+    lamp: thunder
+      ? [volt[0], volt[1], volt[1]]
+      : toxicType
+        ? [hazard[0], hazard[1], hazard[1]]
+        : dracula
+          ? [blood[1], blood[2], blood[3]]
+          : [cyan[1], cyan[2], cyan[2]],
+    glow: thunder
+      ? [volt[0], volt[1], volt[1]]
+      : frost
+        ? [cyan[0], cyan[1], cyan[2]]
+        : dracula
+          ? [blood[0], blood[1], blood[2]]
+          : toxicType
+            ? [toxic[0], toxic[1], toxic[2]]
+            : [acid[0], acid[1], acid[1]],
+    neon: dracula
+      ? [blood[1], blood[1], blood[2]]
+      : toxicType
+        ? [toxic[1], toxic[1], toxic[2]]
+        : thunder || frost
+          ? [cyan[1], cyan[1], cyan[2]]
+          : [magenta[1], magenta[1], magenta[2]],
+    /** Dracula: the fangs and the bone trim. */
+    bone: [bone[0], bone[0], bone[0]],
+  } satisfies Record<string, Tones>;
+};
+export type TruckTones = ReturnType<typeof createTones>;

@@ -9,6 +9,7 @@ export interface KeyBindings {
   handbrake: string[];
   boost: string[];
   flip: string[];
+  power: string[];
 }
 
 // AIDEV-NOTE: lil-gui stops the key events when its panel has the focus, so listen in the capture phase.
@@ -20,6 +21,7 @@ export class Keyboard {
   private readonly held = new Set<string>();
   private readonly bound: ReadonlySet<string>;
   private flipPressed = false;
+  private powerPressed = false;
 
   constructor(
     private readonly target: EventTarget,
@@ -41,6 +43,8 @@ export class Keyboard {
     out.boost = this.isHeld(bindings.boost);
     out.flip = this.flipPressed;
     this.flipPressed = false;
+    out.power = this.powerPressed;
+    this.powerPressed = false;
   }
 
   dispose(): void {
@@ -66,6 +70,7 @@ export class Keyboard {
     event.preventDefault();
     this.held.add(code);
     if (!repeat && this.bindings.flip.includes(code)) this.flipPressed = true;
+    if (!repeat && this.bindings.power.includes(code)) this.powerPressed = true;
   };
 
   private readonly onKeyUp = (event: Event): void => {
@@ -78,5 +83,6 @@ export class Keyboard {
   private readonly releaseAll = (): void => {
     this.held.clear();
     this.flipPressed = false;
+    this.powerPressed = false;
   };
 }

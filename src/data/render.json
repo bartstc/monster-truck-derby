@@ -63,5 +63,34 @@
     "radius": 0.6,
     "riseSpeed": 2,
     "backSpeed": 0
+  },
+  "powerParticles": {
+    "blood": {
+      "blastCount": 28,
+      "blastSpeed": 5,
+      "blastLifeSeconds": 0.9,
+      "flameIntervalSeconds": 0.06,
+      "flameLifeSeconds": 0.5,
+      "flameRiseSpeed": -2.5,
+      "blockSize": 0.2
+    },
+    "acid": {
+      "blastCount": 24,
+      "blastSpeed": 4,
+      "blastLifeSeconds": 0.7,
+      "flameIntervalSeconds": 0.05,
+      "flameLifeSeconds": 0.6,
+      "flameRiseSpeed": 1.6,
+      "blockSize": 0.22
+    },
+    "vapor": {
+      "blastCount": 30,
+      "blastSpeed": 3,
+      "blastLifeSeconds": 1,
+      "flameIntervalSeconds": 0.05,
+      "flameLifeSeconds": 1.1,
+      "flameRiseSpeed": 1.2,
+      "blockSize": 0.45
+    }
   }
 }

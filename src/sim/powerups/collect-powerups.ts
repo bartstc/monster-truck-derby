@@ -56,7 +56,10 @@ export const collectPowerups = (
       if (dx * dx + dz * dz > radiusSq) continue;
       if (pad.kind === "boost") truck.boostMeter = 1;
       if (pad.kind === "repair") {
-        truck.hp = Math.min(truck.maxHp, truck.hp + tuning.repairHp);
+        // The toxic trail stops the heal, but the truck takes the repair.
+        if (truck.noHealTicks === 0) {
+          truck.hp = Math.min(truck.maxHp, truck.hp + tuning.repairHp);
+        }
       }
       if (pad.kind === "shield")
         truck.shieldTicks = ticks(tuning.shieldSeconds);

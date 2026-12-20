@@ -9,6 +9,7 @@ import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
 
 import { GameCanvas } from "./GameCanvas";
+import { GarageCanvas } from "./GarageCanvas";
 
 export const App = () => {
   const screen = useScreenStore((state) => state.screen);
@@ -32,9 +33,11 @@ export const App = () => {
         <Results onRematch={() => goTo("match")} onMenu={() => goTo("menu")} />
       )}
       {screen === "menu" && (
-        <MainMenu onStart={() => goTo("match")}>
-          <MatchSetup />
-        </MainMenu>
+        <GarageCanvas>
+          <MainMenu onStart={() => goTo("match")}>
+            <MatchSetup />
+          </MainMenu>
+        </GarageCanvas>
       )}
     </ErrorBoundary>
   );

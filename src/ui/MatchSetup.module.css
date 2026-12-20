@@ -58,3 +58,38 @@
   border-color: var(--magenta-1);
   outline: none;
 }
+
+.card {
+  max-width: 260px;
+  padding: 8px;
+  border: 2px solid var(--magenta-1);
+  background: var(--ink-0);
+  color: var(--chrome-0);
+}
+
+.cardTitle {
+  margin: 0 0 4px;
+  color: var(--cyan-2);
+  font: inherit;
+  text-transform: uppercase;
+}
+
+.cardText {
+  margin: 0 0 8px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--cyan-2);
+  text-transform: uppercase;
+}
+
+.stats dd {
+  margin: 0;
+}

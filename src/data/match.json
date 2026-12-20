@@ -4,5 +4,37 @@
   "resultsDelaySeconds": 3,
   "defaultBots": 5,
   "defaultHp": 2000,
-  "hpChoices": [250, 500, 1000, 2000, 4000]
+  "hpChoices": [250, 500, 1000, 2000, 4000],
+  "trucks": [
+    {
+      "type": "thunder",
+      "name": "Thunder",
+      "power": "Thunder Punch",
+      "powerText": "The next hit in 4 s stuns the target and the trucks near it."
+    },
+    {
+      "type": "default",
+      "name": "Cyberpunk",
+      "power": "EMP Pulse",
+      "powerText": "A charge, then a pulse. Trucks in range lose their power and cannot use it for 1.5 s."
+    },
+    {
+      "type": "frost",
+      "name": "Frost",
+      "power": "Cryo Mode",
+      "powerText": "For 6 s: a frost trail that slows. A punch chills, a second punch freezes."
+    },
+    {
+      "type": "dracula",
+      "name": "Dracula",
+      "power": "Blood Drain",
+      "powerText": "The next hit in 4 s heals 20% of your max HP."
+    },
+    {
+      "type": "toxic",
+      "name": "Toxic",
+      "power": "Toxic Cloud",
+      "powerText": "For 5 s: a toxic trail that damages the other trucks and stops their heal."
+    }
+  ]
 }

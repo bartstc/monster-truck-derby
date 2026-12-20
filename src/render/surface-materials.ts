@@ -89,14 +89,25 @@ export class SurfaceMaterials {
   };
 
   constructor(
-    { cyan, magenta, acid, chrome }: Ramps,
+    { cyan, magenta, acid, chrome, volt, blood, toxic, hazard }: Ramps,
     private readonly clouds: CloudTuning,
     private readonly ground: GroundTuning
   ) {
     this.uniforms.uPaleColor.value.set(chrome[0]);
-    this.neonColors = [cyan[1], cyan[2], magenta[1], magenta[2], acid[1]].map(
-      (hex) => new Color(hex)
-    );
+    this.neonColors = [
+      cyan[1],
+      cyan[2],
+      magenta[1],
+      magenta[2],
+      acid[1],
+      volt[0],
+      volt[1],
+      blood[1],
+      blood[2],
+      toxic[1],
+      toxic[2],
+      hazard[1],
+    ].map((hex) => new Color(hex));
   }
 
   create({

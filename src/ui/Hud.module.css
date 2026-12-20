@@ -15,7 +15,7 @@
 
 .counter {
   position: absolute;
-  top: 60px;
+  top: 80px;
   left: 8px;
   fill: var(--cyan-2);
   filter: drop-shadow(2px 2px 0 var(--violet-1));
@@ -23,8 +23,16 @@
 
 .shield {
   position: absolute;
-  top: 100px;
+  top: 120px;
   left: 8px;
   fill: var(--violet-3);
   filter: drop-shadow(2px 2px 0 var(--violet-1));
+}
+
+.power {
+  position: absolute;
+  top: 150px;
+  left: 8px;
+  fill: var(--chrome-1);
+  filter: drop-shadow(2px 2px 0 var(--cyan-1));
 }

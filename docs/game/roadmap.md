@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current phase: 4.** Phases 0, 2 and 3 are complete. Phase 1 has open checks of the dev.
+**Current phase: 5.** Phases 0, 2, 3 and 4 are complete. Phase 1 has open checks of the dev.
 
 Each phase ends with a build that you can play, and with screenshots or a short recording for the dev. The phases are in
 order, because each phase needs the one before it. Write a spec for a phase before you start it
@@ -61,19 +61,22 @@ Milestones: 1 Hits, 2 Parts and effects, 3 Impact. The dev plays each milestone 
 Bots, difficulty, countdown, Last Truck Standing, HUD, results and powerups. The HUD includes a speedometer, a nitro bar
 and a small round map ([game-design.md](./game-design.md#hud)).
 
-- [ ] 1 player and 5 Normal bots finish in 2–4 minutes on average, in 10 matches.
+- [x] 1 player and 5 Normal bots finish in 2–4 minutes on average, in 10 matches. The dev tested it.
 - [x] Bots get free within 3 s.
 - [x] 8 bots have a winner in 95% of the seeds or more.
 
 ## Phase 5 — Characters
 
 Truck types with their own tuning, look and power: the ability key, status effects such as stun, the choice of a truck in
-the menu, and bots that use the powers. Refer to [characters.md](./characters.md). Phase 6 comes after this phase, so that
+the menu, and bots that use the powers. Refer to [characters.md](./characters.md). The order is Thunder, Cyberpunk,
+then Frost. Phase 6 comes after this phase, so that
 its replay and serialization tests also cover the powers.
 
 - [ ] Two characters with different powers work in a match against bots.
 - [ ] A new character with an existing power needs only data and a model.
 - [ ] No character wins more than 60% of the matches between bots of equal difficulty.
+- [ ] The dev chose and accepted the ideas 1–5 of "Truck Detail Ideas" in [characters.md](./characters.md): front
+      pipes, roof lamps, side pipes and an engine in front.
 
 ## Phase 6 — Determinism
 

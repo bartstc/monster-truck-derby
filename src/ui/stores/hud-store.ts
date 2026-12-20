@@ -14,6 +14,10 @@ interface HudStore {
   speed: number;
   /** Whole seconds until the shield of the player ends. 0 without a shield. */
   shield: number;
+  /** "POWER READY", "POWER ON!", "STUN", "FROZEN", "EMP LOCK", or an empty text in the cooldown. */
+  power: string;
+  /** 0..1, full when the power is ready or on. -1 for a type without a power. */
+  powerMeter: number;
 }
 
 export const useHudStore = create<HudStore>(() => ({
@@ -24,4 +28,6 @@ export const useHudStore = create<HudStore>(() => ({
   boost: 1,
   speed: 0,
   shield: 0,
+  power: "",
+  powerMeter: -1,
 }));
