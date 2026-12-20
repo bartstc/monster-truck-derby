@@ -1,0 +1,79 @@
+{
+  "palette": {
+    "exposure": 1
+  },
+  "bloom": {
+    "strength": 0.6,
+    "radius": 5,
+    "neonBrightness": 1
+  },
+  "fog": {
+    "strength": 0.4,
+    "top": 3,
+    "clearRadius": 7,
+    "fullRadius": 20,
+    "patchSize": 12,
+    "patchShare": 0.7,
+    "speedX": 0.9,
+    "speedZ": 0.4
+  },
+  "rain": {
+    "strength": 0.3,
+    "splashStrength": 0.35,
+    "amount": 0.6,
+    "speed": 22,
+    "length": 11,
+    "splashSeconds": 0.35
+  },
+  "lampLight": {
+    "intensity": 60,
+    "distance": 16,
+    "fadeStart": 25,
+    "fadeEnd": 32
+  },
+  "shafts": {
+    "strength": 0.18,
+    "topRadius": 0.5,
+    "floorRadius": 4
+  },
+  "light": {
+    "sunX": -0.35,
+    "sunY": 1,
+    "sunZ": 0.6,
+    "sunIntensity": 3,
+    "sunCyanShare": 0.3,
+    "rimX": 1,
+    "rimY": 0,
+    "rimZ": -0.5,
+    "rimIntensity": 2,
+    "ambientIntensity": 1.7
+  },
+  "wetFloor": {
+    "reflectionStrength": 0.5,
+    "puddleDarkness": 0.12,
+    "puddleSize": 7,
+    "puddleShare": 0.5,
+    "spread": 3
+  },
+  "clouds": {
+    "darkness": 0.2,
+    "size": 22,
+    "share": 0.4,
+    "speedX": 0.8,
+    "speedZ": 0.5
+  },
+  "ground": {
+    "brightness": 1,
+    "paleness": 0,
+    "obstacleBrightness": 1,
+    "obstaclePaleness": 0
+  },
+  "groundLight": {
+    "lineStrength": 0.28,
+    "glowStrength": 0.12,
+    "beamStrength": 0.2,
+    "turnRadPerSecond": 0.2,
+    "pulseStrength": 0.6,
+    "fadeHeight": 2.5
+  }
+}

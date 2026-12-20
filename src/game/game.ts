@@ -8,6 +8,7 @@ import defaultTruck from "@/data/trucks/default.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
 import { Renderer } from "@/render/renderer";
+import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { Sim } from "@/sim/sim";
 import { type InputCommand } from "@/sim/types";
@@ -26,6 +27,7 @@ export class Game {
   private readonly truckTuning: TruckTuning = structuredClone(defaultTruck);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
+  private readonly weather = createWeather(DEFAULT_WEATHER);
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly params = readMatchParams(window.location.search);
 
@@ -52,12 +54,10 @@ export class Game {
   private disposed = false;
 
   constructor(container: HTMLElement) {
-    this.renderer = new Renderer(
-      container,
-      this.arena,
-      this.cameraTuning,
-      this.renderTuning
-    );
+    this.renderer = new Renderer(container, this.arena, this.cameraTuning, {
+      ...this.renderTuning,
+      ...this.weather,
+    });
     this.engineSound = new EngineSound(this.truckTuning, this.soundTuning);
   }
 
@@ -116,6 +116,7 @@ export class Game {
         render: this.renderTuning,
         engineSound: this.soundTuning.mix,
       },
+      weather: this.weather,
       arena: this.arena,
       onRespawn: () => {
         this.respawn().catch(console.error);

@@ -13,6 +13,7 @@ import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import bayer from "./bayer.frag?raw";
 import groundLight from "./ground-light.frag?raw";
+import { EFFECT_LAYER } from "./layers";
 import { type Ramps } from "./paint-map";
 
 /** The circle is larger than the truck by this factor. */
@@ -24,7 +25,7 @@ const BEAM_REACH = 6;
 const LIFT = 0.05;
 const PULSES_PER_SECOND = 2;
 
-/** The `groundLight` values in `src/data/render.json`. */
+/** The `groundLight` values of a weather in `src/data/weather/`. */
 export interface GroundLightTuning {
   /** The lines of the rune circle. 0 removes them. */
   lineStrength: number;
@@ -93,10 +94,13 @@ export class GroundLight {
         }`,
       fragmentShader: `${bayer}\n${groundLight}`,
       blending: AdditiveBlending,
+      // The alpha of the picture is the strength of the bloom. This light adds nothing to it.
+      premultipliedAlpha: true,
       transparent: true,
       depthWrite: false,
     });
     this.object = new Mesh(this.geometry, this.material);
+    this.object.layers.set(EFFECT_LAYER);
   }
 
   /** Only the floor gets this light. A ramp hides it. `height` is the space below the rear wheels. */

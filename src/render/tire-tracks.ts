@@ -3,11 +3,12 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
-  MeshLambertMaterial,
+  type Material,
   PlaneGeometry,
   Quaternion,
   type Vector2,
   Vector3,
+  type WebGLProgramParametersWithUniforms,
 } from "three";
 
 import { DT } from "@/sim/constants";
@@ -15,6 +16,7 @@ import { type EntityId, type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import bayer from "./bayer.frag?raw";
+import { SURFACE_ID, type SurfaceMaterials } from "./surface-materials";
 
 /** The `tracks` values in `src/data/render.json`. */
 export interface TrackTuning {
@@ -39,7 +41,7 @@ interface WheelTrail {
 export class TireTracks {
   readonly object: InstancedMesh;
   private readonly geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  private readonly material: MeshLambertMaterial;
+  private readonly material: Material;
   private readonly birth = new InstancedBufferAttribute(
     new Float32Array(MAX_QUADS),
     1
@@ -60,6 +62,7 @@ export class TireTracks {
   private readonly matrix = new Matrix4();
 
   constructor(
+    surfaces: SurfaceMaterials,
     color: string,
     private readonly tuning: TrackTuning,
     gridCell: Vector2
@@ -70,7 +73,12 @@ export class TireTracks {
       uGridCell: { value: gridCell },
     };
     this.geometry.setAttribute("aBirth", this.birth);
-    this.material = this.createMaterial(color);
+    this.material = surfaces.create({
+      id: SURFACE_ID.ground,
+      color,
+      depthWrite: false,
+      extension: { name: "tracks", extend: this.extend },
+    });
     this.object = new InstancedMesh(this.geometry, this.material, MAX_QUADS);
     this.object.instanceMatrix.setUsage(DynamicDrawUsage);
     this.object.count = 0;
@@ -125,7 +133,6 @@ export class TireTracks {
 
   dispose(): void {
     this.geometry.dispose();
-    this.material.dispose();
     this.object.dispose();
   }
 
@@ -164,31 +171,28 @@ export class TireTracks {
     return trails;
   }
 
-  private createMaterial(color: string): MeshLambertMaterial {
-    const material = new MeshLambertMaterial({ color, depthWrite: false });
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = `attribute float aBirth;\nvarying float vBirth;\n${shader.vertexShader}`;
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvBirth = aBirth;"
-      );
-      // AIDEV-NOTE: The pattern uses the grid of the camera, so that it stays on the ground when the camera moves.
-      shader.fragmentShader = `
-        uniform float uNow;
-        uniform float uFadeSeconds;
-        uniform vec2 uGridCell;
-        varying float vBirth;
-
-        ${bayer}
-        ${shader.fragmentShader}`.replace(
-        "#include <clipping_planes_fragment>",
-        `#include <clipping_planes_fragment>
-        float life = 1.0 - (uNow - vBirth) / uFadeSeconds;
-        float coverage = ceil(life * 3.0) / 3.0;
-        if (bayer4(gl_FragCoord.xy + uGridCell) >= coverage) discard;`
-      );
-    };
-    return material;
-  }
+  private readonly extend = (
+    shader: WebGLProgramParametersWithUniforms
+  ): void => {
+    Object.assign(shader.uniforms, this.uniforms);
+    shader.vertexShader = `attribute float aBirth;
+      varying float vBirth;
+      ${shader.vertexShader}`.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\nvBirth = aBirth;"
+    );
+    // AIDEV-NOTE: The pattern uses the grid of the camera, so that it stays on the ground when the camera moves.
+    shader.fragmentShader = `uniform float uNow;
+      uniform float uFadeSeconds;
+      uniform vec2 uGridCell;
+      varying float vBirth;
+      ${bayer}
+      ${shader.fragmentShader}`.replace(
+      "#include <clipping_planes_fragment>",
+      `#include <clipping_planes_fragment>
+      float life = 1.0 - (uNow - vBirth) / uFadeSeconds;
+      float coverage = ceil(life * 3.0) / 3.0;
+      if (bayer4(gl_FragCoord.xy + uGridCell) >= coverage) discard;`
+    );
+  };
 }

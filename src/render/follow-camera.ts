@@ -50,6 +50,11 @@ export class FollowCamera {
 
   constructor(private readonly tuning: CameraTuning) {}
 
+  /** The size of an art pixel in meters. */
+  get texel(): number {
+    return this.viewHeight / ART_H;
+  }
+
   /** The next update moves to the truck at once. */
   cut(): void {
     this.cutNext = true;
@@ -82,13 +87,13 @@ export class FollowCamera {
     );
     camera.rotation.set(-pitch, yaw, 0, "YXZ");
 
-    const texel = this.viewHeight / ART_H;
+    const { texel } = this;
     const border = pixelated ? ART_BORDER : 0;
     camera.top = texel * (ART_H / 2 + border);
     camera.bottom = -camera.top;
     camera.right = texel * (ART_W / 2 + border);
     camera.left = -camera.right;
-    // AIDEV-NOTE: RenderPixelatedPass finds edges with a fixed share of the depth range. Keep the range small.
+    // Objects high above the arena must be in the range too, for example the lamps.
     const reach =
       this.viewHeight / 2 / Math.max(0.2, Math.tan(pitch)) + DEPTH_MARGIN;
     camera.near = tuning.distance - reach;

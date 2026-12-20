@@ -6,6 +6,7 @@ import {
   type Scene,
 } from "three";
 
+import { EFFECT_LAYER } from "@/render/layers";
 import { type Sim } from "@/sim/sim";
 
 /** Draws the colliders of the sim. F2 shows and hides them. */
@@ -20,6 +21,8 @@ export class PhysicsLines {
   constructor(private readonly scene: Scene) {
     this.lines.visible = false;
     this.lines.frustumCulled = false;
+    // The surface layer is only for materials that write surface data.
+    this.lines.layers.set(EFFECT_LAYER);
     scene.add(this.lines);
     window.addEventListener("keydown", this.onKeyDown, true);
   }

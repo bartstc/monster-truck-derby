@@ -6,7 +6,7 @@ import {
   MathUtils,
   Matrix4,
   Mesh,
-  PointLight,
+  type Object3D,
   Quaternion,
   Vector3,
 } from "three";
@@ -16,6 +16,12 @@ import { type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { type GroundLight } from "./ground-light";
+import {
+  EFFECT_LAYER,
+  HIDDEN_LAYER,
+  HIDDEN_ORDER,
+  TRUCK_ORDER,
+} from "./layers";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import {
   createBodyGeometry,
@@ -57,8 +63,8 @@ export class TruckView {
   /** Visible only during the boost. */
   private readonly flames: Mesh;
   private readonly brakeLamps: Mesh;
-  /** The light of the flames and the brake lamps on the floor. */
-  private readonly rearGlow: PointLight;
+  /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
+  readonly rearGlow = { position: new Vector3(), intensity: 0 };
 
   private readonly target = new Quaternion();
   private readonly from = new Vector3();
@@ -72,6 +78,7 @@ export class TruckView {
     private readonly size: TruckTuning["body"],
     material: Material,
     glowMaterial: Material,
+    hiddenMaterial: Material,
     atlas: PaintAtlas,
     ramps: Ramps,
     private readonly glowTuning: RearGlowTuning,
@@ -102,15 +109,20 @@ export class TruckView {
     for (const child of this.object.children) {
       child.castShadow = true;
       child.receiveShadow = true;
+      child.renderOrder = TRUCK_ORDER;
+    }
+    this.addHiddenCopy(this.object, body, hiddenMaterial);
+    for (const mesh of this.wheels) {
+      this.addHiddenCopy(mesh, wheel, hiddenMaterial);
     }
 
     // After the loop, because lights have no shadow.
     this.flames = new Mesh(flame, glowMaterial);
     this.flames.position.z = exhaustZ(size);
     this.brakeLamps = new Mesh(lamps, glowMaterial);
-    this.rearGlow = new PointLight(ramps.magenta[1]);
-    this.rearGlow.position.set(0, 0.3, exhaustZ(size) - 0.7);
-    this.object.add(this.flames, this.brakeLamps, this.rearGlow);
+    this.flames.layers.set(EFFECT_LAYER);
+    this.brakeLamps.layers.set(EFFECT_LAYER);
+    this.object.add(this.flames, this.brakeLamps);
   }
 
   /** Shows the truck between two ticks. */
@@ -156,18 +168,31 @@ export class TruckView {
     { boostActive, brakeLights }: Readonly<TruckState>,
     tick: number
   ): void {
-    const { flames, brakeLamps, rearGlow, glowTuning } = this;
+    const { flames, brakeLamps, rearGlow, glowTuning, object, size } = this;
     const step = Math.floor(tick / TICKS_PER_FLAME) % FLAME_LENGTHS.length;
     flames.visible = boostActive;
     flames.scale.z = FLAME_LENGTHS[step];
     brakeLamps.visible = brakeLights;
 
-    // AIDEV-NOTE: Change only the intensity. A change of `visible` compiles all materials again.
+    rearGlow.position
+      .set(0, 0.3, exhaustZ(size) - 0.7)
+      .applyQuaternion(object.quaternion)
+      .add(object.position);
     rearGlow.intensity = Math.max(
       boostActive ? glowTuning.boostIntensity * FLAME_LENGTHS[step] : 0,
       brakeLights ? glowTuning.brakeIntensity : 0
     );
-    rearGlow.distance = glowTuning.distance;
+  }
+
+  private addHiddenCopy(
+    parent: Object3D,
+    geometry: BufferGeometry,
+    material: Material
+  ): void {
+    const copy = new Mesh(geometry, material);
+    copy.layers.set(HIDDEN_LAYER);
+    copy.renderOrder = HIDDEN_ORDER;
+    parent.add(copy);
   }
 
   private updateGroundLight(boostActive: boolean, tick: number): void {

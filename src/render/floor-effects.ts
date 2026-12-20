@@ -1,8 +1,13 @@
-import { type Material, type Texture, Vector2 } from "three";
+import {
+  type Texture,
+  type Vector2,
+  type WebGLProgramParametersWithUniforms,
+} from "three";
 
 import floorEffects from "./floor-effects.frag?raw";
+import { type SurfaceExtension } from "./surface-materials";
 
-/** The `wetFloor` values in `src/data/render.json`. */
+/** The `wetFloor` values of a weather in `src/data/weather/`. */
 export interface WetFloorTuning {
   /** 0 removes the reflections. */
   reflectionStrength: number;
@@ -15,28 +20,15 @@ export interface WetFloorTuning {
   spread: number;
 }
 
-/** The `clouds` values in `src/data/render.json`. */
-export interface CloudTuning {
-  /** 0 removes the cloud shadows. */
-  darkness: number;
-  /** In meters. */
-  size: number;
-  share: number;
-  /** In meters per second. */
-  speedX: number;
-  speedZ: number;
-}
-
-/** Adds puddles with reflections, and slow cloud shadows, to the material of the floor. */
-export class FloorEffects {
+/** Adds puddles with reflections to the material of the floor. */
+export class FloorEffects implements SurfaceExtension {
+  readonly name = "floor";
   private readonly uniforms;
 
   constructor(
-    material: Material,
     gridCell: Vector2,
     reflection: Texture,
-    private readonly wetFloor: WetFloorTuning,
-    private readonly clouds: CloudTuning
+    private readonly wetFloor: WetFloorTuning
   ) {
     this.uniforms = {
       uReflection: { value: reflection },
@@ -46,29 +38,22 @@ export class FloorEffects {
       uPuddleSize: { value: 1 },
       uPuddleShare: { value: 0 },
       uSpread: { value: 0 },
-      uCloudDarkness: { value: 0 },
-      uCloudSize: { value: 1 },
-      uCloudShare: { value: 0 },
-      uCloudOffset: { value: new Vector2() },
-    };
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader =
-        `varying vec2 vGround;\n${shader.vertexShader}`.replace(
-          "#include <begin_vertex>",
-          "#include <begin_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xz;"
-        );
-      shader.fragmentShader =
-        `${floorEffects}\n${shader.fragmentShader}`.replace(
-          "#include <opaque_fragment>",
-          "outgoingLight = floorEffects(outgoingLight);\n#include <opaque_fragment>"
-        );
     };
   }
 
+  readonly extend = (shader: WebGLProgramParametersWithUniforms): void => {
+    Object.assign(shader.uniforms, this.uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `${floorEffects}\nvoid main() {`)
+      .replace(
+        "#include <opaque_fragment>",
+        "outgoingLight = floorEffects(outgoingLight);\n#include <opaque_fragment>"
+      );
+  };
+
   /** The reflection picture has the art resolution, so it is correct only with `pixelated`. */
-  update(seconds: number, pixelated: boolean): void {
-    const { uniforms, wetFloor, clouds } = this;
+  update(pixelated: boolean): void {
+    const { uniforms, wetFloor } = this;
     uniforms.uReflectionStrength.value = pixelated
       ? wetFloor.reflectionStrength
       : 0;
@@ -76,12 +61,5 @@ export class FloorEffects {
     uniforms.uPuddleSize.value = wetFloor.puddleSize;
     uniforms.uPuddleShare.value = wetFloor.puddleShare;
     uniforms.uSpread.value = wetFloor.spread;
-    uniforms.uCloudDarkness.value = clouds.darkness;
-    uniforms.uCloudSize.value = clouds.size;
-    uniforms.uCloudShare.value = clouds.share;
-    uniforms.uCloudOffset.value.set(
-      clouds.speedX * seconds,
-      clouds.speedZ * seconds
-    );
   }
 }

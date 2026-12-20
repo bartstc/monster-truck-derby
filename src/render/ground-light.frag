@@ -93,6 +93,6 @@ void main() {
   light += glowColor * glow * uGlowStrength;
   light *= 1.0 + uPulse;
   light += uBeamColor * steps(beam(), 5.0) * uBeamStrength;
-  gl_FragColor = vec4(light, 1.0);
+  gl_FragColor = vec4(light, 0.0);
   #include <colorspace_fragment>
 }

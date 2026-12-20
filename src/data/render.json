@@ -1,45 +1,21 @@
 {
   "outline": {
-    "depthEdgeStrength": 0.95,
-    "normalEdgeStrength": 0.25,
-    "violetShare": 0.8
+    "silhouetteStrength": 0.85,
+    "highlightStrength": 0.8
   },
-  "light": {
-    "sunX": -0.35,
-    "sunY": 1,
-    "sunZ": 0.6,
-    "sunIntensity": 3,
-    "sunCyanShare": 0.6,
-    "rimX": 1,
-    "rimY": 0,
-    "rimZ": -0.5,
-    "rimIntensity": 3,
-    "ambientIntensity": 5
+  "hiddenTruck": {
+    "coverage": 0.5
   },
-  "wetFloor": {
-    "reflectionStrength": 0.5,
-    "puddleDarkness": 0.12,
-    "puddleSize": 7,
-    "puddleShare": 0.5,
-    "spread": 3
+  "rearGlow": {
+    "brakeIntensity": 8,
+    "boostIntensity": 25,
+    "distance": 7
   },
-  "clouds": {
-    "darkness": 0.2,
-    "size": 22,
-    "share": 0.4,
-    "speedX": 0.8,
-    "speedZ": 0.5
+  "tracks": {
+    "segmentLength": 0.5,
+    "fadeSeconds": 9,
+    "widthShare": 0.8
   },
-  "rearGlow": { "brakeIntensity": 8, "boostIntensity": 25, "distance": 7 },
-  "groundLight": {
-    "lineStrength": 0.28,
-    "glowStrength": 0.12,
-    "beamStrength": 0.2,
-    "turnRadPerSecond": 0.2,
-    "pulseStrength": 0.6,
-    "fadeHeight": 2.5
-  },
-  "tracks": { "segmentLength": 0.5, "fadeSeconds": 9, "widthShare": 0.8 },
   "exhaustSmoke": {
     "intervalSeconds": 0.12,
     "lifeSeconds": 0.8,

@@ -1,5 +1,12 @@
 import GUI from "lil-gui";
 
+import {
+  applyWeather,
+  DEFAULT_WEATHER,
+  WEATHER_NAMES,
+  type WeatherName,
+  type WeatherTuning,
+} from "@/render/weather";
 import { type SimState } from "@/sim/types";
 
 /** Nested groups of numbers, for example the data of a truck. */
@@ -8,6 +15,7 @@ export type TuningTree = object;
 export interface TuningPanelOptions {
   /** One folder for each entry. The panel changes the numbers in place. */
   groups: Record<string, TuningTree>;
+  weather: WeatherTuning;
   arena: { gravityScale: number };
   onRespawn: () => void;
 }
@@ -29,18 +37,35 @@ const addNumbers = (gui: GUI, tree: TuningTree): void => {
   }
 };
 
+/** A change of the weather replaces the live values with the values of its file. */
+const addWeather = (gui: GUI, weather: WeatherTuning): void => {
+  const choice = { weather: DEFAULT_WEATHER };
+  const select = gui.add(choice, "weather", [...WEATHER_NAMES]);
+  let values = gui.addFolder("weather values").close();
+  addNumbers(values, weather);
+  select.onChange((name: WeatherName) => {
+    applyWeather(weather, name);
+    // The limits of the sliders come from the values, so the sliders must be new.
+    const closed = values._closed;
+    values.destroy();
+    values = gui.addFolder("weather values").open(!closed);
+    addNumbers(values, weather);
+  });
+};
+
 /** Shows the speed and the boost, and changes the tuning live. Copy good values to `src/data/` manually. */
 export class TuningPanel {
   private readonly gui = new GUI({ title: "Tuning" });
   private readonly readout = { speed: 0, boost: 0 };
 
-  constructor({ groups, arena, onRespawn }: TuningPanelOptions) {
+  constructor({ groups, weather, arena, onRespawn }: TuningPanelOptions) {
     // The mute button is in the corner above the panel.
     this.gui.domElement.style.top = "48px";
     this.gui.domElement.style.maxHeight = "calc(100% - 48px)";
     this.gui.add(this.readout, "speed").decimals(1).disable().listen();
     this.gui.add(this.readout, "boost", 0, 1).decimals(2).disable().listen();
     this.gui.add({ respawn: onRespawn }, "respawn").name("Respawn");
+    addWeather(this.gui.addFolder("weather"), weather);
     this.gui.add(arena, "gravityScale", 0, 5);
     for (const [name, tree] of Object.entries(groups)) {
       addNumbers(this.gui.addFolder(name), tree);

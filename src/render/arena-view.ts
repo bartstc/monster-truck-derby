@@ -2,12 +2,11 @@ import {
   BoxGeometry,
   type BufferGeometry,
   Color,
+  type ColorRepresentation,
   DataTexture,
   Group,
   type Material,
   Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
   NearestFilter,
   PlaneGeometry,
   RepeatWrapping,
@@ -17,15 +16,30 @@ import {
 import neonNight from "@/data/palettes/neon-night.json";
 import { type ArenaData, type RampData } from "@/sim/arena";
 
+import {
+  SURFACE_ID,
+  type SurfaceExtension,
+  type SurfaceMaterials,
+} from "./surface-materials";
+
 /** The size of one floor tile in meters. The tiles show the speed of the truck. */
 const TILE = 5;
-/** The thickness of the neon line on top of the walls in meters. */
-const NEON_LINE = 0.25;
+/** Brightness of a dark tile. A darker navy stays blue under a lamp, but ink becomes violet. */
+const DARK_TILE = 0.4;
+/** Ramps and blocks are between the second and the third navy. 1 is the third. */
+const OBSTACLE_LIGHT = 0.6;
+/** The light edge on top of the walls, in meters. */
+const CAP_WIDTH = 0.5;
+const CAP_HEIGHT = 0.12;
+/** The ground behind the walls. It is larger than each view. In meters. */
+const OUTER_SIZE = 300;
+const OUTER_Y = -0.05;
 
 const createTileTexture = (repeat: number): DataTexture => {
-  const { violet, navy } = neonNight.ramps;
-  const texels = [violet[0], navy[0], navy[0], violet[0]].flatMap((hex) => {
-    const rgb = new Color(hex).getHex(SRGBColorSpace);
+  const light = new Color(neonNight.ramps.navy[0]);
+  const dark = light.clone().multiplyScalar(DARK_TILE);
+  const texels = [dark, light, light, dark].flatMap((color) => {
+    const rgb = color.getHex(SRGBColorSpace);
     return [rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff, 0xff];
   });
   const texture = new DataTexture(new Uint8Array(texels), 2, 2);
@@ -57,32 +71,47 @@ const createRampGeometry = (ramp: RampData): BufferGeometry => {
 export class ArenaView {
   readonly object = new Group();
   readonly floor: Mesh;
-  readonly floorMaterial: Material;
+  readonly outerGround: Mesh;
   private readonly geometries: BufferGeometry[] = [];
-  private readonly materials: Material[] = [];
   private readonly tiles: DataTexture;
 
-  constructor(arena: ArenaData) {
+  constructor(
+    arena: ArenaData,
+    private readonly surfaces: SurfaceMaterials,
+    floorExtension: SurfaceExtension
+  ) {
     const size = arena.halfSize * 2;
     this.tiles = createTileTexture(size / (TILE * 2));
-    this.floorMaterial = this.material(
-      new MeshLambertMaterial({ map: this.tiles })
-    );
-    const { navy, magenta, cyan } = neonNight.ramps;
+    const { navy } = neonNight.ramps;
     const wall = this.color(navy[1]);
-    const ramp = this.color(magenta[0]);
-    const block = this.color(cyan[0]);
-    const neonX = this.material(new MeshBasicMaterial({ color: magenta[1] }));
-    const neonZ = this.material(new MeshBasicMaterial({ color: cyan[1] }));
+    const cap = this.color(navy[2]);
+    const obstacle = this.color(
+      new Color(navy[1]).lerp(new Color(navy[2]), OBSTACLE_LIGHT)
+    );
 
     this.floor = this.add(
       new PlaneGeometry(size, size),
-      this.floorMaterial,
+      surfaces.create({
+        id: SURFACE_ID.ground,
+        map: this.tiles,
+        extension: floorExtension,
+      }),
       0,
       0,
       0
     );
     this.floor.rotation.x = -Math.PI / 2;
+    this.outerGround = this.add(
+      new PlaneGeometry(OUTER_SIZE, OUTER_SIZE),
+      surfaces.create({
+        id: SURFACE_ID.ground,
+        color: new Color(navy[0]).multiplyScalar(DARK_TILE),
+      }),
+      0,
+      OUTER_Y,
+      0
+    );
+    this.outerGround.rotation.x = -Math.PI / 2;
 
     const { thickness, visibleHeight: height } = arena.wall;
     const offset = arena.halfSize + thickness / 2;
@@ -102,26 +131,26 @@ export class ArenaView {
         height / 2,
         side * offset
       );
-      const line = side * (arena.halfSize + NEON_LINE / 2);
-      const top = height + NEON_LINE / 2;
+      const line = side * (arena.halfSize + CAP_WIDTH / 2);
+      const top = height + CAP_HEIGHT / 2;
       this.add(
-        new BoxGeometry(NEON_LINE, NEON_LINE, size),
-        neonX,
+        new BoxGeometry(CAP_WIDTH, CAP_HEIGHT, size + CAP_WIDTH * 2),
+        cap,
         line,
         top,
         0
       );
-      this.add(
-        new BoxGeometry(size, NEON_LINE, NEON_LINE),
-        neonZ,
-        0,
-        top,
-        line
-      );
+      this.add(new BoxGeometry(size, CAP_HEIGHT, CAP_WIDTH), cap, 0, top, line);
     }
 
     for (const data of arena.ramps) {
-      const mesh = this.add(createRampGeometry(data), ramp, data.x, 0, data.z);
+      const mesh = this.add(
+        createRampGeometry(data),
+        obstacle,
+        data.x,
+        0,
+        data.z
+      );
       mesh.rotation.y = data.yawRad;
     }
 
@@ -132,7 +161,7 @@ export class ArenaView {
           data.halfHeight * 2,
           data.halfLength * 2
         ),
-        block,
+        obstacle,
         data.x,
         data.halfHeight,
         data.z
@@ -142,17 +171,11 @@ export class ArenaView {
 
   dispose(): void {
     for (const geometry of this.geometries) geometry.dispose();
-    for (const material of this.materials) material.dispose();
     this.tiles.dispose();
   }
 
-  private color(color: string): Material {
-    return this.material(new MeshLambertMaterial({ color }));
-  }
-
-  private material(material: Material): Material {
-    this.materials.push(material);
-    return material;
+  private color(color: ColorRepresentation): Material {
+    return this.surfaces.create({ id: SURFACE_ID.arena, color });
   }
 
   private add(

@@ -1,17 +1,22 @@
 import {
   Color,
+  CustomBlending,
   DynamicDrawUsage,
   IcosahedronGeometry,
   InstancedMesh,
   MathUtils,
   Matrix4,
   MeshBasicMaterial,
+  OneFactor,
   Quaternion,
   Vector3,
+  ZeroFactor,
 } from "three";
 
 import { DT } from "@/sim/constants";
 import { type EntityId, type TruckState } from "@/sim/types";
+
+import { EFFECT_LAYER } from "./layers";
 
 /** The `exhaustSmoke` values in `src/data/render.json`. */
 export interface SmokeTuning {
@@ -45,6 +50,12 @@ export class ExhaustSmoke {
   private readonly material = new MeshBasicMaterial({
     transparent: true,
     depthWrite: false,
+    // Opaque, but the alpha of the picture becomes 0, so that the smoke has no bloom.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: ZeroFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: ZeroFactor,
   });
   private readonly puffs: Puff[] = Array.from({ length: MAX_PUFFS }, () => ({
     start: new Vector3(),
@@ -74,6 +85,7 @@ export class ExhaustSmoke {
     this.object.setColorAt(0, this.youngColor);
     this.object.count = 0;
     this.object.frustumCulled = false;
+    this.object.layers.set(EFFECT_LAYER);
   }
 
   /** Adds puffs at both pipes. `pipe` is the end of the left pipe. The flames replace the smoke during the boost. */

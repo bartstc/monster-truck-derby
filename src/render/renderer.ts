@@ -2,23 +2,20 @@ import {
   AmbientLight,
   BasicShadowMap,
   Color,
-  DataTexture,
   DirectionalLight,
   DoubleSide,
   Group,
-  HalfFloatType,
   type Material,
   MeshBasicMaterial,
-  MeshToonMaterial,
-  NearestFilter,
-  RedFormat,
+  type Object3D,
   Scene,
   type Texture,
+  UnsignedByteType,
+  Vector3,
   WebGLRenderer,
-  WebGLRenderTarget,
 } from "three";
-import { RenderPixelatedPass } from "three/addons/postprocessing/RenderPixelatedPass.js";
 
+import junkyardProps from "@/data/arena-props/junkyard.json";
 import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import { type ArenaData } from "@/sim/arena";
@@ -27,40 +24,61 @@ import { type EntityId, type SimState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { ArenaView } from "./arena-view";
-import { ART_BORDER, ART_H, ART_W, integerScale } from "./art-resolution";
+import { ART_H, ART_W, integerScale } from "./art-resolution";
 import { ExhaustSmoke, type SmokeTuning } from "./exhaust-smoke";
-import {
-  type CloudTuning,
-  FloorEffects,
-  type WetFloorTuning,
-} from "./floor-effects";
+import { FloorEffects, type WetFloorTuning } from "./floor-effects";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
 import { GroundLight, type GroundLightTuning } from "./ground-light";
+import { HiddenMaterial } from "./hidden-material";
+import { EFFECT_LAYER, SURFACE_LAYER } from "./layers";
+import {
+  type LampLightTuning,
+  LightBudget,
+  type LightSource,
+} from "./light-budget";
+import { LightShafts, type ShaftTuning } from "./light-shafts";
 import {
   composePaintAtlas,
   createPaintTexture,
   type PaintAtlas,
 } from "./paint-map";
-import { addOutlineColor } from "./passes/outline-color";
+import { BloomPass, type BloomTuning } from "./passes/bloom-pass";
+import { FogPass, type FogTuning } from "./passes/fog-pass";
+import { OutlinePass, type OutlineTuning } from "./passes/outline-pass";
+import { PalettePass } from "./passes/palette-pass";
+import { createPixelTarget } from "./passes/pixel-target";
 import { ReflectionPass } from "./passes/reflection-pass";
+import { ScenePass } from "./passes/scene-pass";
 import { UpscalePass } from "./passes/upscale-pass";
+import { PropsView } from "./props-view";
+import { Rain, type RainTuning } from "./rain";
+import {
+  type CloudTuning,
+  type GroundTuning,
+  SURFACE_ID,
+  SurfaceMaterials,
+} from "./surface-materials";
 import { TireTracks, type TrackTuning } from "./tire-tracks";
 import { type RearGlowTuning, TruckView } from "./truck-view";
 
 const SHADOW_MAP_SIZE = 1024;
-/** Share of the sun light in each tone of a truck, from the shadow side to the sun side. */
-const SHADE_STEPS = [0.25, 0.6, 1];
-const TARGET_W = ART_W + ART_BORDER * 2;
-const TARGET_H = ART_H + ART_BORDER * 2;
 
-/** The data in `src/data/render.json`. */
+/** The data in `src/data/render.json` and in one file of `src/data/weather/`. */
 export interface RenderTuning {
-  outline: {
-    depthEdgeStrength: number;
-    normalEdgeStrength: number;
-    /** Share of the dark violet in a silhouette. 0 gives an almost black line. */
-    violetShare: number;
+  palette: {
+    /** Multiplies all light before the palette step. */
+    exposure: number;
   };
+  outline: OutlineTuning;
+  hiddenTruck: {
+    /** Share of the pixels in the silhouette of a hidden truck. 0 removes it. */
+    coverage: number;
+  };
+  bloom: BloomTuning;
+  fog: FogTuning;
+  rain: RainTuning;
+  lampLight: LampLightTuning;
+  shafts: ShaftTuning;
   light: {
     /** Direction from the arena to the sun. */
     sunX: number;
@@ -78,19 +96,12 @@ export interface RenderTuning {
   };
   wetFloor: WetFloorTuning;
   clouds: CloudTuning;
+  ground: GroundTuning;
   rearGlow: RearGlowTuning;
   groundLight: GroundLightTuning;
   tracks: TrackTuning;
   exhaustSmoke: SmokeTuning;
 }
-
-/** The steps of the toon material. The default filter of a data texture is nearest. */
-const createShadeTexture = (steps: readonly number[]): Texture => {
-  const values = Uint8Array.from(steps, (step) => step * 0xff);
-  const texture = new DataTexture(values, steps.length, 1, RedFormat);
-  texture.needsUpdate = true;
-  return texture;
-};
 
 interface TruckEntry {
   view: TruckView;
@@ -98,7 +109,7 @@ interface TruckEntry {
   size: TruckTuning["body"];
 }
 
-// AIDEV-TODO: Phase 2 replaces RenderPixelatedPass with our own scene pass (docs/game/rendering.md).
+/** Owns the scene and the passes. The order of the passes is in `drawPixelated`. */
 export class Renderer {
   /** The debug tools add their objects here. */
   readonly scene = new Scene();
@@ -106,7 +117,15 @@ export class Renderer {
   pixelPipeline = true;
   private readonly webgl = new WebGLRenderer({ antialias: false });
   private readonly followCamera: FollowCamera;
+  private readonly surfaces: SurfaceMaterials;
   private readonly arenaView: ArenaView;
+  private readonly propsView: PropsView;
+  private readonly shafts: LightShafts;
+  private readonly rain: Rain;
+  private readonly lightBudget: LightBudget;
+  private readonly rearGlows: LightSource[] = [];
+  /** The position of the player. */
+  private readonly focus = new Vector3();
   private readonly sun = new DirectionalLight();
   private readonly sunWhite = new Color(neonNight.ramps.chrome[1]);
   private readonly sunCyan = new Color(neonNight.ramps.cyan[2]);
@@ -121,8 +140,8 @@ export class Renderer {
   private readonly paintAtlas: PaintAtlas;
   private readonly paintTexture: Texture;
   private readonly truckMaterial: Material;
-  // AIDEV-NOTE: No depth, because the outline pass would make a small flame or lamp almost black. Only transparent objects
-  // draw after the floor, and without depth the floor would cover an opaque flame.
+  private readonly hiddenMaterial: HiddenMaterial;
+  /** For flames and brake lamps. The bloom pass uses the alpha of 1. */
   private readonly glowMaterial: Material = new MeshBasicMaterial({
     vertexColors: true,
     transparent: true,
@@ -130,18 +149,20 @@ export class Renderer {
   });
   /** The light of all trucks on the floor. It does not reflect. */
   private readonly groundLights = new Group();
-  private readonly shadeTexture: Texture;
-  private readonly pixelatedPass: RenderPixelatedPass;
-  private readonly outlineTint: { value: number };
-  private readonly reflectionPass: ReflectionPass;
+  /** These objects do not reflect. */
+  private readonly notReflected: Object3D[] = [];
+  private readonly reflectionPass = new ReflectionPass(this.notReflected);
   private readonly floorEffects: FloorEffects;
-  private readonly upscalePass = new UpscalePass();
-  private readonly pixelTarget = new WebGLRenderTarget(TARGET_W, TARGET_H, {
-    magFilter: NearestFilter,
-    minFilter: NearestFilter,
-    type: HalfFloatType,
-    depthBuffer: false,
+  private readonly scenePass = new ScenePass();
+  private readonly outlineTarget = createPixelTarget();
+  private readonly outlinePass: OutlinePass;
+  private readonly fogPass: FogPass;
+  private readonly bloomPass: BloomPass;
+  private readonly palettePass: PalettePass;
+  private readonly paletteTarget = createPixelTarget({
+    type: UnsignedByteType,
   });
+  private readonly upscalePass: UpscalePass;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(
@@ -150,71 +171,99 @@ export class Renderer {
     camera: CameraTuning,
     private readonly tuning: RenderTuning
   ) {
+    const { ramps } = neonNight;
     this.followCamera = new FollowCamera(camera);
-    this.arenaView = new ArenaView(arena);
-    this.scene.add(this.arenaView.object);
+    const { gridCell } = this.followCamera;
+    this.surfaces = new SurfaceMaterials(ramps, tuning.clouds, tuning.ground);
+    this.floorEffects = new FloorEffects(
+      gridCell,
+      this.reflectionPass.texture,
+      tuning.wetFloor
+    );
+    this.arenaView = new ArenaView(arena, this.surfaces, this.floorEffects);
+    this.propsView = new PropsView(junkyardProps, ramps, this.surfaces);
+    this.shafts = new LightShafts(
+      this.propsView.lamps,
+      ramps.chrome[0],
+      gridCell,
+      tuning.shafts
+    );
+    this.rain = new Rain(ramps.chrome[0], tuning.rain);
+    this.lightBudget = new LightBudget(ramps.chrome[1], ramps.magenta[1]);
     this.arenaHalfSize = arena.halfSize;
     this.sunDistance = arena.halfSize * 1.5;
     this.addLight();
 
     this.tracks = new TireTracks(
-      neonNight.ramps.ink[0],
+      this.surfaces,
+      ramps.ink[0],
       tuning.tracks,
-      this.followCamera.gridCell
+      gridCell
     );
-    this.scene.add(this.tracks.object);
-
     this.smoke = new ExhaustSmoke(
-      neonNight.ramps.chrome[0],
-      neonNight.ramps.navy[2],
+      ramps.chrome[0],
+      ramps.navy[2],
       tuning.exhaustSmoke
     );
-    this.scene.add(this.smoke.object);
-
-    this.reflectionPass = new ReflectionPass(TARGET_W, TARGET_H, [
-      this.arenaView.floor,
+    this.scene.add(
+      this.arenaView.object,
+      this.propsView.object,
+      this.lightBudget.object,
       this.tracks.object,
       this.groundLights,
-    ]);
-    this.scene.add(this.groundLights);
-    this.floorEffects = new FloorEffects(
-      this.arenaView.floorMaterial,
-      this.followCamera.gridCell,
-      this.reflectionPass.texture,
-      tuning.wetFloor,
-      tuning.clouds
+      this.shafts.object,
+      this.smoke.object,
+      this.rain.object
+    );
+    this.notReflected.push(
+      this.arenaView.floor,
+      this.arenaView.outerGround,
+      this.tracks.object,
+      this.groundLights,
+      this.shafts.object,
+      this.rain.object
     );
 
-    this.paintAtlas = composePaintAtlas(truckPaint, neonNight.ramps);
+    this.paintAtlas = composePaintAtlas(truckPaint, ramps);
     this.paintTexture = createPaintTexture(this.paintAtlas);
-    this.shadeTexture = createShadeTexture(SHADE_STEPS);
-    this.truckMaterial = new MeshToonMaterial({
+    this.truckMaterial = this.surfaces.create({
+      id: SURFACE_ID.truck,
       map: this.paintTexture,
-      gradientMap: this.shadeTexture,
       vertexColors: true,
       // The body is an open shell.
       side: DoubleSide,
     });
+    this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
-    this.pixelatedPass = new RenderPixelatedPass(
-      1,
-      this.scene,
-      this.followCamera.camera
+    const { color, surface, litTarget } = this.scenePass;
+    this.outlinePass = new OutlinePass(
+      color,
+      surface,
+      ramps.violet[0],
+      ramps.ink[0]
     );
-    this.pixelatedPass.setSize(TARGET_W, TARGET_H);
-    this.outlineTint = addOutlineColor(
-      this.pixelatedPass.pixelatedMaterial,
-      new Color(neonNight.ramps.violet[0])
+    this.fogPass = new FogPass(
+      this.outlineTarget.texture,
+      surface,
+      ramps.navy[1],
+      gridCell
     );
+    this.bloomPass = new BloomPass(litTarget.texture);
+    this.palettePass = new PalettePass(
+      litTarget.texture,
+      this.bloomPass.texture,
+      ramps
+    );
+    this.upscalePass = new UpscalePass(this.paletteTarget.texture);
 
-    this.scene.background = new Color(neonNight.ramps.navy[0]);
     this.webgl.shadowMap.enabled = true;
     this.webgl.shadowMap.type = BasicShadowMap;
     // The pipeline draws the scene two times, but one shadow map is sufficient.
     this.webgl.shadowMap.autoUpdate = false;
     this.webgl.setPixelRatio(1);
-    // Only the reflection picture has no background. Black adds nothing to the floor.
     this.webgl.setClearAlpha(0);
+    // AIDEV-NOTE: A clear before a full-screen pass would delete the depth that the scene pass and the fog pass share.
+    this.webgl.autoClear = false;
     this.webgl.domElement.style.imageRendering = "pixelated";
     container.append(this.webgl.domElement);
 
@@ -236,6 +285,7 @@ export class Renderer {
       size,
       this.truckMaterial,
       this.glowMaterial,
+      this.hiddenMaterial,
       this.paintAtlas,
       neonNight.ramps,
       this.tuning.rearGlow,
@@ -243,6 +293,7 @@ export class Renderer {
     );
     this.trucks.set(id, { view, size, groundLight });
     this.scene.add(view.object);
+    this.rearGlows.push(view.rearGlow);
     this.groundLights.add(groundLight.object);
     this.tracks.clear();
     this.smoke.clear();
@@ -267,6 +318,7 @@ export class Renderer {
       this.smoke.emit(truck, view.exhaust, curr.tick);
       // The first truck is the player.
       if (i === 0) {
+        this.focus.copy(view.object.position);
         this.followCamera.update(
           view.object.position,
           truck.vel,
@@ -275,35 +327,47 @@ export class Renderer {
         );
       }
     }
-    this.smoke.update((curr.tick - 1 + alpha) * DT);
+    const seconds = (curr.tick - 1 + alpha) * DT;
+    this.smoke.update(seconds);
     this.applyTuning();
-    this.floorEffects.update(curr.tick * DT, this.pixelPipeline);
-    if (this.pixelPipeline && this.tuning.wetFloor.reflectionStrength > 0) {
-      this.reflectionPass.render(
-        this.webgl,
-        this.scene,
-        this.followCamera.camera
-      );
-    }
-    this.webgl.shadowMap.needsUpdate = true;
-    if (this.pixelPipeline) this.drawPixelated();
-    else this.webgl.render(this.scene, this.followCamera.camera);
+    this.surfaces.update(seconds, this.tuning.bloom.neonBrightness);
+    this.floorEffects.update(this.pixelPipeline);
+    this.shafts.update();
+    this.rain.update(this.focus, seconds);
+    this.lightBudget.update(
+      this.focus,
+      this.propsView.lamps,
+      this.rearGlows,
+      this.tuning.lampLight,
+      this.tuning.rearGlow.distance
+    );
+    if (this.pixelPipeline) this.drawPixelated(seconds);
+    else this.drawDirectly();
   }
 
   dispose(): void {
     this.resizeObserver.disconnect();
     for (const id of [...this.trucks.keys()]) this.removeTruck(id);
     this.arenaView.dispose();
+    this.propsView.dispose();
+    this.shafts.dispose();
+    this.rain.dispose();
+    this.lightBudget.dispose();
     this.tracks.dispose();
     this.smoke.dispose();
-    this.truckMaterial.dispose();
+    this.surfaces.dispose();
     this.glowMaterial.dispose();
+    this.hiddenMaterial.dispose();
     this.paintTexture.dispose();
-    this.shadeTexture.dispose();
     this.reflectionPass.dispose();
-    this.pixelatedPass.dispose();
+    this.scenePass.dispose();
+    this.outlinePass.dispose();
+    this.outlineTarget.dispose();
+    this.fogPass.dispose();
+    this.bloomPass.dispose();
+    this.palettePass.dispose();
+    this.paletteTarget.dispose();
     this.upscalePass.dispose();
-    this.pixelTarget.dispose();
     this.sun.dispose();
     this.rim.dispose();
     this.webgl.dispose();
@@ -311,19 +375,43 @@ export class Renderer {
     this.webgl.domElement.remove();
   }
 
-  private drawPixelated(): void {
-    const { webgl, pixelTarget, upscalePass } = this;
-    this.pixelatedPass.render(webgl, pixelTarget, pixelTarget, 0, false);
-    upscalePass.subpixel.copy(this.followCamera.snapError);
-    upscalePass.render(webgl, null, pixelTarget);
+  private drawPixelated(seconds: number): void {
+    const { webgl, scene, followCamera, scenePass, tuning } = this;
+    const { camera, texel } = followCamera;
+    if (tuning.wetFloor.reflectionStrength > 0) {
+      this.reflectionPass.render(webgl, scene, camera);
+    }
+    webgl.shadowMap.needsUpdate = true;
+    scenePass.renderSurfaces(webgl, scene, camera);
+
+    this.outlinePass.update(camera, texel, this.sun.position, tuning.outline);
+    this.outlinePass.render(webgl, this.outlineTarget);
+    this.fogPass.update(camera, texel, this.focus, seconds, tuning.fog);
+    this.fogPass.render(webgl, scenePass.litTarget);
+    scenePass.renderEffects(webgl, scene, camera);
+
+    this.bloomPass.render(webgl, tuning.bloom);
+    this.palettePass.update(tuning.bloom.strength, tuning.palette.exposure);
+    this.palettePass.render(webgl, this.paletteTarget);
+    this.upscalePass.subpixel.copy(followCamera.snapError);
+    this.upscalePass.render(webgl, null);
+  }
+
+  private drawDirectly(): void {
+    const { webgl, scene, followCamera } = this;
+    const { camera } = followCamera;
+    camera.layers.set(SURFACE_LAYER);
+    camera.layers.enable(EFFECT_LAYER);
+    webgl.shadowMap.needsUpdate = true;
+    webgl.setRenderTarget(null);
+    webgl.clear();
+    webgl.render(scene, camera);
   }
 
   /** The tuning panel changes these values live. */
   private applyTuning(): void {
-    const { outline, light } = this.tuning;
-    this.pixelatedPass.depthEdgeStrength = outline.depthEdgeStrength;
-    this.pixelatedPass.normalEdgeStrength = outline.normalEdgeStrength;
-    this.outlineTint.value = outline.violetShare;
+    const { hiddenTruck, light } = this.tuning;
+    this.hiddenMaterial.coverage = hiddenTruck.coverage;
     this.sun.intensity = light.sunIntensity;
     this.sun.color.lerpColors(this.sunWhite, this.sunCyan, light.sunCyanShare);
     this.sun.position
@@ -339,6 +427,7 @@ export class Renderer {
     if (!entry) return;
     this.scene.remove(entry.view.object);
     this.groundLights.remove(entry.groundLight.object);
+    this.rearGlows.splice(this.rearGlows.indexOf(entry.view.rearGlow), 1);
     entry.view.dispose();
     this.trucks.delete(id);
   }
