@@ -6,6 +6,7 @@ interface SoundStore {
 }
 
 export const useSoundStore = create<SoundStore>((set) => ({
-  muted: false,
+  // AIDEV-TODO: The sound is off by default for now, by request of the dev. Turn it on again later.
+  muted: true,
   toggleMuted: () => set((state) => ({ muted: !state.muted })),
 }));

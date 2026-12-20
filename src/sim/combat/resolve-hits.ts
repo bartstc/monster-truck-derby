@@ -135,11 +135,14 @@ const isCrush = (
 export const damageTruck = (
   { state }: Truck,
   damage: number,
+  /** `powerups.shieldDamageShare`. */
+  shieldShare: number,
   events: SimEvent[],
   attacker?: Truck
 ): void => {
   if (state.hp === 0) return;
-  state.hp = Math.max(0, state.hp - damage);
+  const share = state.shieldTicks > 0 ? shieldShare : 1;
+  state.hp = Math.max(0, state.hp - damage * share);
   if (state.hp > 0) return;
   // The assists do not run for a wreck, so nothing else ends these states.
   state.boostActive = false;
@@ -172,7 +175,7 @@ const massRatio = (attacker: Truck, defender: Truck): number =>
 const crush = (
   attacker: Truck,
   defender: Truck,
-  { damage, crush: tuning }: CombatTuning,
+  { damage, crush: tuning, powerups }: CombatTuning,
   events: SimEvent[]
 ): void => {
   // The full speed counts, because the attacker hits the roof at a small angle.
@@ -181,7 +184,7 @@ const crush = (
     hitDamage(speed, 0, 1, massRatio(attacker, defender), damage) *
     tuning.multiplier;
   pushHit(attacker, defender, dmg, true, events);
-  damageTruck(defender, dmg, events, attacker);
+  damageTruck(defender, dmg, powerups.shieldDamageShare, events, attacker);
 };
 
 /** The hit truck flies away from the attacker, and a little up. `sign` gives the direction to the defender. */
@@ -206,7 +209,7 @@ const ram = (
   defenderBefore: Readonly<TruckState>,
   share: number,
   sign: 1 | -1,
-  { damage: tuning, knockback }: CombatTuning,
+  { damage: tuning, knockback, powerups }: CombatTuning,
   events: SimEvent[]
 ): void => {
   if (share === 0) return;
@@ -217,8 +220,14 @@ const ram = (
   const ratio = massRatio(attacker, defender);
   const dmg = share * hitDamage(contact.closing, nose, side, ratio, tuning);
   pushHit(attacker, defender, dmg, false, events);
-  damageTruck(defender, dmg, events, attacker);
-  damageTruck(attacker, dmg * tuning.selfShare * (1 - nose), events);
+  const { shieldDamageShare } = powerups;
+  damageTruck(defender, dmg, shieldDamageShare, events, attacker);
+  damageTruck(
+    attacker,
+    dmg * tuning.selfShare * (1 - nose),
+    shieldDamageShare,
+    events
+  );
   knockBack(defender, dmg, sign, knockback);
 };
 
@@ -264,7 +273,7 @@ const resolveWall = (
   truck: Truck,
   before: Readonly<TruckState>,
   obstacles: readonly Collider[],
-  { damage, wall }: CombatTuning,
+  { damage, wall, powerups }: CombatTuning,
   events: SimEvent[]
 ): boolean => {
   if (length(before.vel) < wall.minSpeed) return false;
@@ -279,7 +288,7 @@ const resolveWall = (
   forwardOf(before.rot, forward);
   const side = 1 - Math.abs(dot(forward, contact.normal));
   const dmg = wall.share * hitDamage(contact.closing, 1, side, 1, damage);
-  damageTruck(truck, dmg, events);
+  damageTruck(truck, dmg, powerups.shieldDamageShare, events);
   return true;
 };
 

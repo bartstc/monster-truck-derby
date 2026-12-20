@@ -101,6 +101,15 @@ export interface TruckState {
   rightingFromPos: Vec3;
   rightingFromRot: Quat;
   rightingToRot: Quat;
+  /** Ticks until the shield ends. The truck gets less damage while it is above 0. */
+  shieldTicks: number;
+}
+
+/** A pad has one powerup. When a truck takes it, the pad is empty for a time. */
+export interface PadState {
+  kind: PowerupKind;
+  /** 0 when the powerup is on the pad. */
+  respawnTicks: number;
 }
 
 export interface SimState {
@@ -108,4 +117,6 @@ export interface SimState {
   rng: RngState;
   /** In ascending `id` order. */
   trucks: TruckState[];
+  /** The same order as `ArenaData.pads`. */
+  pads: PadState[];
 }

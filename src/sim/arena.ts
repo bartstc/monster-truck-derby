@@ -40,6 +40,8 @@ export interface ArenaData {
   ramps: RampData[];
   blocks: BlockData[];
   spawns: SpawnPoint[];
+  /** The powerup pads, on the floor. */
+  pads: { x: number; z: number }[];
 }
 
 const addBox = (

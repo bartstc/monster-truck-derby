@@ -1,0 +1,30 @@
+.layer {
+  position: relative;
+  pointer-events: none;
+}
+
+.banner {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  fill: var(--magenta-1);
+  filter: drop-shadow(6px 6px 0 var(--violet-1));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.counter {
+  position: absolute;
+  top: 60px;
+  left: 8px;
+  fill: var(--cyan-2);
+  filter: drop-shadow(2px 2px 0 var(--violet-1));
+}
+
+.shield {
+  position: absolute;
+  top: 100px;
+  left: 8px;
+  fill: var(--violet-3);
+  filter: drop-shadow(2px 2px 0 var(--violet-1));
+}

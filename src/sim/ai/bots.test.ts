@@ -4,6 +4,8 @@ import aiData from "@/data/ai.json";
 import junkyard from "@/data/arenas/junkyard.json";
 import { createFlatArena, createMatch, seconds } from "@/test-lib/run-sim";
 
+import { winnerOf } from "../match/winner-of";
+
 import { Bots } from "./bots";
 
 describe("Bots", () => {
@@ -56,4 +58,26 @@ describe("Bots", () => {
     sim.dispose();
     expect(worst).toBeLessThanOrEqual(seconds(3));
   });
+
+  it("8 bots have a winner within 3 minutes in 95% of the seeds", async () => {
+    const seeds = 20;
+    let winners = 0;
+    for (let seed = 1; seed <= seeds; seed++) {
+      const sim = await createMatch(junkyard.spawns, junkyard);
+      const bots = new Bots(aiData, junkyard, {
+        seed,
+        ids: sim.curr.trucks.map((t) => t.id),
+        humanId: 0,
+        difficulty: "normal",
+        truckCount: sim.curr.trucks.length,
+      });
+      for (let i = 0; i < seconds(180) && winnerOf(sim.curr) === 0; i++) {
+        bots.think(sim.curr, sim.events);
+        sim.step(bots.commands);
+      }
+      if (winnerOf(sim.curr) > 0) winners += 1;
+      sim.dispose();
+    }
+    expect(winners).toBeGreaterThanOrEqual(seeds * 0.95);
+  }, 120_000);
 });

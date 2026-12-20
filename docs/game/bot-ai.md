@@ -33,8 +33,14 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 - A `hit` event of the bot starts **recover**.
 - **Stall:** a bot within ram distance below 1 m/s for 0.5 s also starts **recover**. Without this rule, bots pin a
   truck in a corner, and nobody gets free.
+- **Reverse turn:** when the target is behind and a wall is ahead, the bot turns in reverse. A forward turn in a
+  corner climbs the wall, and the bot never gets out.
+- **Circle:** a bot within ram distance that does not point at its target (cosine below `ram.minCos`, 0.5) for 0.5 s
+  also starts **recover**. Without this rule, the last two bots can circle each other until the end of the match.
 - **Unstick** reverses for 1 s. The second try in a row also sends `flip`.
-- Not done yet: waypoints, launch lanes, `evade` and `pickup`.
+- **Pickup:** in **charge**, a bot drives to the nearest full pad within 20 m that has a powerup that it needs. It needs a
+  shield always, a repair below 30% HP, and a boost below 30% nitro.
+- Not done yet: waypoints, launch lanes and `evade`.
 
 ## Difficulty
 

@@ -1,0 +1,92 @@
+.map {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+}
+
+/* A thick retro bezel, with a light edge and a dark ring. */
+.bezel {
+  fill: var(--navy-0);
+  stroke: var(--chrome-1);
+  stroke-width: 3;
+}
+
+.rim {
+  fill: none;
+  stroke: var(--violet-0);
+  stroke-width: 2;
+}
+
+.tick {
+  fill: var(--violet-2);
+}
+
+.majorTick {
+  fill: var(--cyan-2);
+}
+
+.screen {
+  fill: var(--ink-0);
+  stroke: var(--cyan-0);
+  stroke-width: 2;
+}
+
+.arena {
+  fill: var(--navy-1);
+  stroke: var(--violet-2);
+  stroke-width: 0.8;
+}
+
+.block {
+  fill: var(--violet-1);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--cyan-0);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+/* The radar sweep turns in steps, like an old screen. */
+.sweep {
+  fill: var(--cyan-1);
+  opacity: 0.25;
+  transform-origin: center;
+  transform-box: view-box;
+  animation: sweep 3s steps(24) infinite;
+}
+
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.truck {
+  fill: var(--magenta-1);
+  stroke: var(--ink-0);
+  stroke-width: 1;
+}
+
+.truck[data-alive="false"] {
+  fill: var(--chrome-0);
+  opacity: 0.4;
+}
+
+.truck[data-player="true"] {
+  fill: var(--acid-1);
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    fill: var(--acid-0);
+  }
+}
+
+.glass {
+  fill: none;
+  stroke: var(--navy-2);
+  stroke-width: 1;
+}

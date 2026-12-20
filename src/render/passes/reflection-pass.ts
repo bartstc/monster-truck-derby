@@ -16,6 +16,9 @@ export class ReflectionPass {
   /** The `ground` objects do not reflect. The floor must be one of them, because it reads the target. */
   constructor(private readonly ground: readonly Object3D[]) {}
 
+  /** The visibility of each `ground` object before the pass. Reused in each frame. */
+  private readonly wasVisible: boolean[] = [];
+
   get texture() {
     return this.target.texture;
   }
@@ -24,7 +27,13 @@ export class ReflectionPass {
   // shadow map stays the one of the normal scene, so call this before the shadow map updates.
   render(webgl: WebGLRenderer, scene: Scene, camera: OrthographicCamera): void {
     scene.scale.y = -1;
-    for (const object of this.ground) object.visible = false;
+    // AIDEV-NOTE: Restore the old visibility, not `true`. The HP bar of a wreck is hidden and must stay hidden.
+    const { ground, wasVisible } = this;
+    wasVisible.length = ground.length;
+    for (let i = 0; i < ground.length; i++) {
+      wasVisible[i] = ground[i].visible;
+      ground[i].visible = false;
+    }
 
     camera.layers.set(SURFACE_LAYER);
     camera.layers.enable(EFFECT_LAYER);
@@ -32,7 +41,7 @@ export class ReflectionPass {
     webgl.clear();
     webgl.render(scene, camera);
 
-    for (const object of this.ground) object.visible = true;
+    for (let i = 0; i < ground.length; i++) ground[i].visible = wasVisible[i];
     scene.scale.y = 1;
   }
 

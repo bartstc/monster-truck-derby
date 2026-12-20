@@ -20,7 +20,12 @@ import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
-import { type EntityId, type SimState, type Vec3 } from "@/sim/types";
+import {
+  type EntityId,
+  type PowerupKind,
+  type SimState,
+  type Vec3,
+} from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { ArenaView } from "./arena-view";
@@ -51,6 +56,7 @@ import { createPixelTarget } from "./passes/pixel-target";
 import { ReflectionPass } from "./passes/reflection-pass";
 import { ScenePass } from "./passes/scene-pass";
 import { UpscalePass } from "./passes/upscale-pass";
+import { PowerupView } from "./powerup-view";
 import { PropsView } from "./props-view";
 import { Rain, type RainTuning } from "./rain";
 import {
@@ -135,6 +141,7 @@ export class Renderer {
   private readonly arenaView: ArenaView;
   private readonly propsView: PropsView;
   private readonly shafts: LightShafts;
+  private readonly powerups: PowerupView;
   private readonly rain: Rain;
   private readonly lightBudget: LightBudget;
   private readonly rearGlows: LightSource[] = [];
@@ -213,6 +220,7 @@ export class Renderer {
       tuning.shafts
     );
     this.rain = new Rain(ramps.chrome[0], tuning.rain);
+    this.powerups = new PowerupView(arena, ramps);
     this.lightBudget = new LightBudget(ramps.chrome[1], ramps.magenta[1]);
     this.arenaHalfSize = arena.halfSize;
     this.sunDistance = arena.halfSize * 1.5;
@@ -266,7 +274,8 @@ export class Renderer {
       this.groundLights,
       this.shafts.object,
       this.smoke.object,
-      this.rain.object
+      this.rain.object,
+      this.powerups.object
     );
     this.notReflected.push(
       this.arenaView.floor,
@@ -387,6 +396,13 @@ export class Renderer {
       this.tracks.update(truck, size, curr.tick);
       if (truck.hp > 0) this.smoke.emit(truck, view.exhaust, curr.tick);
       this.showDamage(entry, truck, seconds, curr.tick);
+      this.powerups.updateTruck(
+        i,
+        view.object.position,
+        truck.shieldTicks,
+        i > 0 && truck.hp > 0,
+        seconds
+      );
       // The first truck is the player.
       if (i === 0) {
         this.focus.copy(view.object.position);
@@ -399,6 +415,7 @@ export class Renderer {
       }
     }
     this.updateHpBars(curr);
+    this.powerups.update(curr, seconds);
     this.smoke.update(seconds);
     this.wreckSmoke.update(seconds);
     this.wreckFire.update(seconds);
@@ -428,6 +445,7 @@ export class Renderer {
     this.propsView.dispose();
     this.shafts.dispose();
     this.rain.dispose();
+    this.powerups.dispose();
     this.lightBudget.dispose();
     this.tracks.dispose();
     this.smoke.dispose();
@@ -507,6 +525,11 @@ export class Renderer {
   /** The zoom and the shake of a large hit. `strength` is 0..1. */
   impact(strength: number): void {
     this.followCamera.impact(strength);
+  }
+
+  /** The icon of the powerup above the truck. */
+  pickup(id: EntityId, kind: PowerupKind, tick: number): void {
+    this.powerups.pickup(id - 1, kind, tick * DT);
   }
 
   /** Sparks at the contact. A strong hit also throws fire and panels, like a blast. */

@@ -2,7 +2,9 @@ import { ErrorBoundary } from "react-error-boundary";
 
 import { Hud } from "@/ui/Hud";
 import { MainMenu } from "@/ui/MainMenu";
+import { MatchSetup } from "@/ui/MatchSetup";
 import { MuteButton } from "@/ui/MuteButton";
+import { Results } from "@/ui/Results";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
 
@@ -18,14 +20,21 @@ export const App = () => {
     <ErrorBoundary
       fallback={<p role="alert">{"The game stopped. Reload it."}</p>}
     >
-      {screen === "match" ? (
+      {screen === "match" && (
         <>
-          <GameCanvas />
-          <Hud />
+          <GameCanvas>
+            <Hud />
+          </GameCanvas>
           <MuteButton muted={muted} onToggle={toggleMuted} />
         </>
-      ) : (
-        <MainMenu onStart={() => goTo("match")} />
+      )}
+      {screen === "results" && (
+        <Results onRematch={() => goTo("match")} onMenu={() => goTo("menu")} />
+      )}
+      {screen === "menu" && (
+        <MainMenu onStart={() => goTo("match")}>
+          <MatchSetup />
+        </MainMenu>
       )}
     </ErrorBoundary>
   );

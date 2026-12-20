@@ -472,3 +472,47 @@ events of the last tick, and `game/` gives its commands to `sim.step()`. Thus, t
 change. The bots have their own generator, from the match seed. The wall probes use the arena data, not ray casts.
 **Cost:** The memory, the observations and the generator of the bots are not in the serialized state.
 **Look at it again when:** Phase 6 adds replay and serialization, or Phase 8 runs bots on the server.
+
+## D050 — The countdown is a start tick, and the winner is a function
+
+2026-12-20 · Proposed
+
+**Why:** `SimOptions.startTick` gives the trucks no commands before that tick, so the countdown is a game rule in the
+sim. `winnerOf(state)` in `src/sim/match/` finds the last truck with HP. Thus, `SimEvent` and the golden hash do not
+change. `game/` counts the KOs, crushes and damage for the results from the events. The menu sets the number of bots,
+the difficulty and the HP of all trucks.
+**Cost:** The sim does not know when the match ends. A server must also call `winnerOf`.
+**Look at it again when:** Phase 6 adds replay, or Phase 8 adds a server.
+
+## D051 — Fire gives no damage
+
+2026-12-20 · Proposed
+
+**Why:** The dev wants a truck with one bar of HP to stay alive. A truck below 10% HP still burns, but
+`fire.damagePerSecond` is 0. The `burnTrucks` code stays, and its tests use their own value. The start HP of a match is
+2000 (`defaultHp` in `match.json`), and the menu can change it. The countdown and the KO counter use our own 5×7 pixel
+font in `PixelText`, drawn as squares.
+**Cost:** A truck with low HP is not in a hurry, and a match can take longer.
+**Look at it again when:** The dev plays a match with 5 bots.
+
+## D052 — The map store changes its array in place
+
+2026-12-20 · Proposed
+
+**Why:** The map needs the positions of all trucks, but the HUD store has only primitives. `map-store` has an array that
+`game/` changes in place at 10 Hz, and a `version` number. Only `Minimap` renders again when the version changes, so
+the write allocates no array.
+**Cost:** The array is mutable. A component must read it only when `version` changes.
+**Look at it again when:** The HUD needs other lists, for example arrows to threats.
+
+## D053 — Powerups are a sim system with pads in the arena data
+
+2026-12-20 · Proposed
+
+**Why:** `collectPowerups` in `src/sim/powerups/` runs after the landings in each tick. The pads are in
+`ArenaData.pads`, and their state is in `SimState.pads`. A pad gets a random type from `nextRandom(state.rng)` at the
+start and at each respawn. A truck on the floor within 2.5 m of a full pad takes the powerup, and the sim sends a
+`pickup` event. The tuning is in `combat.json` under `powerups`, so `damageTruck` gets the shield share from the combat
+tuning. A shield is `TruckState.shieldTicks`. The golden hash did not change, because the scripted truck touches no pad.
+**Cost:** Repair adds HP only. Parts do not come back.
+**Look at it again when:** Phase 5 adds powers and status effects.

@@ -122,6 +122,29 @@ describe("Sim", () => {
     sim.dispose();
   });
 
+  it("ignores the commands until the start tick", async () => {
+    const sim = await Sim.create({
+      seed: 1,
+      arena: createFlatArena(),
+      combat: combatData,
+      trucks: [
+        {
+          type: "default",
+          tuning: structuredClone(truckData),
+          point: { x: 0, y: 1.4, z: 0, yawRad: 0 },
+        },
+      ],
+      startTick: seconds(3),
+    });
+
+    const waiting = hold(sim, seconds(3), { throttle: 1 });
+    expect(Math.abs(waiting.speed)).toBeLessThan(0.1);
+
+    const driving = hold(sim, seconds(1), { throttle: 1 });
+    expect(driving.speed).toBeGreaterThan(3);
+    sim.dispose();
+  });
+
   it("keeps the previous tick for the interpolation", async () => {
     const sim = await createDrive({ y: 5 });
     hold(sim, 10);

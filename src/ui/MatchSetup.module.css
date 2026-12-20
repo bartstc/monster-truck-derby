@@ -1,0 +1,60 @@
+.setup {
+  position: fixed;
+  top: 50%;
+  right: 32px;
+  display: grid;
+  gap: 16px;
+  transform: translateY(-50%);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  border: 2px solid var(--cyan-1);
+  background: var(--ink-0);
+  color: var(--cyan-2);
+  text-transform: uppercase;
+}
+
+.option {
+  min-width: 32px;
+  padding: 4px 8px;
+  border: 2px solid var(--violet-1);
+  background: var(--ink-0);
+  color: var(--chrome-0);
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.option[aria-pressed="true"] {
+  border-color: var(--magenta-1);
+  background: var(--violet-1);
+  color: var(--cyan-2);
+}
+
+.option:hover,
+.option:focus-visible {
+  border-color: var(--magenta-1);
+  outline: none;
+}
+
+.toggle {
+  justify-self: end;
+  padding: 4px 8px;
+  border: 2px solid var(--cyan-1);
+  background: var(--ink-0);
+  color: var(--cyan-2);
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.toggle:hover,
+.toggle:focus-visible {
+  border-color: var(--magenta-1);
+  outline: none;
+}

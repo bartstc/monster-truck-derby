@@ -52,7 +52,7 @@ Milestones: 1 Hits, 2 Parts and effects, 3 Impact. The dev plays each milestone 
 - [x] A landing from a ramp on a static target is a crush in 90% of 20 scripted attempts or more.
 - [x] An eliminated truck explodes, then burns and smokes (D046).
 - [x] Panels fly off at 50% HP, 25% HP and at the elimination, as a visual effect only (D044).
-- [x] Smoke at 50% HP, black smoke at 25%, and fire with damage at 10%. Sparks at each hit.
+- [x] Smoke at 50% HP, black smoke at 25%, and fire at 10% (without damage since D051). Sparks at each hit.
 - [x] A landing after a ramp has a heavy sound, and a higher fall is louder.
 - [x] A large hit of the player has a picture stop, a camera shake and a zoom. Each hit has a crash sound.
 
@@ -63,7 +63,7 @@ and a small round map ([game-design.md](./game-design.md#hud)).
 
 - [ ] 1 player and 5 Normal bots finish in 2–4 minutes on average, in 10 matches.
 - [x] Bots get free within 3 s.
-- [ ] 8 bots have a winner in 95% of the seeds or more.
+- [x] 8 bots have a winner in 95% of the seeds or more.
 
 ## Phase 5 — Characters
 

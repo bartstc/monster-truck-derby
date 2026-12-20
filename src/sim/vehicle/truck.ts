@@ -232,6 +232,7 @@ export const createTruckState = (
     rightingFromPos: { x, y, z },
     rightingFromRot: { ...rot },
     rightingToRot: { ...rot },
+    shieldTicks: 0,
   };
 };
 
@@ -341,4 +342,5 @@ export const copyTruckState = (
   copyVec(from.rightingFromPos, out.rightingFromPos);
   copyQuat(from.rightingFromRot, out.rightingFromRot);
   copyQuat(from.rightingToRot, out.rightingToRot);
+  out.shieldTicks = from.shieldTicks;
 };

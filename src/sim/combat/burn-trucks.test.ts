@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { createDrive, hold, seconds } from "@/test-lib/run-sim";
+import combatData from "@/data/combat.json";
+import { createMatch, hold, seconds } from "@/test-lib/run-sim";
+
+// The data has no fire damage now, by request of the dev. These tests keep the mechanic with their own value.
+const BURNING = { ...combatData, fire: { hpShare: 0.1, damagePerSecond: 5 } };
 
 describe("burnTrucks", () => {
   it("burns a truck with low HP until its elimination", async () => {
-    const sim = await createDrive();
+    const sim = await createMatch([{}], {}, BURNING);
     const [truck] = sim.curr.trucks;
     truck.hp = 6;
 
@@ -17,7 +21,7 @@ describe("burnTrucks", () => {
   });
 
   it("does not burn a truck above the limit", async () => {
-    const sim = await createDrive();
+    const sim = await createMatch([{}], {}, BURNING);
     const [truck] = sim.curr.trucks;
     truck.hp = truck.maxHp * 0.11;
 

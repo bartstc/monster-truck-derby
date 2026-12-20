@@ -1,15 +1,35 @@
 {
   "retargetSeconds": 0.5,
   "retargetMargin": 0.25,
-  "weights": { "distance": 10, "hp": 1, "attacksMe": 1.5, "human": 1 },
+  "weights": {
+    "distance": 10,
+    "hp": 1,
+    "attacksMe": 1.5,
+    "human": 1
+  },
   "attackMemorySeconds": 3,
   "maxOnHuman": 2,
   "steerGain": 2.5,
-  "lead": { "minSpeed": 8, "maxSeconds": 1.2 },
-  "boost": { "maxCosAngle": 0.985, "maxDistance": 25 },
-  "ram": { "distance": 6, "maxSteerStep": 0.2, "stallSeconds": 0.5 },
+  "lead": {
+    "minSpeed": 8,
+    "maxSeconds": 1.2
+  },
+  "boost": {
+    "maxCosAngle": 0.985,
+    "maxDistance": 25
+  },
+  "ram": {
+    "distance": 6,
+    "maxSteerStep": 0.2,
+    "stallSeconds": 0.5,
+    "minCos": 0.5
+  },
   "recoverSeconds": 0.6,
-  "wall": { "baseLength": 4, "lengthPerSpeed": 0.4, "margin": 2 },
+  "wall": {
+    "baseLength": 4,
+    "lengthPerSpeed": 0.4,
+    "margin": 2
+  },
   "unstick": {
     "maxSpeed": 1,
     "stuckSeconds": 1.5,
@@ -41,5 +61,10 @@
       "humanBias": 1.2,
       "capOnHuman": false
     }
+  },
+  "pickup": {
+    "maxDistance": 20,
+    "hpShare": 0.3,
+    "boostShare": 0.3
   }
 }
