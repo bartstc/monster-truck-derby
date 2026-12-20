@@ -372,3 +372,46 @@ one tick, when the front tires left the ground. Then the damping of the drift st
 **Rejected:** A force that also fades out after the landing, because the tires have grip again and the truck jumps to the side.
 The continuous damping without boost, because it makes the drift with a brake smaller.
 **Look at it again when:** The dev plays the build.
+
+## D040 — The arena is a neutral rainy night, and the trucks have the neon
+
+2026-12-20 · Accepted
+
+**Why:** Many truck types will drive there, and each type has its own style. A neutral arena agrees with all of them. The
+mood comes from `docs/game/references/palette-neon-rain.png`. The final picture has only the 19 colors of the palette, so
+that the look is consistent. The props come from our own code, and they stand only where a truck cannot drive, so the sim
+and the golden hash do not change. The rain replaces the ash.
+**Rejected:** Neon lane lines, chevrons, hexagon grates and glowing curbs, because they copy the cyberpunk style. New
+neutral colors, because the dev prefers one consistent palette. Props that a truck can hit, because they change the sim.
+**Look at it again when:** The dev sees the arena in the build, or a palette color does not give a neutral arena.
+
+## D041 — The last color step maps each pixel to the nearest palette color
+
+2026-12-20 · Accepted
+
+**Why:** Light and effects can use free colors, and one step makes all of them correct. New effects need no extra work.
+This ends the exception of D010. The game makes the lookup texture at the start, so it always agrees with the palette file.
+**Cost:** A mixed color can jump to a different ramp.
+**Rejected:** Materials that select a step of their own ramp, because each material, light and effect then needs its own
+shader. An offline script for the lookup, because its output can become old.
+**Look at it again when:** Phase 3 adds fire and sparks, or the jumps disturb the dev.
+
+## D042 — Some lamps hang on cables above the arena
+
+2026-12-20 · Accepted
+
+**Why:** The camera shows approximately 32 × 30 m, so lamps behind the walls are not visible from the center. The lamps and
+the cables are only visual, and no truck can hit them.
+**Rejected:** All lamps behind the walls.
+**Look at it again when:** The dev sees the arena in the build, or a truck flies through a lamp.
+
+## D043 — The weather is a setting, and sunny is the default
+
+2026-12-20 · Accepted
+
+**Why:** The dev likes the rain, but wants it only as one of the weathers. The default is a sunny day without rain, fog and
+puddles. This changes D040 and the night of D020: the rainy night is now the weather "rain". The other parts of D040 stay.
+The neon on the floor is stronger in the sun, because the dev said that it was not clear.
+**Cost:** The palette has no warm colors, so the sunny day is blue. The tops of the walls are violet.
+**Rejected:** New palette colors for the day, because the dev prefers one consistent palette.
+**Look at it again when:** The players can select the weather, or a match selects it from the seed.

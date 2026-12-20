@@ -17,7 +17,8 @@ the range, like a gear change.
 - **Phase 1:** a synthesizer (D037). The firing frequency of a four-stroke engine is `rpm / 60 × cylinders / 2`. A V8 at
   1000 rpm has 66.7 Hz.
 - **Phase 7:** 4–6 loops at different rpm. Crossfade the two nearest loops, and change the pitch of each by
-  `rpm / loopRpm`.
+  `rpm / loopRpm`. The dev said that the synthesizer does not sound dangerous enough. The goal is a deep, loud and rough
+  engine.
 
 The synthesizer makes one loop of 32 engine cycles at the start. Each cylinder gives a pulse with noise, in the firing
 order 1-8-4-3-6-5-7-2. One bank is quieter, and each pulse has a small random change. The chain is:
@@ -36,6 +37,11 @@ pulses + noise (pitch = rpm) → distortion → exhaust resonances → lowpass �
 **Mute.** A button in the top right corner of a match mutes the sound. Its state is in `src/ui/stores/sound-store.ts`.
 `game/` gives it to the audio layer. A reload of the page removes it.
 
+## Landing
+
+Phase 3 adds this sound. When the wheels touch the ground after a jump, the player hears a low thump, the compression of
+the suspension and a short tire noise. The vertical speed at the contact sets the volume. A small bump makes no sound.
+
 ## Crashes
 
 - Select the layers by the impulse of the `hit`: a low thump, then a metal crunch (±3 semitones at random), then glass
@@ -48,6 +54,7 @@ The randomness here uses `Math.random`, never the generator of the sim.
 ## Other Sounds
 
 - **Tire squeal:** a loop. Its gain comes from the sum of `wheelSideImpulse`, only for wheels that touch.
+- **Nitro:** a rush of gas at the start, and a roar while the boost is active. Phase 7 adds it.
 - **Music:** a base and an intensity layer. Hits near the player increase the intensity, and it decreases in 4 s. A
   lowpass closes during hitstop. v1 has two loops: menu and battle.
 

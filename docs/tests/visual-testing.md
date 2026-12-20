@@ -32,7 +32,7 @@ If the answer to one question is "no", do not add a visual test.
 The look of the 3D scene is a decision of the dev. For it, make a screenshot or a recording and show it. Do not commit it
 as a baseline.
 
-Phase 2 adds one related check that is not a screenshot comparison: it reads the pixels of a frame and proves that each
+One related check is not a screenshot comparison: `e2e/look.spec.ts` reads the pixels of a frame and proves that each
 color is in the palette.
 
 ## 3. Determinism contract

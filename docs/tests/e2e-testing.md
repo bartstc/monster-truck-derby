@@ -44,6 +44,8 @@ CI has no GPU. The browsers use software rendering, which is slow. The sim conti
 0.25 s, so a match can be slower than real time. Give generous timeouts. A frame rate from CI is not a measure of the
 real performance.
 
+The tests run with one worker (`workers: 1`). Each browser draws on all CPU cores, so parallel browsers time out or crash.
+
 On Linux, Firefox needs an X display for WebGL, also in headless mode. If there is none, `e2e/virtual-display.ts` starts
 `Xvfb` for the run. `playwright install --with-deps` installs `Xvfb`.
 

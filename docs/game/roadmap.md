@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current phase: 1.** Phase 0 is complete.
+**Current phase: 2.** Phase 0 is complete. Phase 1 has open checks of the dev.
 
 Each phase ends with a build that you can play, and with screenshots or a short recording for the dev. The phases are in
 order, because each phase needs the one before it. Write a spec for a phase before you start it
@@ -34,19 +34,22 @@ This phase also creates `src/sim/math/det.ts`, when the steering first needs it.
 ## Phase 2 — Look
 
 Our own scene pass with palette outlines, toon materials, the complete palette with a lookup texture and dither, fog,
-light shafts, ash, bloom, silhouettes through walls, and the real models of the props.
+light shafts, rain, bloom, silhouettes through walls, props from our own code (D040),
+and the weathers sunny and rain (D043).
 
-- [ ] Next to the reference image, a screenshot shows night, neon, fog and glow.
-- [ ] A test of the pixels finds only palette colors.
-- [ ] A hidden truck shows a silhouette.
+- [x] Next to the reference image, a screenshot of the weather rain shows night, neon, fog and glow.
+- [x] A test of the pixels finds only palette colors.
+- [x] A hidden truck shows a silhouette.
 
 ## Phase 3 — Combat
 
-Damage, crush, HP, parts, smoke and fire, elimination, sparks, debris, hitstop, shake, zoom and crash sounds.
+Damage, crush, HP, parts, smoke and fire, elimination, sparks, debris, hitstop, shake, zoom, crash sounds
+and the sound of a landing ([audio.md](./audio.md#landing)).
 
 - [ ] The damage and crush tests pass.
 - [ ] A landing from a ramp on a static target is a crush in 90% of 20 scripted attempts or more.
 - [ ] Detached parts become bodies.
+- [ ] A landing after a ramp has a heavy sound, and a higher fall is louder.
 
 ## Phase 4 — Bots and match
 
@@ -79,9 +82,10 @@ Do not wait for this phase to follow the rules in [multiplayer.md](./multiplayer
 
 ## Phase 7 — Audio and polish
 
-Engine loops, squeal, announcer, music, settings (volume, keys), arena details and performance.
+A new engine sound from recorded loops, tire squeal, the sound of the nitro, announcer, music, settings (volume, keys), arena details and performance.
 
 - [ ] The performance budget in [architecture.md](../architecture.md) is met.
+- [ ] The dev says that the engine sounds like a large and dangerous monster truck.
 - [ ] A playtest says that the game is heavy and fun.
 
 ## Phase 8 — Online (future)
@@ -97,10 +101,6 @@ These ideas have no phase yet.
 - **Look, from two style notes of the dev.** The violet outlines, the cyan and magenta light, the wet floor and the cloud
   shadows exist now (D026). Not useful for us: sprites that face the camera, because a truck needs all directions, and
   depth of field, because it blurs the pixels.
-
-- **Arena look, for Phase 2.** The dev listed neon lane lines, chevrons, hexagon grates and glowing curbs. Many truck types
-  will drive there, so we recommend a more neutral arena: dark wet ground, and the strong neon mostly on the trucks. The
-  dev did not decide it.
 
 - **Gravity arena.** A map similar to the game "Atomic Heart: The Cube", where the match plays with gravity and with the
   ground. For example, the direction of gravity changes, or parts of the floor move and turn. Make our own design, and

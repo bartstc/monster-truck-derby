@@ -67,7 +67,7 @@ Each part is at least 2 art pixels wide in the game. Smaller parts flicker when 
 Small puffs of smoke come from the two exhaust pipes (`exhaustSmoke` in `src/data/render.json`). During the boost, the
 flames replace them. All trucks share one pool of 160 puffs and one draw call.
 
-A rune circle and two cyan beams lie on the floor (`groundLight` in `src/data/render.json`). The circle is 1.4 times as long
+A rune circle and two cyan beams lie on the floor (`groundLight` in `src/data/weather/`). The circle is 1.4 times as long
 as the truck. It has a magenta ring with 12 ticks, a cyan inner ring, a hexagon and four runes, all in lines of one art
 pixel. It turns slowly, and it pulses during the boost. The glow around it fades from magenta to violet in 3 levels, and the
 beams fade in 5 levels, with a Bayer dither between the levels (`src/render/ground-light.frag`). They stay flat on the floor, become smaller in a jump, and stop at the walls. A ramp hides them.
@@ -87,9 +87,9 @@ The axles and the shock absorbers follow the suspension of each wheel. The body 
 - **Neon.** Cyan is at the front and on the edges. Magenta is at the rear. Acid green is only for the tank in the
   bed. The body stays violet, so that the neon is clear.
 - **Lights.** The boost shows two flames from the pipes under the rear bumper. They are blocks with clear steps, and their length changes every 5 ticks. The
-  brake makes the rear strips bright. Both also turn on one magenta
-  point light behind the truck. Its values are `rearGlow` in `src/data/render.json`.
-- **Outline.** The pixel pass makes it. Do not model it. It has the darkest violet (D026).
+  brake makes the rear strips bright. Both also ask
+  `LightBudget` for a magenta point light behind the truck. Only the two nearest trucks get one. Its values are `rearGlow` in `src/data/render.json`.
+- **Outline.** `OutlinePass` makes it. Do not model it. It has the darkest violet (D026).
 
 | Surface                  | Ramp of `neon-night.json`                                              |
 | ------------------------ | ---------------------------------------------------------------------- |
@@ -103,8 +103,8 @@ The axles and the shock absorbers follow the suspension of each wheel. The body 
 
 ## Limits
 
-- 7 draw calls for each truck, and one more each for the flames and the brake lamps while they are on: one for the light on the floor, one body, four wheels, and one instanced mesh for the axles and the shock absorbers. The
-  scene renders three times (shadow, color, normals), so a frame has 18. All parts use one material with vertex colors
+- 7 draw calls for each truck, and one more each for the flames and the brake lamps while they are on: one for the light on the floor, one body, four wheels, and one instanced mesh for the axles and the shock absorbers. A
+  frame also draws the truck for the shadow, the reflection and the silhouette behind objects. All parts use one material with vertex colors
   and one paint texture.
 - 3,500 triangles for each truck. The truck has approximately 3,300, because the curves need more faces. The limit was
   3,000 before D023.

@@ -18,41 +18,41 @@ We use `WebGLRenderer`. WebGPU is a possible later path, not a v1 dependency.
 
 ## Pipeline
 
-1. **Scene pass.** Render into a target of 480×270 (`ART_W`×`ART_H`) with `NearestFilter`, no MSAA and a depth texture.
-   Get the normals from a second output or a second pass.
-2. **Outline pass** at the art resolution.
-3. **Atmosphere pass.** Height fog, then light shafts, then a bloom of the emissive surfaces.
-4. **Palette pass.** Color grade, quantize to the palette, and apply a Bayer 4×4 dither only in gradients.
-5. **Upscale.** Scale by an integer with nearest filtering. Apply the sub-pixel offset of the camera here. Fill the
-   remainder with bars.
-6. **Overlay.** Draw name tags, HP bars and damage numbers on a 2D canvas of 480×270 in a pixel font, with the same scale.
+`Renderer.drawPixelated` draws these passes in this order. The passes are in `src/render/passes/`.
 
-480×270 multiplied by 4 is 1920×1080.
+1. **Reflection.** `ReflectionPass` draws the scene upside down, without the floor and the tracks. The floor reads it.
+2. **Scene.** `ScenePass` draws all lit objects one time into two textures with `NearestFilter` and no MSAA. The first has
+   the color, and its alpha is the strength of the bloom. The second has the surface data: the normal, the surface ID and
+   the distance from the camera.
+3. **Outline.** `OutlinePass` adds silhouettes and highlights from the surface data.
+4. **Fog.** `FogPass` adds the low fog. Its target shares the depth of the scene pass.
+5. **Effects.** Flames, smoke, rain and light on the floor draw now, so they get no outlines.
+6. **Bloom.** `BloomPass` blurs the emissive surfaces at the art resolution.
+7. **Palette.** `PalettePass` adds the bloom and changes each pixel to the nearest palette color (D041). No pass after it
+   can make a new color.
+8. **Upscale.** `UpscalePass` crops the border, applies the sub-pixel offset and scales by an integer to the canvas.
 
-**What exists now.** Phase 1 uses the Three.js addon `RenderPixelatedPass`, which has depth and normal edges. The
-strengths are in `src/data/render.json`. Then `UpscalePass` crops the border, applies the sub-pixel offset and scales
-the picture to the canvas. The canvas has the size of the scaled picture in device pixels. Phase 2 replaces it with our own scene pass, because we need
-outlines in palette colors, an ID for each material, and access to the depth and the normals.
+Phase 4 adds the overlay: name tags, HP bars and damage numbers in a pixel font, with the same scale.
 
-**Order in a frame.** `ReflectionPass` draws the scene upside down, without the floor and the tracks. Then the scene pass
-draws the normal scene, and the floor reads the reflection picture.
+The art resolution is 480×270 (`ART_W`×`ART_H`). 480×270 multiplied by 4 is 1920×1080. F3 turns the pipeline off or on.
+
+**Layers** (`src/render/layers.ts`). A lit, opaque object is in `SURFACE_LAYER` and uses a material from
+`SurfaceMaterials`, because it must write the surface data. Each other object is in `EFFECT_LAYER`.
 
 ## Outlines
 
-**What exists now.** `addOutlineColor` patches `RenderPixelatedPass`, and mixes the darkest violet into the silhouettes
-(D026). The share is `outline.violetShare`.
+`outline.frag` uses the method of t3ssel8r, which David Holland documents:
 
-We use the method of t3ssel8r, which David Holland documents:
-
-- Find edges in the depth texture and in the normal texture.
+- Find edges in the distance and in the normals of the surface data.
 - Read only the texels above, below, left and right. Then lines stay 1 px wide.
 - Depth gives silhouettes. Normals give edge highlights.
 - The cross product of adjacent normals finds convex edges.
 
 Rules:
 
-- A silhouette has the darkest palette color, or one ramp step darker than the fill. Never pure black.
-- A convex highlight is one ramp step lighter, and only on surfaces that face the main light.
+- A silhouette of a truck has the darkest violet (D026). Arena and props have a different dark palette color. Never pure black.
+- A convex highlight is lighter than its surface, and only on surfaces that face the sun.
+- Neon stays bright on an edge.
 - Trucks have a 1 px silhouette against everything. Edges between ground and ground have no line.
 
 The shader parameters depend on the model. Look at each new model in the arena. Low-poly models with clear outer edges
@@ -88,8 +88,7 @@ upscalePass.uniforms.uSubpixel.value.set(errX, errY);
 
 The example shows the math. The real code is in `src/render/follow-camera.ts`, and it reuses scratch objects.
 
-**Near and far.** `RenderPixelatedPass` finds a depth edge at 1–2% of the depth range. A large range removes the outlines
-of the trucks. Thus, the camera calculates a small range around the visible floor, plus 12 m on each side.
+**Near and far.** The camera calculates a small range around the visible floor, plus 12 m on each side.
 
 - **Zoom.** Change the size of the frustum and calculate `texel` again in each frame. A pulse of 0.15–0.3 s shimmers,
   and the player sees it as impact energy. Do not stay in a different zoom for a long time.
@@ -98,39 +97,57 @@ of the trucks. Thus, the camera calculates a small range around the visible floo
 
 ## Light and Materials
 
-- The trucks already use `MeshToonMaterial` with 3 steps (D023). The arena still uses `MeshLambertMaterial`.
-- Toon materials (`MeshToonMaterial`, or a patch of `MeshLambertMaterial`) with a gradient map of 3–4 steps.
-- Each material has a highlight, a middle and a shadow color from the palette.
-- One directional light, a cold moon, with a 1024 shadow map and hard shadows (`shadow.radius = 0`).
-- Six dynamic point or spot lights at most, for lamps and fires. Neon signs are unlit colors that go into the bloom.
+- `SurfaceMaterials` makes the materials of the trucks, the arena and the props. All are `MeshToonMaterial` with flat steps.
+- A surface with a neon color of the palette emits light and goes into the bloom.
+- The arena gets no sun on faces that look away from it, because the shadow map is too coarse there.
+- One directional light, a cold moon, with a 1024 shadow map and hard shadows.
+- **Light budget.** There are always six point lights. `LightBudget` gives four to the lamps nearest to the player, and two
+  to the nearest truck rears. Never change the number or the visibility of the lights, because all materials compile again.
+- **Cloud shadows** (`clouds`). Large noise areas move slowly and make all lit surfaces darker in two steps. The time is
+  the time of the sim.
 
 **Cyan against magenta** (D026). The sun has a share of cyan (`light.sunCyanShare`). A magenta light without a shadow comes
 from the opposite side. Its direction is horizontal, so it lights the trucks and the walls, but not the floor.
 
 ## Floor
 
-`FloorEffects` patches the material of the floor. All values are in `src/data/render.json`.
+`FloorEffects` patches the material of the floor. Its values are in `src/data/weather/`.
 
 - **Puddles** (`wetFloor`). Noise in world space selects the wet areas, which are a little darker. They show the
   reflection picture. Each pair of pixel rows moves to the side by whole pixels, and short dashes are missing. The
   pattern uses the grid of the camera, so it stays on the ground.
-- **Cloud shadows** (`clouds`). Large noise areas move slowly and make the floor darker in two steps. The time is the
-  time of the sim.
 
-A strength of 0 removes an effect: `reflectionStrength`, `puddleDarkness`, `darkness`, `violetShare`, `sunCyanShare`
-and `rimIntensity`.
+A strength, darkness or intensity of 0 removes an effect. This is also correct for the groups of `render.json`.
+
+## Weather
+
+Each weather is one file in `src/data/weather/`: `sunny.json` (the default) and `rain.json` (D043). It has the values for
+light, exposure, bloom, fog, rain, lamps, shafts, clouds, puddles, the light of the trucks on the floor, and the tone of the
+ground. All files have the same groups, so a change of the weather replaces all of them. `src/render/weather.ts` does it in
+place, because the renderer keeps the groups. `ground` makes the floor, the ramps and the walls brighter and paler, because
+a bright navy maps to violet. The trucks and the neon keep their color.
+
+To add a weather, add a file and its name in `weather.ts`. The folder "weather" of the tuning panel then shows it.
+A change of the weather there removes the changes that you made with the sliders.
 
 ## Atmosphere
 
-| Effect                   | Implementation                                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Height fog               | Get the world Y from the depth: `smoothstep(fogTop, fogBottom, worldY) * distanceFactor`                    |
-| Light shafts             | v1: additive instanced quads along the light. A raymarch of the shadow map is possible later, but expensive |
-| Bloom                    | A blur at the art resolution, before the palette pass                                                       |
-| Ash and embers           | `InstancedMesh` of quads of 1–2 art pixels that move with the wind                                          |
-| Dust and smoke           | Instanced billboards. Alpha has 3 steps through a Bayer discard, so no blending and no sorting              |
-| Tire tracks              | Ring buffer of 2,000 quads that fade in 3 dithered steps (`src/render/tire-tracks.ts`)                      |
-| Silhouette through walls | Render hidden trucks again with `GreaterDepth`, a flat team color and a 50% dither                          |
+| Effect                   | Implementation                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| Low fog                  | World position from the distance. Moving banks near the floor, and no fog near the player       |
+| Light shafts             | Additive instanced quads below the lamps                                                        |
+| Bloom                    | A blur at the art resolution, before the palette pass                                           |
+| Rain (D040)              | Instanced streaks and splashes around the camera. The GPU moves them (`src/render/rain.ts`)     |
+| Smoke                    | Instanced billboards                                                                            |
+| Tire tracks              | Ring buffer of 2,000 quads that fade in 3 dithered steps (`src/render/tire-tracks.ts`)          |
+| Silhouette through walls | `HiddenMaterial` draws the truck again with `GreaterDepth`, in one flat color with a 50% dither |
+
+## Arena and Props
+
+The arena is neutral (D040). `src/data/arena-props/junkyard.json` gives the places of the lamps, the cables, the fence, the
+cars, the barrels, the tires and the signs. The sim does not read this file, so a prop can stand only where a truck cannot
+drive. Some lamps hang on cables high above the arena, because the camera does not show lamps behind the walls from the
+center (D042). `prop-geometry.ts` makes the shapes, and `PropsView` draws one instanced mesh for each type.
 
 ## Palette
 
@@ -138,12 +155,12 @@ and `rimIntensity`.
   ourselves, after the two neon pictures in [truck-look.md](./truck-look.md).
 - `ink`, `navy` and the darkest `violet` are for the ground and the night. `violet` is the body of the truck. `cyan` and
   `magenta` are the neon colors, and `acid` is a small green accent. `chrome` is for metal and light.
-- The palette has no warm ramp. Phase 2 completes it, and Phase 3 needs colors for fire and sparks.
-- The palette pass uses a 3D lookup texture of 32³. An offline script maps each RGB value to the nearest palette color
-  in OKLab. The shader adds the Bayer threshold before the lookup.
-- Dither only the sky, the fog, the smoke and the falloff of light on the floor (D033), with a strength of approximately 0.3. A dither of the full scene is noisy
-  at this resolution. The UI has no dither.
-- The theme is an arcane cyberpunk arena at night. A different theme is mostly a different lookup texture.
+- The palette has no warm ramp. Phase 3 needs colors for fire and sparks.
+- The palette pass uses a 3D lookup texture of 32³. `createPaletteLookup` makes it at the start, and it maps each color to
+  the nearest palette color in OKLab.
+- The dither is in the shaders of the effects that have a gradient: fog, light shafts and light on the floor (D033). The
+  palette pass has no dither, because a dither of the full scene is noisy at this resolution. The UI has no dither.
+- The theme is an arcane cyberpunk arena. A different theme is mostly a different lookup texture.
 
 ## Shimmer Checklist
 
