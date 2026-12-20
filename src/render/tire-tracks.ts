@@ -14,6 +14,8 @@ import { DT } from "@/sim/constants";
 import { type EntityId, type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
+import bayer from "./bayer.frag?raw";
+
 /** The `tracks` values in `src/data/render.json`. */
 export interface TrackTuning {
   /** Meters between two quads of one wheel. */
@@ -178,14 +180,7 @@ export class TireTracks {
         uniform vec2 uGridCell;
         varying float vBirth;
 
-        float bayer2(vec2 p) {
-          p = mod(floor(p), 2.0);
-          return mod(3.0 * p.x + 2.0 * p.y, 4.0);
-        }
-
-        float bayer4(vec2 p) {
-          return (4.0 * bayer2(p) + bayer2(p * 0.5) + 0.5) / 16.0;
-        }
+        ${bayer}
         ${shader.fragmentShader}`.replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>

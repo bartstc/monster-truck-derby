@@ -61,10 +61,10 @@ interface Shell {
 const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
 const WHITE = "#ffffff";
 const TIRE_SIDES = 14;
-const TREAD_BLOCKS = 9;
+const TREAD_BLOCKS = 7;
 const SPOKES = 5;
 /** Faces that meet at a smaller angle look like one curved surface. */
-const CREASE_ANGLE = 0.7;
+const CREASE_ANGLE = 0.45;
 
 /** Collects flat faces with a color and a paint area. */
 class MeshBuilder {
@@ -343,13 +343,14 @@ class MeshBuilder {
 
 /** The materials of the truck. The colors of the body are in the paint maps too. */
 const createTones = (ramps: Ramps) => {
-  const { violet, ink, navy, chrome, cyan, acid } = ramps;
+  const { violet, ink, navy, chrome, cyan, magenta, acid } = ramps;
   return {
     body: [violet[1], violet[2], violet[3]],
     frame: [ink[0], ink[0], navy[0]],
     chrome: [navy[2], chrome[0], chrome[1]],
     lamp: [cyan[1], cyan[2], cyan[2]],
     glow: [acid[0], acid[1], acid[1]],
+    neon: [magenta[1], magenta[1], magenta[2]],
   } satisfies Record<string, Tones>;
 };
 type TruckTones = ReturnType<typeof createTones>;
@@ -389,9 +390,9 @@ const bodySection = (z: number, wheelZ: number, topY: number): Section => {
   return {
     z,
     outline: [
-      [width + 0.28 * fender, lower],
-      [width + 0.34 * fender, Math.max(lower + 0.07, 0.2)],
-      [width + 0.24 * fender, Math.min(0.5 + 0.1 * fender, topY - 0.08)],
+      [width + 0.26 * fender, lower],
+      [width + 0.3 * fender, Math.max(lower + 0.07, 0.2)],
+      [width + 0.22 * fender, Math.min(0.5 + 0.1 * fender, topY - 0.08)],
       [width - 0.02 + 0.06 * fender, topY - 0.03],
       [width - 0.14, topY],
     ],
@@ -499,6 +500,21 @@ const addDoors = (
     topX: [0.98, 1.2],
     tones: tones.chrome,
   });
+  // Side skirts with a neon line
+  mesh.mirrored({
+    x: [0.8, 1.14],
+    y: [-0.36, -0.08],
+    z: [-0.68, 0.68],
+    topX: [0.8, 1.04],
+    topZ: [-0.78, 0.78],
+    tones: tones.body,
+  });
+  mesh.mirrored({
+    x: [1.04, 1.17],
+    y: [-0.4, -0.3],
+    z: [-0.68, 0.68],
+    tones: tones.neon,
+  });
 };
 
 const addCabin = (mesh: MeshBuilder, tones: TruckTones): void => {
@@ -544,6 +560,21 @@ const addCabin = (mesh: MeshBuilder, tones: TruckTones): void => {
       },
     });
   }
+  // AIDEV-NOTE: The light bar is not higher than the roof, because `shell` in the truck data does not include it.
+  mesh.block({
+    x: [-0.62, 0.62],
+    y: [1.3, 1.48],
+    z: [0.36, 0.56],
+    tones: tones.frame,
+  });
+  for (const x of [0.06, 0.36]) {
+    mesh.mirrored({
+      x: [x, x + 0.22],
+      y: [1.33, 1.47],
+      z: [0.56, 0.62],
+      tones: tones.lamp,
+    });
+  }
 };
 
 const addBed = (mesh: MeshBuilder, tones: TruckTones, wheelZ: number): void => {
@@ -580,6 +611,28 @@ const addBed = (mesh: MeshBuilder, tones: TruckTones, wheelZ: number): void => {
   mesh.mirroredTube([0.62, 1.4, -0.5], [0.7, 0.72, -2], 0.06, tones.chrome);
   mesh.mirroredTube([0.66, 1.08, -1.2], [0.7, 0.5, -0.85], 0.05, tones.chrome);
   mesh.tube([-0.66, 1.08, -1.2], [0.66, 1.08, -1.2], 0.06, tones.chrome);
+  // Spoiler
+  mesh.mirrored({
+    x: [0.6, 0.72],
+    y: [0.78, 0.92],
+    z: [-2.3, -2.1],
+    tones: tones.frame,
+  });
+  mesh.block({
+    x: [-1, 1],
+    y: [0.9, 0.99],
+    z: [-2.46, -2.06],
+    topZ: [-2.46, -2.12],
+    tones: tones.body,
+  });
+  // Antenna
+  mesh.tube([-0.8, 0.78, -0.85], [-0.8, 1.7, -1.2], 0.035, tones.chrome);
+  mesh.block({
+    x: [-0.86, -0.74],
+    y: [1.66, 1.8],
+    z: [-1.28, -1.14],
+    tones: tones.neon,
+  });
   // Glowing tank
   const outer = mesh.transform.clone();
   mesh.transform.multiply(new Matrix4().makeTranslation(0, 0.56, -1.55));
@@ -655,10 +708,10 @@ export const createWheelGeometry = (
     [rimX, 0, magenta[1]],
     [rimX, radius * 0.1, ink[0]],
     [rimX - 0.08, radius * 0.34, cyan[1]],
-    [rimX + 0.04, radius * 0.44, ink[0]],
+    [rimX + 0.04, radius * 0.46, ink[0]],
     [halfWidth, radius * 0.62, ink[0]],
-    [halfWidth, radius * 0.78, navy[0]],
-    [halfWidth * 0.75, radius * 0.94, navy[0]],
+    [halfWidth, radius * 0.82, navy[2]],
+    [halfWidth * 0.86, radius * 0.92, ink[0]],
   ] as const;
   // A profile goes from -X to +X. The color of a point belongs to the surface after it.
   mesh.lathe([
@@ -668,16 +721,16 @@ export const createWheelGeometry = (
       .reverse(),
   ]);
 
-  // Two rows of tread blocks, with an offset between them
-  for (let i = 0; i < TREAD_BLOCKS * 2; i++) {
-    mesh.transform.makeRotationX((i / TREAD_BLOCKS) * Math.PI);
-    const left = i % 2 === 0;
+  // Large tread blocks. The gaps between them are the notches.
+  for (let i = 0; i < TREAD_BLOCKS; i++) {
+    mesh.transform.makeRotationX((i / TREAD_BLOCKS) * Math.PI * 2);
     mesh.block({
-      x: left ? [-0.04, halfWidth * 1.02] : [-halfWidth * 1.02, 0.04],
-      y: [radius * 0.84, radius],
-      z: [-radius * 0.11, radius * 0.11],
-      topX: left ? [-0.04, halfWidth * 0.8] : [-halfWidth * 0.8, 0.04],
-      tones: [navy[0], navy[0], navy[1]],
+      x: [-halfWidth * 0.88, halfWidth * 0.88],
+      y: [radius * 0.84, radius * 0.97],
+      z: [-radius * 0.34, radius * 0.34],
+      topX: [-halfWidth * 0.76, halfWidth * 0.76],
+      topZ: [-radius * 0.3, radius * 0.3],
+      tones: [ink[0], navy[0], navy[0]],
     });
   }
   for (let i = 0; i < SPOKES; i++) {
@@ -687,7 +740,7 @@ export const createWheelGeometry = (
       y: [radius * 0.08, radius * 0.37],
       z: [-radius * 0.07, radius * 0.07],
       topZ: [-radius * 0.11, radius * 0.11],
-      tones: [chrome[0], chrome[1], chrome[0]],
+      tones: [navy[2], chrome[0], navy[2]],
     });
   }
   mesh.transform.identity();
@@ -729,7 +782,7 @@ export const createFlameGeometry = (
   return mesh.build();
 };
 
-/** The bright rear lamps and the light strip between them. They cover the lamps in the `rear` paint map. */
+/** The bright rear strips. They cover the strips in the `rear` paint map. */
 export const createBrakeLampGeometry = (
   size: BodySize,
   ramps: Ramps,
@@ -742,22 +795,10 @@ export const createBrakeLampGeometry = (
     size.halfHeight / MODEL_HALF_SIZE.y,
     size.halfLength / MODEL_HALF_SIZE.z
   );
-  const edge: Tones = [magenta[1], magenta[1], magenta[1]];
   const core: Tones = [magenta[2], magenta[2], magenta[2]];
-  // The core is after the edge, because the glow material writes no depth.
-  mesh.block({ x: [-0.5, 0.5], y: [0.6, 0.7], z: [-2.42, -2.36], tones: edge });
-  mesh.mirrored({
-    x: [0.44, 0.84],
-    y: [0.22, 0.7],
-    z: [-2.42, -2.36],
-    tones: edge,
-  });
-  mesh.mirrored({
-    x: [0.52, 0.76],
-    y: [0.32, 0.6],
-    z: [-2.45, -2.42],
-    tones: core,
-  });
+  const z = [-2.42, -2.36] as const;
+  mesh.block({ x: [-0.86, 0.86], y: [0.49, 0.58], z, tones: core });
+  mesh.mirrored({ x: [0.4, 0.87], y: [0.32, 0.41], z, tones: core });
   return mesh.build();
 };
 

@@ -117,19 +117,20 @@
     ],
     "front": [
       "kkkkkkkkkkkkkkkkkkkkkk",
-      "kCCCCkGkGkGkGkGkkCCCCk",
-      "kCYYCkGkGkGkGkGkkCYYCk",
-      "kCYYCkGkGkGkGkGkkCYYCk",
-      "kkCCCkGkGkGkGkGkkCCCkk",
+      "kYYYYYYYxxxxxxYYYYYYYk",
+      "kYYkkkkkkkkkkkkkkkkYYk",
+      "kkkkYYYkgkggkgkYYYkkkk",
+      "kkkkkkkkgkggkgkkkkkkkk",
       "kkkkkkkkkkkkkkkkkkkkkk"
     ],
     "rear": [
       "3333333333333333333333",
-      "2pPPp222222222222pPPp2",
-      "2pPPp22kkkkkkkk22pPPp2",
-      "2pPPp22kCCCCCCk22pPPp2",
-      "2pppp22kkkkkkkk22pppp2",
-      "1111111111111111111111"
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "pppppppppppppppppppppp",
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "ppppppkkkkkkkkkkpppppp",
+      "kkkkkkkCCCCCCCCkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk"
     ],
     "windshield": [
       "kkkkkkkkkkkkkkkkkk",
@@ -152,12 +153,12 @@
     ],
     "roof": [
       "3333333333333333",
-      "3Y333222222333Y3",
-      "3Y333222222333Y3",
-      "3Y333222222333Y3",
-      "3Y333222222333Y3",
-      "3Y333222222333Y3",
-      "3Y333222222333Y3",
+      "3Y3333PPPP3333Y3",
+      "3Y333P2222P333Y3",
+      "3Y33P22PP22P33Y3",
+      "3Y33P22PP22P33Y3",
+      "3Y333P2222P333Y3",
+      "3Y3333PPPP3333Y3",
       "3333333333333333"
     ]
   }

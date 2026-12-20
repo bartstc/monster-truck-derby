@@ -1,0 +1,130 @@
+import {
+  AdditiveBlending,
+  Color,
+  Mesh,
+  type Object3D,
+  PlaneGeometry,
+  ShaderMaterial,
+  type Vector2,
+  Vector3,
+} from "three";
+
+import { type TruckTuning } from "@/sim/vehicle/truck";
+
+import bayer from "./bayer.frag?raw";
+import groundLight from "./ground-light.frag?raw";
+import { type Ramps } from "./paint-map";
+
+/** The circle is larger than the truck by this factor. */
+const FOOTPRINT_FACTOR = 1.4;
+/** Free space for the glow around the circle, and for the beams in front of the truck, in meters. */
+const GLOW_REACH = 1.6;
+const BEAM_REACH = 6;
+/** Keeps the light above the floor and the tire tracks, in meters. */
+const LIFT = 0.05;
+const PULSES_PER_SECOND = 2;
+
+/** The `groundLight` values in `src/data/render.json`. */
+export interface GroundLightTuning {
+  /** The lines of the rune circle. 0 removes them. */
+  lineStrength: number;
+  /** The soft light around the circle. 0 removes it. */
+  glowStrength: number;
+  /** The cyan light in front of the truck. 0 removes it. */
+  beamStrength: number;
+  /** 0 stops the rotation of the circle. */
+  turnRadPerSecond: number;
+  /** The circle is brighter by this share at the top of a pulse. Only during the boost. */
+  pulseStrength: number;
+  /** The light disappears when the rear wheels are this high above the floor, in meters. */
+  fadeHeight: number;
+}
+
+/** The rune circle and the beams of one truck on the floor. The front is +Z. */
+export class GroundLight {
+  readonly object: Mesh;
+  private readonly forward = new Vector3();
+  private readonly geometry: PlaneGeometry;
+  private readonly material: ShaderMaterial;
+  private readonly uniforms;
+
+  constructor(
+    { halfLength }: TruckTuning["body"],
+    ramps: Ramps,
+    arenaHalfSize: number,
+    gridCell: Vector2,
+    private readonly tuning: GroundLightTuning
+  ) {
+    const radius = halfLength * FOOTPRINT_FACTOR;
+    const back = radius + GLOW_REACH;
+    const front = halfLength + BEAM_REACH;
+    this.geometry = new PlaneGeometry(back * 2, back + front)
+      .rotateX(-Math.PI / 2)
+      .translate(0, 0, (front - back) / 2);
+
+    this.uniforms = {
+      uLineColor: { value: new Color(ramps.magenta[1]) },
+      uRingColor: { value: new Color(ramps.cyan[2]) },
+      uGlowColor: { value: new Color(ramps.magenta[0]) },
+      uOuterColor: { value: new Color(ramps.violet[1]) },
+      uBeamColor: { value: new Color(ramps.cyan[1]) },
+      uLineStrength: { value: 0 },
+      uGlowStrength: { value: 0 },
+      uBeamStrength: { value: 0 },
+      uTurnRad: { value: 0 },
+      uPulse: { value: 0 },
+      uWave: { value: 1 },
+      uRadius: { value: radius },
+      uHalfLength: { value: halfLength },
+      uArenaHalfSize: { value: arenaHalfSize },
+      uGridCell: { value: gridCell },
+    };
+    this.material = new ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: `
+        varying vec2 vLocal;
+        varying vec2 vGround;
+
+        void main() {
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vLocal = position.xz;
+          vGround = world.xz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }`,
+      fragmentShader: `${bayer}\n${groundLight}`,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    });
+    this.object = new Mesh(this.geometry, this.material);
+  }
+
+  /** Only the floor gets this light. A ramp hides it. `height` is the space below the rear wheels. */
+  update(
+    truck: Readonly<Object3D>,
+    height: number,
+    boostActive: boolean,
+    seconds: number
+  ): void {
+    const { object, forward, uniforms, tuning } = this;
+    const share = Math.min(1, Math.max(0, 1 - height / tuning.fadeHeight));
+    forward.set(0, 0, 1).applyQuaternion(truck.quaternion);
+    object.visible = share > 0;
+    object.position.set(truck.position.x, LIFT, truck.position.z);
+    object.rotation.y = Math.atan2(forward.x, forward.z);
+    object.scale.setScalar(share);
+
+    const beat = (seconds * PULSES_PER_SECOND) % 1;
+    uniforms.uPulse.value = boostActive ? tuning.pulseStrength * (1 - beat) : 0;
+    uniforms.uWave.value = boostActive ? beat : 1;
+    uniforms.uTurnRad.value = seconds * tuning.turnRadPerSecond;
+    uniforms.uLineStrength.value = tuning.lineStrength;
+    uniforms.uGlowStrength.value = tuning.glowStrength;
+    uniforms.uBeamStrength.value = tuning.beamStrength;
+  }
+
+  dispose(): void {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+}

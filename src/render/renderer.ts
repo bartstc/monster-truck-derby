@@ -5,6 +5,7 @@ import {
   DataTexture,
   DirectionalLight,
   DoubleSide,
+  Group,
   HalfFloatType,
   type Material,
   MeshBasicMaterial,
@@ -34,6 +35,7 @@ import {
   type WetFloorTuning,
 } from "./floor-effects";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
+import { GroundLight, type GroundLightTuning } from "./ground-light";
 import {
   composePaintAtlas,
   createPaintTexture,
@@ -77,6 +79,7 @@ export interface RenderTuning {
   wetFloor: WetFloorTuning;
   clouds: CloudTuning;
   rearGlow: RearGlowTuning;
+  groundLight: GroundLightTuning;
   tracks: TrackTuning;
   exhaustSmoke: SmokeTuning;
 }
@@ -91,6 +94,7 @@ const createShadeTexture = (steps: readonly number[]): Texture => {
 
 interface TruckEntry {
   view: TruckView;
+  groundLight: GroundLight;
   size: TruckTuning["body"];
 }
 
@@ -110,6 +114,7 @@ export class Renderer {
   private readonly rim = new DirectionalLight(neonNight.ramps.magenta[1]);
   private readonly ambient = new AmbientLight(neonNight.ramps.chrome[0]);
   private readonly sunDistance: number;
+  private readonly arenaHalfSize: number;
   private readonly trucks = new Map<EntityId, TruckEntry>();
   private readonly tracks: TireTracks;
   private readonly smoke: ExhaustSmoke;
@@ -123,6 +128,8 @@ export class Renderer {
     transparent: true,
     depthWrite: false,
   });
+  /** The light of all trucks on the floor. It does not reflect. */
+  private readonly groundLights = new Group();
   private readonly shadeTexture: Texture;
   private readonly pixelatedPass: RenderPixelatedPass;
   private readonly outlineTint: { value: number };
@@ -146,6 +153,7 @@ export class Renderer {
     this.followCamera = new FollowCamera(camera);
     this.arenaView = new ArenaView(arena);
     this.scene.add(this.arenaView.object);
+    this.arenaHalfSize = arena.halfSize;
     this.sunDistance = arena.halfSize * 1.5;
     this.addLight();
 
@@ -166,7 +174,9 @@ export class Renderer {
     this.reflectionPass = new ReflectionPass(TARGET_W, TARGET_H, [
       this.arenaView.floor,
       this.tracks.object,
+      this.groundLights,
     ]);
+    this.scene.add(this.groundLights);
     this.floorEffects = new FloorEffects(
       this.arenaView.floorMaterial,
       this.followCamera.gridCell,
@@ -215,16 +225,25 @@ export class Renderer {
   /** Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a transition. */
   spawnTruck(id: EntityId, size: TruckTuning["body"]): void {
     this.removeTruck(id);
+    const groundLight = new GroundLight(
+      size,
+      neonNight.ramps,
+      this.arenaHalfSize,
+      this.followCamera.gridCell,
+      this.tuning.groundLight
+    );
     const view = new TruckView(
       size,
       this.truckMaterial,
       this.glowMaterial,
       this.paintAtlas,
       neonNight.ramps,
-      this.tuning.rearGlow
+      this.tuning.rearGlow,
+      groundLight
     );
-    this.trucks.set(id, { view, size });
+    this.trucks.set(id, { view, size, groundLight });
     this.scene.add(view.object);
+    this.groundLights.add(groundLight.object);
     this.tracks.clear();
     this.smoke.clear();
     this.followCamera.cut();
@@ -319,6 +338,7 @@ export class Renderer {
     const entry = this.trucks.get(id);
     if (!entry) return;
     this.scene.remove(entry.view.object);
+    this.groundLights.remove(entry.groundLight.object);
     entry.view.dispose();
     this.trucks.delete(id);
   }

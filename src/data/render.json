@@ -30,7 +30,15 @@
     "speedX": 0.8,
     "speedZ": 0.5
   },
-  "rearGlow": { "brakeIntensity": 25, "boostIntensity": 25, "distance": 7 },
+  "rearGlow": { "brakeIntensity": 8, "boostIntensity": 25, "distance": 7 },
+  "groundLight": {
+    "lineStrength": 0.28,
+    "glowStrength": 0.12,
+    "beamStrength": 0.2,
+    "turnRadPerSecond": 0.2,
+    "pulseStrength": 0.6,
+    "fadeHeight": 2.5
+  },
   "tracks": { "segmentLength": 0.5, "fadeSeconds": 9, "widthShare": 0.8 },
   "exhaustSmoke": {
     "intervalSeconds": 0.12,

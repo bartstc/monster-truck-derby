@@ -11,9 +11,11 @@ import {
   Vector3,
 } from "three";
 
+import { DT } from "@/sim/constants";
 import { type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
+import { type GroundLight } from "./ground-light";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import {
   createBodyGeometry,
@@ -72,7 +74,8 @@ export class TruckView {
     glowMaterial: Material,
     atlas: PaintAtlas,
     ramps: Ramps,
-    private readonly glowTuning: RearGlowTuning
+    private readonly glowTuning: RearGlowTuning,
+    private readonly groundLight: GroundLight
   ) {
     const body = createBodyGeometry(size, ramps, atlas);
     const wheel = createWheelGeometry(size, ramps, atlas);
@@ -140,11 +143,13 @@ export class TruckView {
     }
     this.updateStruts();
     this.updateLights(curr, tick);
+    this.updateGroundLight(curr.boostActive, tick);
   }
 
   dispose(): void {
     for (const geometry of this.geometries) geometry.dispose();
     this.struts.dispose();
+    this.groundLight.dispose();
   }
 
   private updateLights(
@@ -163,6 +168,12 @@ export class TruckView {
       brakeLights ? glowTuning.brakeIntensity : 0
     );
     rearGlow.distance = glowTuning.distance;
+  }
+
+  private updateGroundLight(boostActive: boolean, tick: number): void {
+    const { object, wheels, size } = this;
+    const height = object.position.y + wheels[2].position.y - size.wheelRadius;
+    this.groundLight.update(object, height, boostActive, tick * DT);
   }
 
   private updateStruts(): void {
