@@ -2,7 +2,8 @@
 
 ## Goals for v1
 
-- One arena, one truck model, keyboard only, the player against 3–7 bots. The last truck wins.
+- One arena, a small number of truck types ([characters.md](./characters.md)), keyboard only, the player against 3–7
+  bots. The last truck wins.
 - The game feels heavy and bouncy, not realistic.
 - It looks like pixel art in motion, without shimmer.
 
@@ -42,7 +43,8 @@ survives 4–7 large hits. The physics values are in [physics.md](./physics.md).
 
 | Action            | Keys                |
 | ----------------- | ------------------- |
-| Throttle, reverse | W, S or ↑, ↓        |
+| Throttle          | W or ↑              |
+| Brake, reverse    | S or ↓              |
 | Steer             | A, D or ←, →        |
 | Handbrake (drift) | Space               |
 | Boost             | Shift               |

@@ -21,7 +21,7 @@ the same.
 6. **Version.** The Rapier version is exact.
 
 Lint checks rules 1 and 2 partially. The golden hash test checks the total: 600 ticks with scripted commands, and then
-the MD5 of `world.takeSnapshot()`. It runs in Node, Chromium and Firefox.
+the MD5 of `world.takeSnapshot()`. It runs in Node from Phase 1, and also in Chromium and Firefox from Phase 6 (D014).
 
 ## Serialization
 
@@ -46,4 +46,4 @@ the MD5 of `world.takeSnapshot()`. It runs in Node, Chromium and Firefox.
    in `src/net/`. If lost packets cause delays, geckos.io (UDP through WebRTC) can replace it.
 3. **Rollback** is possible for 2–4 players. First measure the cost of a snapshot. Do not plan v1 around it.
 
-Do not add `src/net/`, a server or a network dependency before Phase 7.
+Do not add `src/net/`, a server or a network dependency before Phase 8.

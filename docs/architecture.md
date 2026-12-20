@@ -162,7 +162,9 @@ They exist only in development, behind `import.meta.env.DEV`.
 
 - lil-gui changes the tuning live. Copy the good values to `src/data/` manually.
 - Keys: F2 physics lines, F3 pixel pipeline off, F4 free camera.
-- URL parameters: `?seed=123&bots=7&replay=<file>`.
+
+URL parameters set the start state. `?seed=123` comes in Phase 1, `bots=7` in Phase 4 and `replay=<file>` in Phase 6. F4
+comes after Phase 1.
 
 ## Architecture Checklist
 

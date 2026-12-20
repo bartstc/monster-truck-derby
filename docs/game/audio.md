@@ -16,7 +16,7 @@ the range, like a gear change.
 
 - **Phase 1:** a synthesizer. The firing frequency of a four-stroke engine is `rpm / 60 × cylinders / 2`. A V8 at
   1000 rpm has 66.7 Hz. Use a sawtooth, a lowpass that opens with the throttle, and noise.
-- **Phase 6:** 4–6 loops at different rpm. Crossfade the two nearest loops, and change the pitch of each by
+- **Phase 7:** 4–6 loops at different rpm. Crossfade the two nearest loops, and change the pitch of each by
   `rpm / loopRpm`.
 
 ## Crashes
@@ -47,4 +47,4 @@ The randomness here uses `Math.random`, never the generator of the sim.
 
 Do not distribute the Sonniss sounds as a library. Write the license version and the download date in `ASSETS.md`.
 
-ZzFX is not installed. Phase 1 adds it when it is necessary.
+ZzFX is not installed. The engine sound of Phase 1 is a Web Audio synthesizer and does not need it.

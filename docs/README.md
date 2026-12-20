@@ -14,6 +14,7 @@ A new agent or developer starts here. The agents keep it up to date as part of e
 | What is the game? What are the rules and controls? | [game/game-design.md](./game/game-design.md)                                                         |
 | How does the picture get its look?                 | [game/rendering.md](./game/rendering.md)                                                             |
 | How do the truck, the damage and the crush work?   | [game/physics.md](./game/physics.md)                                                                 |
+| How do truck types and their powers fit in?        | [game/characters.md](./game/characters.md)                                                           |
 | How do the bots think?                             | [game/bot-ai.md](./game/bot-ai.md)                                                                   |
 | What makes the sim deterministic?                  | [game/multiplayer.md](./game/multiplayer.md)                                                         |
 | How does the sound work?                           | [game/audio.md](./game/audio.md)                                                                     |

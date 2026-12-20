@@ -23,7 +23,7 @@ Game rules, bots and balance belong to the sim tier. The appearance of a screen 
 result of a match. It asserts a direction: the speed increases, the HP decreases.
 
 **2.2 The start state comes from the URL.** `?seed=123&bots=1` gives a short match with a known start. A test does not
-change the internals of the game. The parameters come in Phase 1.
+change the internals of the game. The `seed` parameter comes in Phase 1 and `bots` in Phase 4.
 
 **2.3 The HUD is the readable state.** A test cannot read the canvas. If a test needs a value that the HUD does not show,
 the test is probably in the wrong tier.

@@ -38,18 +38,47 @@ world.step(eventQueue);
 | Parameter                       | Start value                                      |
 | ------------------------------- | ------------------------------------------------ |
 | Half size of the chassis        | 1.1 × 0.45 × 1.9 m                               |
+| Mass                            | 3,000 kg, with 70% of it low in the chassis      |
 | Wheel radius                    | 0.8 m                                            |
 | Suspension rest length, travel  | 0.7 m, 0.6 m                                     |
 | Suspension stiffness            | 25–35 (soft)                                     |
 | Compression, relaxation damping | 2.5, 3.5                                         |
-| Friction slip                   | 3.0 front, 2.5 rear                              |
-| Side friction stiffness         | 0.8, with handbrake 0.35                         |
+| Maximum suspension force        | 40,000 N for each wheel                          |
+| Friction slip                   | 3.0 front, 2.5 rear, with handbrake 1.6 rear     |
+| Side friction stiffness         | 0.8, with handbrake 0.35 rear                    |
+| Brake                           | 150 for each wheel                               |
 | Engine force                    | 9,000 N for each rear wheel, ×1.6 with boost     |
+| Top speed                       | 25 m/s, 32 m/s with boost, 10 m/s in reverse     |
 | Maximum steer                   | 0.55 rad, 3 rad/s at most, 40% less above 20 m/s |
 | Gravity scale                   | 1.6                                              |
 
+The engine force decreases to zero over the last 30% of the top speed. Rapier itself has no limit of the speed.
+
+A temporary script measured these facts with Rapier 0.21.0:
+
+- **Suspension force.** The default limit of Rapier is 6,000 N. With it, a truck of 2,000 kg or more sinks to its
+  chassis.
+  With 20,000 N, the truck flips at the landing from the ramp. With 40,000 N, it lands on its wheels.
+- **Handbrake.** The side friction stiffness alone gives almost no drift. The rear friction slip makes the drift, and
+  the
+  change is sudden: 2.0 holds, and 1.6 slides.
+- **Steer sign.** With +Z forward, a positive wheel angle turns the truck to +X, and this is its left side. A command
+  with a positive steer means right, so the sim changes the sign.
+
 **Center of mass.** Rapier calculates it from the colliders. Add a small heavy collider low in the chassis, or use
 `setAdditionalMassProperties`. A low center of mass and a tall body give much tilt without constant rollovers.
+
+## Throttle and Brake
+
+The direction keys give only a throttle. When the throttle is opposite to the movement, the sim brakes. When the truck
+almost stands, the same throttle drives it in the other direction. The rule is in the sim, so bots get it too. The
+keyboard does not use the `brake` field of the command.
+
+## Collision Groups
+
+The arena and the trucks have separate groups, for the colliders and for the rays of the wheels. In a script, a truck
+without the truck group in its mask went through another truck and stayed on the ground. Some characters need this
+([characters.md](./characters.md)).
 
 ## Arcade Assists
 
@@ -58,10 +87,11 @@ The assists are in `src/sim/vehicle/assists.ts` and run each tick.
 - **Air control.** When no wheel touches, apply torque from steer and throttle (pitch ±4,000 N·m, yaw ±3,000 N·m). Add
   a weak torque toward upright, so that most jumps land on the wheels.
 - **Self-right.** When `up · worldUp` is less than 0.3 and the speed is less than 2 m/s for 1.5 s, lift and turn the
-  truck. A key does the same with a cooldown of 3 s.
+  truck. The `flip` command does the same with a cooldown of 3 s.
 - **Downforce.** When all wheels touch, apply `F = k · v²` with `k` approximately 4.
-- **Boost.** More engine force, a small impulse at the start, and a meter that empties.
-- **Jump** (optional). An upward impulse of `mass × 6 m/s` when 3 or more wheels touch, with a cooldown.
+- **Boost.** More engine force, a small impulse at the start, and a meter that empties. The meter fills slowly again.
+- **Jump** (not decided). The dev decides after the first drive. An upward impulse of `mass × 6 m/s` when 3 or more
+  wheels touch, with a cooldown.
 
 The extra lean of the body (3–6°) is visual. The renderer calculates it from the suspension lengths.
 
@@ -126,4 +156,4 @@ Ragdolls (stick figures of 6–10 points) are in `src/render/fx/`, not in the si
 ## Open Questions
 
 - It is not verified that a vehicle controller continues after `World.restoreSnapshot()`. It is probably necessary to
-  create it again on the restored chassis. Phase 5 tests this.
+  create it again on the restored chassis. Phase 6 tests this.

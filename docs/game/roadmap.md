@@ -17,13 +17,18 @@ The template code is removed. The layers, the lint rules and the docs exist.
 ## Phase 1 — One truck
 
 The Rapier truck with 4 wheels, keyboard commands, the snapped camera with the sub-pixel offset, `RenderPixelatedPass`
-at 480×270, tire tracks, a placeholder engine sound, URL parameters, and the debug tools.
+at 480×270, tire tracks, a placeholder engine sound, the `seed` URL parameter, the debug tools, and the golden hash in
+Node. The spec is in [`specs/005-one-truck/`](../../specs/005-one-truck/requirements.md).
+
+The phase has three milestones: drive, look, and the rest. The dev plays each one before the next one starts.
 
 This phase also creates `src/sim/math/det.ts`, when the steering first needs it.
 
 - [ ] The truck drives, drifts with the handbrake and bounces on a ramp.
 - [ ] A recording of 10 s shows no shimmer on static geometry, at a stable 60 fps.
 - [ ] The tracks fade.
+- [ ] The golden hash test passes in Node.
+- [ ] The dev decided if the game has a jump (key E).
 
 ## Phase 2 — Look
 
@@ -50,7 +55,17 @@ Bots, difficulty, countdown, Last Truck Standing, HUD, results and powerups.
 - [ ] Bots get free within 3 s.
 - [ ] 8 bots have a winner in 95% of the seeds or more.
 
-## Phase 5 — Determinism
+## Phase 5 — Characters
+
+Truck types with their own tuning, look and power: the ability key, status effects such as stun, the choice of a truck in
+the menu, and bots that use the powers. Refer to [characters.md](./characters.md). Phase 6 comes after this phase, so that
+its replay and serialization tests also cover the powers.
+
+- [ ] Two characters with different powers work in a match against bots.
+- [ ] A new character with an existing power needs only data and a model.
+- [ ] No character wins more than 60% of the matches between bots of equal difficulty.
+
+## Phase 6 — Determinism
 
 Audit of the math and the randomness, binary serialization, replay, the golden hash in Chromium and Firefox, and a
 restore with vehicle controllers.
@@ -60,14 +75,14 @@ restore with vehicle controllers.
 
 Do not wait for this phase to follow the rules in [multiplayer.md](./multiplayer.md). This phase proves them.
 
-## Phase 6 — Audio and polish
+## Phase 7 — Audio and polish
 
 Engine loops, squeal, announcer, music, settings (volume, keys), arena details and performance.
 
 - [ ] The performance budget in [architecture.md](../architecture.md) is met.
 - [ ] A playtest says that the game is heavy and fun.
 
-## Phase 7 — Online (future)
+## Phase 8 — Online (future)
 
 A Colyseus room that runs `sim/` in Node, prediction of the own truck, interpolation of other trucks, and a lobby.
 

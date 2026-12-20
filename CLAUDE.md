@@ -11,7 +11,7 @@ A browser game: one arena, monster trucks, the player against bots, and the last
 - `docs/shortcuts.md` — what is temporary, incomplete or not verified
 - `docs/architecture.md` — the layers, the frame loop and the data flow
 - `docs/game/roadmap.md` — the phases. Current phase: **1**
-- The file for your task in `docs/game/`: `rendering`, `physics`, `bot-ai`, `multiplayer`, `audio`, `game-design`
+- The file for your task in `docs/game/`: `rendering`, `physics`, `bot-ai`, `multiplayer`, `audio`, `game-design`, `characters`
 
 ## Stack
 
@@ -42,7 +42,7 @@ Never break these rules. If a task needs an exception, stop and ask.
 6. React never renders for each frame. The game writes the HUD snapshot to Zustand at 10 Hz or less.
 7. Code that runs each tick or each frame allocates no objects. Reuse scratch objects.
 8. The scene renders at 480×270 with an integer upscale. The camera is orthographic and snapped. No MSAA, mipmaps or linear filtering.
-9. Each color on the screen comes from the active palette in `src/data/palettes/`.
+9. Each color on the screen comes from the active palette in `src/data/palettes/`. Until the palette pass of Phase 2, light and edges are an exception (D010).
 10. Each asset is CC0, MIT, or royalty-free without attribution. It has a row in `ASSETS.md` and a `License.txt` next to it.
 11. The Rapier version is exact. A new version needs a new golden hash and the approval of the dev.
 12. Gameplay numbers are in `src/data/*.json`, not in code. If you are not sure about a value, expose it in lil-gui and report the value that you selected.
