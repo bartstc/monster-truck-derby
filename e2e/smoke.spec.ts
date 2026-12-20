@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-test("starts a match and draws at the art resolution", async ({
+test("starts a match and draws at an integer multiple of the art resolution", async ({
   menuPage,
   matchPage,
   errors,
@@ -9,7 +9,8 @@ test("starts a match and draws at the art resolution", async ({
   await menuPage.startMatch();
 
   await expect(matchPage.canvas).toBeVisible();
-  await expect(matchPage.canvas).toHaveAttribute("width", "480");
-  await expect(matchPage.canvas).toHaveAttribute("height", "270");
+  // The viewport is 1280×720, so the largest integer scale of 480×270 is 2.
+  await expect(matchPage.canvas).toHaveAttribute("width", "960");
+  await expect(matchPage.canvas).toHaveAttribute("height", "540");
   expect(errors).toEqual([]);
 });

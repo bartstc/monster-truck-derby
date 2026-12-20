@@ -1,0 +1,29 @@
+{
+  "gravityScale": 1.6,
+  "halfSize": 50,
+  "wall": { "thickness": 4, "visibleHeight": 1.2, "colliderHeight": 40 },
+  "ramps": [
+    {
+      "x": 0,
+      "z": 8,
+      "yawRad": 3.14159265,
+      "width": 8,
+      "length": 9,
+      "height": 2.4
+    },
+    {
+      "x": -26,
+      "z": -20,
+      "yawRad": 1.57079633,
+      "width": 10,
+      "length": 14,
+      "height": 4
+    }
+  ],
+  "blocks": [
+    { "x": 22, "z": 14, "halfWidth": 3, "halfHeight": 1.4, "halfLength": 1.5 },
+    { "x": 26, "z": -22, "halfWidth": 1.5, "halfHeight": 1.4, "halfLength": 4 },
+    { "x": -24, "z": 20, "halfWidth": 2, "halfHeight": 1.4, "halfLength": 2 }
+  ],
+  "spawns": [{ "x": 0, "y": 1.6, "z": 36, "yawRad": 3.14159265 }]
+}

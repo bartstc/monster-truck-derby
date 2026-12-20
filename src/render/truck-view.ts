@@ -1,0 +1,189 @@
+import {
+  type BufferGeometry,
+  Group,
+  InstancedMesh,
+  type Material,
+  MathUtils,
+  Matrix4,
+  Mesh,
+  PointLight,
+  Quaternion,
+  Vector3,
+} from "three";
+
+import { type TruckState } from "@/sim/types";
+import { type TruckTuning } from "@/sim/vehicle/truck";
+
+import { type PaintAtlas, type Ramps } from "./paint-map";
+import {
+  createBodyGeometry,
+  createBrakeLampGeometry,
+  createFlameGeometry,
+  createStrutGeometry,
+  createWheelGeometry,
+  exhaustZ,
+} from "./truck-geometry";
+
+const UP = new Vector3(0, 1, 0);
+const AXLE_THICKNESS = 0.2;
+const SHOCK_THICKNESS = 0.15;
+/** The flames change their length in steps, as in a pixel animation. In meters. */
+const FLAME_LENGTHS = [1.3, 0.9, 1.6, 1.1];
+const TICKS_PER_FLAME = 5;
+/** Two axles, and one shock absorber for each wheel. */
+const STRUT_COUNT = 6;
+
+/** The `rearGlow` values in `src/data/render.json`. */
+export interface RearGlowTuning {
+  brakeIntensity: number;
+  boostIntensity: number;
+  /** The reach of the light in meters. */
+  distance: number;
+}
+
+/** The shape of a truck. The shared materials come from the renderer. */
+export class TruckView {
+  readonly object = new Group();
+  private readonly geometries: BufferGeometry[];
+  /** Same order as `TruckState.wheels`. */
+  private readonly wheels: Mesh[] = [];
+  private readonly struts: InstancedMesh;
+  /** Visible only during the boost. */
+  private readonly flames: Mesh;
+  private readonly brakeLamps: Mesh;
+  /** The light of the flames and the brake lamps on the floor. */
+  private readonly rearGlow: PointLight;
+
+  private readonly target = new Quaternion();
+  private readonly from = new Vector3();
+  private readonly to = new Vector3();
+  private readonly direction = new Vector3();
+  private readonly scale = new Vector3();
+  private readonly rotation = new Quaternion();
+  private readonly matrix = new Matrix4();
+
+  constructor(
+    private readonly size: TruckTuning["body"],
+    material: Material,
+    glowMaterial: Material,
+    atlas: PaintAtlas,
+    ramps: Ramps,
+    private readonly glowTuning: RearGlowTuning
+  ) {
+    const body = createBodyGeometry(size, ramps, atlas);
+    const wheel = createWheelGeometry(size, ramps, atlas);
+    const strut = createStrutGeometry(ramps, atlas);
+    const flame = createFlameGeometry(size, ramps, atlas);
+    const lamps = createBrakeLampGeometry(size, ramps, atlas);
+    this.geometries = [body, wheel, strut, flame, lamps];
+
+    this.object.add(new Mesh(body, material));
+    for (let i = 0; i < 4; i++) {
+      const mesh = new Mesh(wheel, material);
+      // Steer first, and then spin around the axle.
+      mesh.rotation.order = "YXZ";
+      mesh.position.x = i % 2 === 0 ? size.wheelX : -size.wheelX;
+      mesh.position.z = i < 2 ? size.wheelZ : -size.wheelZ;
+      this.wheels.push(mesh);
+      this.object.add(mesh);
+    }
+    this.struts = new InstancedMesh(strut, material, STRUT_COUNT);
+    this.struts.frustumCulled = false;
+    this.object.add(this.struts);
+
+    for (const child of this.object.children) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+
+    // After the loop, because lights have no shadow.
+    this.flames = new Mesh(flame, glowMaterial);
+    this.flames.position.z = exhaustZ(size);
+    this.brakeLamps = new Mesh(lamps, glowMaterial);
+    this.rearGlow = new PointLight(ramps.magenta[1]);
+    this.rearGlow.position.set(0, 0.3, exhaustZ(size) - 0.7);
+    this.object.add(this.flames, this.brakeLamps, this.rearGlow);
+  }
+
+  /** Shows the truck between two ticks. */
+  update(
+    prev: Readonly<TruckState>,
+    curr: Readonly<TruckState>,
+    alpha: number,
+    tick: number
+  ): void {
+    const { object, target } = this;
+    object.position.set(
+      MathUtils.lerp(prev.pos.x, curr.pos.x, alpha),
+      MathUtils.lerp(prev.pos.y, curr.pos.y, alpha),
+      MathUtils.lerp(prev.pos.z, curr.pos.z, alpha)
+    );
+    target.set(curr.rot.x, curr.rot.y, curr.rot.z, curr.rot.w);
+    object.quaternion
+      .set(prev.rot.x, prev.rot.y, prev.rot.z, prev.rot.w)
+      .slerp(target, alpha);
+
+    for (let i = 0; i < this.wheels.length; i++) {
+      const from = prev.wheels[i];
+      const to = curr.wheels[i];
+      const { position, rotation } = this.wheels[i];
+      position.y =
+        this.size.wheelY -
+        MathUtils.lerp(from.suspensionLength, to.suspensionLength, alpha);
+      rotation.y = MathUtils.lerp(from.steerRad, to.steerRad, alpha);
+      rotation.x = MathUtils.lerp(from.spinRad, to.spinRad, alpha);
+    }
+    this.updateStruts();
+    this.updateLights(curr, tick);
+  }
+
+  dispose(): void {
+    for (const geometry of this.geometries) geometry.dispose();
+    this.struts.dispose();
+  }
+
+  private updateLights(
+    { boostActive, brakeLights }: Readonly<TruckState>,
+    tick: number
+  ): void {
+    const { flames, brakeLamps, rearGlow, glowTuning } = this;
+    const step = Math.floor(tick / TICKS_PER_FLAME) % FLAME_LENGTHS.length;
+    flames.visible = boostActive;
+    flames.scale.z = FLAME_LENGTHS[step];
+    brakeLamps.visible = brakeLights;
+
+    // AIDEV-NOTE: Change only the intensity. A change of `visible` compiles all materials again.
+    rearGlow.intensity = Math.max(
+      boostActive ? glowTuning.boostIntensity * FLAME_LENGTHS[step] : 0,
+      brakeLights ? glowTuning.brakeIntensity : 0
+    );
+    rearGlow.distance = glowTuning.distance;
+  }
+
+  private updateStruts(): void {
+    const { wheels, from, to, size } = this;
+    for (let axle = 0; axle < 2; axle++) {
+      from.copy(wheels[axle * 2].position);
+      to.copy(wheels[axle * 2 + 1].position);
+      this.setStrut(axle, AXLE_THICKNESS);
+    }
+    for (let i = 0; i < wheels.length; i++) {
+      const { x, y, z } = wheels[i].position;
+      from.set(x * 0.45, size.halfHeight * 0.5, z * 0.8);
+      to.set(x * 0.62, y, z);
+      this.setStrut(2 + i, SHOCK_THICKNESS);
+    }
+    this.struts.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Stretches a strut between `from` and `to`. */
+  private setStrut(index: number, thickness: number): void {
+    const { from, to, direction } = this;
+    direction.subVectors(to, from);
+    const length = direction.length();
+    this.rotation.setFromUnitVectors(UP, direction.divideScalar(length));
+    this.scale.set(thickness, length, thickness);
+    this.matrix.compose(from, this.rotation, this.scale);
+    this.struts.setMatrixAt(index, this.matrix);
+  }
+}

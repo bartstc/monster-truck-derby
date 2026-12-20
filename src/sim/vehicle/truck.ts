@@ -1,0 +1,251 @@
+import RAPIER, {
+  type DynamicRayCastVehicleController,
+  type RigidBody,
+  type World,
+} from "@dimforge/rapier3d-compat";
+
+import { type SpawnPoint } from "../arena";
+import { NO_CONTACT_GROUPS, TRUCK_GROUPS } from "../collision-groups";
+import { detCos, detSin } from "../math/det";
+import { copyQuat, copyVec, dot, forwardOf } from "../math/vec";
+import { type EntityId, type Quat, type TruckState } from "../types";
+
+/** The data of one truck type, `src/data/trucks/<type>.json`. Lengths in m, speeds in m/s. */
+export interface TruckTuning {
+  /** The sim reads these values only when it creates the truck. */
+  body: {
+    halfWidth: number;
+    halfHeight: number;
+    halfLength: number;
+    massKg: number;
+    /** Share of the mass in a flat box at `lowMassY`. */
+    lowMassShare: number;
+    lowMassY: number;
+    friction: number;
+    restitution: number;
+    wheelRadius: number;
+    wheelWidth: number;
+    /** The connection points of the wheels, relative to the chassis center. */
+    wheelX: number;
+    wheelY: number;
+    wheelZ: number;
+  };
+  suspension: {
+    restLength: number;
+    travel: number;
+    stiffness: number;
+    compressionDamping: number;
+    relaxationDamping: number;
+    /** The default of Rapier (6,000 N) does not hold a truck of 2,000 kg or more. */
+    maxForceN: number;
+  };
+  engine: {
+    forcePerRearWheelN: number;
+    topSpeed: number;
+    reverseTopSpeed: number;
+    /** The force fades to 0 over this last share of the top speed. */
+    fadeShare: number;
+  };
+  steering: {
+    maxSteerRad: number;
+    rateRadPerSecond: number;
+    fastSpeed: number;
+    /** Above `fastSpeed`, the maximum angle is smaller by this share. */
+    fastReduction: number;
+  };
+  brakes: { brake: number; rollingBrake: number; standSpeed: number };
+  grip: {
+    frontSlip: number;
+    rearSlip: number;
+    handbrakeRearSlip: number;
+    sideStiffness: number;
+    handbrakeRearSideStiffness: number;
+  };
+  boost: {
+    forceFactor: number;
+    topSpeed: number;
+    startSpeedIncrease: number;
+    restartSeconds: number;
+    durationSeconds: number;
+    fillSeconds: number;
+  };
+  assists: {
+    airPitchTorqueNm: number;
+    airYawTorqueNm: number;
+    airUprightTorqueNm: number;
+    /** Force = downforce × speed². */
+    downforce: number;
+  };
+  selfRight: {
+    maxUpDot: number;
+    maxSpeed: number;
+    waitSeconds: number;
+    durationSeconds: number;
+    liftHeight: number;
+    cooldownSeconds: number;
+  };
+}
+
+export interface TruckSpawn {
+  type: string;
+  tuning: TruckTuning;
+  point: SpawnPoint;
+}
+
+export interface Truck {
+  readonly tuning: TruckTuning;
+  readonly body: RigidBody;
+  readonly vehicle: DynamicRayCastVehicleController;
+  /** The entry in the current `SimState`. */
+  readonly state: TruckState;
+}
+
+export const WHEEL_COUNT = 4;
+export const isFrontWheel = (index: number): boolean => index < 2;
+
+const DOWN = { x: 0, y: -1, z: 0 };
+const AXLE = { x: -1, y: 0, z: 0 };
+const forward = { x: 0, y: 0, z: 0 };
+
+/** Yaw, and then roll around the forward axis. */
+const spawnRotation = (point: SpawnPoint): Quat => {
+  const roll = point.rollRad ?? 0;
+  const sy = detSin(point.yawRad / 2);
+  const cy = detCos(point.yawRad / 2);
+  const sr = detSin(roll / 2);
+  const cr = detCos(roll / 2);
+  return { x: sy * sr, y: sy * cr, z: cy * sr, w: cy * cr };
+};
+
+export const createTruckState = (
+  id: EntityId,
+  spawn: TruckSpawn
+): TruckState => {
+  const { x, y, z } = spawn.point;
+  const rot = spawnRotation(spawn.point);
+  return {
+    id,
+    type: spawn.type,
+    pos: { x, y, z },
+    rot,
+    vel: { x: 0, y: 0, z: 0 },
+    angVel: { x: 0, y: 0, z: 0 },
+    speed: 0,
+    wheels: Array.from({ length: WHEEL_COUNT }, () => ({
+      contact: false,
+      suspensionLength: spawn.tuning.suspension.restLength,
+      steerRad: 0,
+      spinRad: 0,
+    })),
+    brakeLights: false,
+    boostMeter: 1,
+    boostActive: false,
+    boostReady: true,
+    boostRestartTicks: 0,
+    selfRightPhase: "idle",
+    selfRightTicks: 0,
+    flipCooldownTicks: 0,
+    rightingFromPos: { x, y, z },
+    rightingFromRot: { ...rot },
+    rightingToRot: { ...rot },
+  };
+};
+
+export const createTruck = (
+  world: World,
+  state: TruckState,
+  tuning: TruckTuning
+): Truck => {
+  const size = tuning.body;
+  const body = world.createRigidBody(
+    RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(state.pos.x, state.pos.y, state.pos.z)
+      .setRotation(state.rot)
+      .setCcdEnabled(true)
+      .setCanSleep(false)
+  );
+  world.createCollider(
+    RAPIER.ColliderDesc.cuboid(size.halfWidth, size.halfHeight, size.halfLength)
+      .setMass(size.massKg * (1 - size.lowMassShare))
+      .setFriction(size.friction)
+      .setRestitution(size.restitution)
+      .setCollisionGroups(TRUCK_GROUPS),
+    body
+  );
+  world.createCollider(
+    RAPIER.ColliderDesc.cuboid(size.halfWidth, 0.1, size.halfLength)
+      .setTranslation(0, size.lowMassY, 0)
+      .setMass(size.massKg * size.lowMassShare)
+      .setCollisionGroups(NO_CONTACT_GROUPS),
+    body
+  );
+
+  const vehicle = world.createVehicleController(body);
+  vehicle.indexUpAxis = 1;
+  vehicle.setIndexForwardAxis = 2;
+  for (let i = 0; i < WHEEL_COUNT; i++) {
+    const connection = {
+      x: i % 2 === 0 ? size.wheelX : -size.wheelX,
+      y: size.wheelY,
+      z: isFrontWheel(i) ? size.wheelZ : -size.wheelZ,
+    };
+    vehicle.addWheel(
+      connection,
+      DOWN,
+      AXLE,
+      tuning.suspension.restLength,
+      size.wheelRadius
+    );
+  }
+
+  return { tuning, body, vehicle, state };
+};
+
+/** Copies the result of the physics step to the state. */
+export const readTruck = ({ body, vehicle, state }: Truck): void => {
+  body.translation(state.pos);
+  body.rotation(state.rot);
+  body.linvel(state.vel);
+  body.angvel(state.angVel);
+  forwardOf(state.rot, forward);
+  state.speed = dot(state.vel, forward);
+
+  for (let i = 0; i < WHEEL_COUNT; i++) {
+    const wheel = state.wheels[i];
+    wheel.contact = vehicle.wheelIsInContact(i);
+    wheel.suspensionLength =
+      vehicle.wheelSuspensionLength(i) ?? wheel.suspensionLength;
+    wheel.steerRad = vehicle.wheelSteering(i) ?? 0;
+    wheel.spinRad = vehicle.wheelRotation(i) ?? 0;
+  }
+};
+
+export const copyTruckState = (
+  from: Readonly<TruckState>,
+  out: TruckState
+): void => {
+  out.id = from.id;
+  out.type = from.type;
+  copyVec(from.pos, out.pos);
+  copyQuat(from.rot, out.rot);
+  copyVec(from.vel, out.vel);
+  copyVec(from.angVel, out.angVel);
+  out.speed = from.speed;
+  for (let i = 0; i < WHEEL_COUNT; i++) {
+    out.wheels[i].contact = from.wheels[i].contact;
+    out.wheels[i].suspensionLength = from.wheels[i].suspensionLength;
+    out.wheels[i].steerRad = from.wheels[i].steerRad;
+    out.wheels[i].spinRad = from.wheels[i].spinRad;
+  }
+  out.brakeLights = from.brakeLights;
+  out.boostMeter = from.boostMeter;
+  out.boostActive = from.boostActive;
+  out.boostReady = from.boostReady;
+  out.boostRestartTicks = from.boostRestartTicks;
+  out.selfRightPhase = from.selfRightPhase;
+  out.selfRightTicks = from.selfRightTicks;
+  out.flipCooldownTicks = from.flipCooldownTicks;
+  copyVec(from.rightingFromPos, out.rightingFromPos);
+  copyQuat(from.rightingFromRot, out.rightingFromRot);
+  copyQuat(from.rightingToRot, out.rightingToRot);
+};

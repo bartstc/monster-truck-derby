@@ -1,0 +1,12 @@
+{
+  "name": "Neon Night",
+  "ramps": {
+    "ink": ["#0b0a1e"],
+    "violet": ["#24144a", "#43268a", "#6a42cc", "#8c7cf5"],
+    "navy": ["#141a42", "#26337a", "#4259b0"],
+    "chrome": ["#8ea6e0", "#d3e6ff"],
+    "cyan": ["#14589c", "#22b4ea", "#82f4ff"],
+    "magenta": ["#8a1f86", "#e43ccb", "#ff92e6"],
+    "acid": ["#1c7a62", "#62f291"]
+  }
+}

@@ -8,7 +8,7 @@ body,
 body {
   overflow: hidden;
   background: var(--ink-0);
-  color: var(--steel-2);
+  color: var(--chrome-0);
   font-family: monospace;
 }
 

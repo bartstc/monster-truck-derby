@@ -1,0 +1,71 @@
+{
+  "body": {
+    "halfWidth": 1.1,
+    "halfHeight": 0.45,
+    "halfLength": 2.35,
+    "massKg": 3000,
+    "lowMassShare": 0.7,
+    "lowMassY": -0.35,
+    "friction": 0.3,
+    "restitution": 0.2,
+    "wheelRadius": 0.8,
+    "wheelWidth": 0.85,
+    "wheelX": 1.4,
+    "wheelY": 0,
+    "wheelZ": 1.7
+  },
+  "suspension": {
+    "restLength": 0.7,
+    "travel": 0.6,
+    "stiffness": 30,
+    "compressionDamping": 2.5,
+    "relaxationDamping": 3.5,
+    "maxForceN": 40000
+  },
+  "engine": {
+    "forcePerRearWheelN": 18000,
+    "topSpeed": 25,
+    "reverseTopSpeed": 10,
+    "fadeShare": 0.3
+  },
+  "steering": {
+    "maxSteerRad": 0.6,
+    "rateRadPerSecond": 3,
+    "fastSpeed": 20,
+    "fastReduction": 0.4
+  },
+  "brakes": {
+    "brake": 150,
+    "rollingBrake": 5,
+    "standSpeed": 1
+  },
+  "grip": {
+    "frontSlip": 3,
+    "rearSlip": 2.5,
+    "handbrakeRearSlip": 1.6,
+    "sideStiffness": 0.8,
+    "handbrakeRearSideStiffness": 0.35
+  },
+  "boost": {
+    "forceFactor": 1.5,
+    "topSpeed": 32,
+    "startSpeedIncrease": 3,
+    "restartSeconds": 1,
+    "durationSeconds": 3,
+    "fillSeconds": 10
+  },
+  "assists": {
+    "airPitchTorqueNm": 6000,
+    "airYawTorqueNm": 4200,
+    "airUprightTorqueNm": 2000,
+    "downforce": 4
+  },
+  "selfRight": {
+    "maxUpDot": 0.3,
+    "maxSpeed": 2,
+    "waitSeconds": 1.5,
+    "durationSeconds": 0.4,
+    "liftHeight": 1.5,
+    "cooldownSeconds": 3
+  }
+}

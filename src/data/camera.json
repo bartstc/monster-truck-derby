@@ -1,0 +1,8 @@
+{
+  "viewHeight": 18,
+  "pitchDeg": 37,
+  "yawDeg": 45,
+  "distance": 100,
+  "followRatePerSecond": 6,
+  "lookAheadSeconds": 0.35
+}

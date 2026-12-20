@@ -1,0 +1,12 @@
+{
+  "outline": { "depthEdgeStrength": 0.95, "normalEdgeStrength": 0.25 },
+  "light": {
+    "sunX": -0.35,
+    "sunY": 1,
+    "sunZ": 0.6,
+    "sunIntensity": 3,
+    "ambientIntensity": 5
+  },
+  "rearGlow": { "brakeIntensity": 25, "boostIntensity": 25, "distance": 7 },
+  "tracks": { "segmentLength": 0.5, "fadeSeconds": 9, "widthShare": 0.8 }
+}

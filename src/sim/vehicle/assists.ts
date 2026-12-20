@@ -1,0 +1,203 @@
+import { DT } from "../constants";
+import {
+  copyQuat,
+  copyVec,
+  forwardOf,
+  leftOf,
+  length,
+  upOf,
+} from "../math/vec";
+import {
+  type InputCommand,
+  type Quat,
+  type TruckState,
+  type Vec3,
+} from "../types";
+
+import { type Truck, type TruckTuning } from "./truck";
+
+// Scratch objects. Each function fills them before it reads them.
+const up: Vec3 = { x: 0, y: 0, z: 0 };
+const left: Vec3 = { x: 0, y: 0, z: 0 };
+const forward: Vec3 = { x: 0, y: 0, z: 0 };
+const vector: Vec3 = { x: 0, y: 0, z: 0 };
+const rotation: Quat = { x: 0, y: 0, z: 0, w: 1 };
+const ZERO: Readonly<Vec3> = { x: 0, y: 0, z: 0 };
+
+const ticks = (seconds: number): number => Math.round(seconds / DT);
+
+const setScaled = (out: Vec3, v: Readonly<Vec3>, scale: number): Vec3 => {
+  out.x = v.x * scale;
+  out.y = v.y * scale;
+  out.z = v.z * scale;
+  return out;
+};
+
+const updateBoost = (
+  { body, state }: Truck,
+  held: boolean,
+  tuning: TruckTuning["boost"]
+): void => {
+  if (state.boostRestartTicks > 0) state.boostRestartTicks -= 1;
+  if (!held) state.boostReady = true;
+
+  if (state.boostActive) {
+    state.boostActive = held && state.boostMeter > 0;
+  } else if (held && state.boostReady && state.boostMeter > 0) {
+    state.boostActive = true;
+    state.boostReady = false;
+    if (state.boostRestartTicks === 0) {
+      state.boostRestartTicks = ticks(tuning.restartSeconds);
+      forwardOf(state.rot, forward);
+      const impulse = body.mass() * tuning.startSpeedIncrease;
+      body.applyImpulse(setScaled(vector, forward, impulse), true);
+    }
+  }
+
+  state.boostMeter = state.boostActive
+    ? Math.max(0, state.boostMeter - DT / tuning.durationSeconds)
+    : Math.min(1, state.boostMeter + DT / tuning.fillSeconds);
+};
+
+/** Writes the upright rotation with the same heading to `out`. */
+const uprightRotation = (rot: Readonly<Quat>, out: Quat): void => {
+  forwardOf(rot, forward);
+  let { x, z } = forward;
+  let size = Math.sqrt(x * x + z * z);
+  if (size < 0.1) {
+    // The nose points up or down. Then the roof or the floor shows the heading.
+    upOf(rot, up);
+    const sign = forward.y > 0 ? -1 : 1;
+    x = up.x * sign;
+    z = up.z * sign;
+    size = Math.sqrt(x * x + z * z);
+  }
+  // Half-angle formulas: x / size is the sine of the yaw, and z / size is its cosine.
+  const cos = z / size;
+  out.x = 0;
+  out.y = Math.sqrt(Math.max(0, (1 - cos) / 2)) * (x < 0 ? -1 : 1);
+  out.z = 0;
+  out.w = Math.sqrt(Math.max(0, (1 + cos) / 2));
+};
+
+const startRighting = (
+  state: TruckState,
+  tuning: TruckTuning["selfRight"]
+): void => {
+  state.selfRightPhase = "righting";
+  state.selfRightTicks = 0;
+  state.flipCooldownTicks = ticks(tuning.cooldownSeconds);
+  copyVec(state.pos, state.rightingFromPos);
+  copyQuat(state.rot, state.rightingFromRot);
+  uprightRotation(state.rot, state.rightingToRot);
+};
+
+/** Moves the body directly, because an impulse is not reliable next to a wall. */
+const moveRighting = (
+  { body, state }: Truck,
+  tuning: TruckTuning["selfRight"]
+): void => {
+  state.selfRightTicks += 1;
+  const share = Math.min(
+    1,
+    state.selfRightTicks / ticks(tuning.durationSeconds)
+  );
+  const from = state.rightingFromRot;
+  const to = state.rightingToRot;
+  const cos = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w;
+  const a = 1 - share;
+  const b = cos < 0 ? -share : share;
+  rotation.x = from.x * a + to.x * b;
+  rotation.y = from.y * a + to.y * b;
+  rotation.z = from.z * a + to.z * b;
+  rotation.w = from.w * a + to.w * b;
+  const scale =
+    1 /
+    Math.sqrt(
+      rotation.x * rotation.x +
+        rotation.y * rotation.y +
+        rotation.z * rotation.z +
+        rotation.w * rotation.w
+    );
+  rotation.x *= scale;
+  rotation.y *= scale;
+  rotation.z *= scale;
+  rotation.w *= scale;
+
+  copyVec(state.rightingFromPos, vector);
+  vector.y += tuning.liftHeight * share;
+  body.setTranslation(vector, true);
+  body.setRotation(rotation, true);
+  body.setLinvel(ZERO, true);
+  body.setAngvel(ZERO, true);
+
+  if (share === 1) {
+    state.selfRightPhase = "idle";
+    state.selfRightTicks = 0;
+  }
+};
+
+const updateSelfRight = (
+  truck: Truck,
+  flip: boolean,
+  tuning: TruckTuning["selfRight"]
+): void => {
+  const { state } = truck;
+  if (state.flipCooldownTicks > 0) state.flipCooldownTicks -= 1;
+
+  if (state.selfRightPhase !== "righting") {
+    upOf(state.rot, up);
+    const lies = up.y < tuning.maxUpDot && length(state.vel) < tuning.maxSpeed;
+    state.selfRightPhase = lies ? "lying" : "idle";
+    state.selfRightTicks = lies ? state.selfRightTicks + 1 : 0;
+
+    const waited = state.selfRightTicks >= ticks(tuning.waitSeconds);
+    if (waited || (flip && state.flipCooldownTicks === 0)) {
+      startRighting(state, tuning);
+    }
+  }
+
+  if (state.selfRightPhase === "righting") moveRighting(truck, tuning);
+};
+
+const controlInAir = (
+  { body, state }: Truck,
+  command: Readonly<InputCommand>,
+  tuning: TruckTuning["assists"]
+): void => {
+  leftOf(state.rot, left);
+  upOf(state.rot, up);
+  // Forward throttle lifts the nose, so a jump with a held throttle does not land on the nose.
+  const pitch = -command.throttle * tuning.airPitchTorqueNm * DT;
+  const yaw = -command.steer * tuning.airYawTorqueNm * DT;
+  const upright = tuning.airUprightTorqueNm * DT;
+  // `up × worldUp` is the axis that turns the truck toward upright.
+  vector.x = left.x * pitch + up.x * yaw - up.z * upright;
+  vector.y = left.y * pitch + up.y * yaw;
+  vector.z = left.z * pitch + up.z * yaw + up.x * upright;
+  body.applyTorqueImpulse(vector, true);
+};
+
+/** Boost, self-right, and then air control or downforce. The contacts come from the previous tick. */
+export const applyAssists = (
+  truck: Truck,
+  command: Readonly<InputCommand>,
+  tuning: TruckTuning
+): void => {
+  const { body, state } = truck;
+  const righting = state.selfRightPhase === "righting";
+  updateBoost(truck, command.boost && !righting, tuning.boost);
+  updateSelfRight(truck, command.flip, tuning.selfRight);
+  if (righting || state.selfRightPhase === "righting") return;
+
+  let contacts = 0;
+  for (const wheel of state.wheels) if (wheel.contact) contacts += 1;
+
+  if (contacts === 0) {
+    controlInAir(truck, command, tuning.assists);
+  } else if (contacts === state.wheels.length) {
+    upOf(state.rot, up);
+    const force = tuning.assists.downforce * state.speed * state.speed;
+    body.applyImpulse(setScaled(vector, up, -force * DT), true);
+  }
+};

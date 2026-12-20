@@ -1,0 +1,95 @@
+import { DT } from "../constants";
+import { type InputCommand } from "../types";
+
+import {
+  isFrontWheel,
+  type Truck,
+  type TruckTuning,
+  WHEEL_COUNT,
+} from "./truck";
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+
+const nextSteer = (
+  current: number,
+  steer: number,
+  speed: number,
+  tuning: TruckTuning["steering"]
+): number => {
+  const reduction =
+    Math.abs(speed) > tuning.fastSpeed ? 1 - tuning.fastReduction : 1;
+  // A positive command is right, but a positive wheel angle is left.
+  const target = -steer * tuning.maxSteerRad * reduction;
+  const maxChange = tuning.rateRadPerSecond * DT;
+  return current + clamp(target - current, -maxChange, maxChange);
+};
+
+/** The engine force of one rear wheel. Rapier has no limit of the speed, so the force fades. */
+const engineForce = (
+  throttle: number,
+  speed: number,
+  boost: boolean,
+  tuning: TruckTuning
+): number => {
+  const { engine } = tuning;
+  const forwardTop = boost ? tuning.boost.topSpeed : engine.topSpeed;
+  const top = throttle > 0 ? forwardTop : engine.reverseTopSpeed;
+  const share = (speed * Math.sign(throttle)) / top;
+  const fade = clamp((1 - share) / engine.fadeShare, 0, 1);
+  const factor = boost ? tuning.boost.forceFactor : 1;
+  return throttle * engine.forcePerRearWheelN * factor * fade;
+};
+
+/** Steer, engine, brake and grip. Refer to `specs/005-one-truck/contracts/drive-truck.md`. */
+export const driveTruck = (
+  { vehicle, state }: Truck,
+  command: Readonly<InputCommand>,
+  tuning: TruckTuning
+): void => {
+  const { suspension, brakes, grip } = tuning;
+  const { speed } = state;
+  const { throttle, handbrake } = command;
+
+  const opposite = throttle * speed < 0 && Math.abs(speed) > brakes.standSpeed;
+  const force =
+    throttle === 0 || opposite || handbrake
+      ? 0
+      : engineForce(throttle, speed, state.boostActive, tuning);
+  let brake = 0;
+  if (handbrake) brake = brakes.brake;
+  else if (throttle === 0) brake = brakes.rollingBrake;
+  else if (opposite) brake = brakes.brake * Math.abs(throttle);
+
+  state.brakeLights = opposite || handbrake;
+
+  const steer = nextSteer(
+    state.wheels[0].steerRad,
+    command.steer,
+    speed,
+    tuning.steering
+  );
+
+  for (let i = 0; i < WHEEL_COUNT; i++) {
+    const front = isFrontWheel(i);
+    const slides = handbrake && !front;
+
+    vehicle.setWheelSuspensionRestLength(i, suspension.restLength);
+    vehicle.setWheelMaxSuspensionTravel(i, suspension.travel);
+    vehicle.setWheelSuspensionStiffness(i, suspension.stiffness);
+    vehicle.setWheelSuspensionCompression(i, suspension.compressionDamping);
+    vehicle.setWheelSuspensionRelaxation(i, suspension.relaxationDamping);
+    vehicle.setWheelMaxSuspensionForce(i, suspension.maxForceN);
+
+    vehicle.setWheelSteering(i, front ? steer : 0);
+    vehicle.setWheelEngineForce(i, front ? 0 : force);
+    vehicle.setWheelBrake(i, brake);
+
+    const rearSlip = slides ? grip.handbrakeRearSlip : grip.rearSlip;
+    vehicle.setWheelFrictionSlip(i, front ? grip.frontSlip : rearSlip);
+    vehicle.setWheelSideFrictionStiffness(
+      i,
+      slides ? grip.handbrakeRearSideStiffness : grip.sideStiffness
+    );
+  }
+};

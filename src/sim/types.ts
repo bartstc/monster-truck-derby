@@ -7,6 +7,10 @@ export interface Vec3 {
   z: number;
 }
 
+export interface Quat extends Vec3 {
+  w: number;
+}
+
 export type PartId = "bumper" | "hood" | "door" | "wheel";
 
 export type PowerupKind = "boost" | "repair" | "shield";
@@ -23,6 +27,8 @@ export interface InputCommand {
   handbrake: boolean;
   boost: boolean;
   jump: boolean;
+  /** Puts the truck on its wheels, if the cooldown is over. */
+  flip: boolean;
 }
 
 export type SimEvent =
@@ -39,6 +45,50 @@ export type SimEvent =
   | { t: "eliminated"; e: EntityId; by?: EntityId }
   | { t: "pickup"; e: EntityId; kind: PowerupKind };
 
+export interface WheelState {
+  contact: boolean;
+  /** From the connection point on the chassis to the wheel center, in meters. */
+  suspensionLength: number;
+  /** Positive turns the wheel to +X, the left side of the truck. */
+  steerRad: number;
+  /** Increases when the wheel rolls forward. */
+  spinRad: number;
+}
+
+export type SelfRightPhase = "idle" | "lying" | "righting";
+
+export interface TruckState {
+  id: EntityId;
+  /** The name of the file in `src/data/trucks/`. */
+  type: string;
+  pos: Vec3;
+  rot: Quat;
+  vel: Vec3;
+  angVel: Vec3;
+  /** Signed speed along the forward axis, in m/s. */
+  speed: number;
+  /** Front left, front right, rear left, rear right. */
+  wheels: WheelState[];
+  /** The truck brakes. Reverse does not turn them on. */
+  brakeLights: boolean;
+  /** 0..1 */
+  boostMeter: number;
+  boostActive: boolean;
+  /** The boost key was released since the last use. */
+  boostReady: boolean;
+  /** Ticks until a start of the boost gives its impulse again. */
+  boostRestartTicks: number;
+  selfRightPhase: SelfRightPhase;
+  /** Ticks in the current phase. */
+  selfRightTicks: number;
+  flipCooldownTicks: number;
+  rightingFromPos: Vec3;
+  rightingFromRot: Quat;
+  rightingToRot: Quat;
+}
+
 export interface SimState {
   tick: number;
+  /** In ascending `id` order. */
+  trucks: TruckState[];
 }
