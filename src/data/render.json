@@ -31,5 +31,12 @@
     "speedZ": 0.5
   },
   "rearGlow": { "brakeIntensity": 25, "boostIntensity": 25, "distance": 7 },
-  "tracks": { "segmentLength": 0.5, "fadeSeconds": 9, "widthShare": 0.8 }
+  "tracks": { "segmentLength": 0.5, "fadeSeconds": 9, "widthShare": 0.8 },
+  "exhaustSmoke": {
+    "intervalSeconds": 0.12,
+    "lifeSeconds": 0.8,
+    "radius": 0.28,
+    "riseSpeed": 1.2,
+    "backSpeed": 1.8
+  }
 }

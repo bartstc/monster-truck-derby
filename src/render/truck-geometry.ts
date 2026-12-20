@@ -649,14 +649,16 @@ export const createWheelGeometry = (
   const { ink, navy, chrome, cyan, magenta } = ramps;
   const mesh = new MeshBuilder(atlas);
 
-  // From the hub to the tread: hub, deep rim, bright ring, side of the tire, round shoulder
+  // From the hub to the tread: hub, deep rim, bright ring, then the side of the tire, which bulges out over the rim
+  const rimX = halfWidth * 0.72;
   const half = [
-    [halfWidth + 0.04, 0, magenta[1]],
-    [halfWidth + 0.04, radius * 0.14, ink[0]],
-    [halfWidth - 0.04, radius * 0.46, cyan[1]],
-    [halfWidth + 0.02, radius * 0.6, ink[0]],
-    [halfWidth, radius * 0.82, navy[0]],
-    [halfWidth * 0.7, radius * 0.94, navy[0]],
+    [rimX, 0, magenta[1]],
+    [rimX, radius * 0.1, ink[0]],
+    [rimX - 0.08, radius * 0.34, cyan[1]],
+    [rimX + 0.04, radius * 0.44, ink[0]],
+    [halfWidth, radius * 0.62, ink[0]],
+    [halfWidth, radius * 0.78, navy[0]],
+    [halfWidth * 0.75, radius * 0.94, navy[0]],
   ] as const;
   // A profile goes from -X to +X. The color of a point belongs to the surface after it.
   mesh.lathe([
@@ -681,10 +683,10 @@ export const createWheelGeometry = (
   for (let i = 0; i < SPOKES; i++) {
     mesh.transform.makeRotationX((i / SPOKES) * Math.PI * 2);
     mesh.block({
-      x: [-halfWidth - 0.03, halfWidth + 0.03],
-      y: [radius * 0.1, radius * 0.5],
-      z: [-radius * 0.09, radius * 0.09],
-      topZ: [-radius * 0.14, radius * 0.14],
+      x: [-rimX + 0.01, rimX - 0.01],
+      y: [radius * 0.08, radius * 0.37],
+      z: [-radius * 0.07, radius * 0.07],
+      topZ: [-radius * 0.11, radius * 0.11],
       tones: [chrome[0], chrome[1], chrome[0]],
     });
   }
@@ -692,6 +694,10 @@ export const createWheelGeometry = (
   return mesh.build();
 };
 
+export const exhaustX = (size: BodySize): number =>
+  (EXHAUST[0] * size.halfWidth) / MODEL_HALF_SIZE.x;
+export const exhaustY = (size: BodySize): number =>
+  (EXHAUST[1] * size.halfHeight) / MODEL_HALF_SIZE.y;
 export const exhaustZ = (size: BodySize): number =>
   (EXHAUST[2] * size.halfLength) / MODEL_HALF_SIZE.z;
 
@@ -703,8 +709,8 @@ export const createFlameGeometry = (
 ): BufferGeometry => {
   const { cyan, magenta } = ramps;
   const mesh = new MeshBuilder(atlas);
-  const x = (EXHAUST[0] * size.halfWidth) / MODEL_HALF_SIZE.x;
-  const y = (EXHAUST[1] * size.halfHeight) / MODEL_HALF_SIZE.y;
+  const x = exhaustX(size);
+  const y = exhaustY(size);
   // Blocks with clear steps look like pixel art. The last one is a separate spark.
   const steps = [
     { from: 0, to: 0.22, half: 0.16, color: cyan[2] },

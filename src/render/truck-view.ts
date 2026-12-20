@@ -21,6 +21,8 @@ import {
   createFlameGeometry,
   createStrutGeometry,
   createWheelGeometry,
+  exhaustX,
+  exhaustY,
   exhaustZ,
 } from "./truck-geometry";
 
@@ -44,6 +46,8 @@ export interface RearGlowTuning {
 /** The shape of a truck. The shared materials come from the renderer. */
 export class TruckView {
   readonly object = new Group();
+  /** The end of the left exhaust pipe, relative to the chassis. */
+  readonly exhaust: Vector3;
   private readonly geometries: BufferGeometry[];
   /** Same order as `TruckState.wheels`. */
   private readonly wheels: Mesh[] = [];
@@ -77,6 +81,7 @@ export class TruckView {
     const lamps = createBrakeLampGeometry(size, ramps, atlas);
     this.geometries = [body, wheel, strut, flame, lamps];
 
+    this.exhaust = new Vector3(exhaustX(size), exhaustY(size), exhaustZ(size));
     this.object.add(new Mesh(body, material));
     for (let i = 0; i < 4; i++) {
       const mesh = new Mesh(wheel, material);

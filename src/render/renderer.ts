@@ -27,6 +27,7 @@ import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { ArenaView } from "./arena-view";
 import { ART_BORDER, ART_H, ART_W, integerScale } from "./art-resolution";
+import { ExhaustSmoke, type SmokeTuning } from "./exhaust-smoke";
 import {
   type CloudTuning,
   FloorEffects,
@@ -77,6 +78,7 @@ export interface RenderTuning {
   clouds: CloudTuning;
   rearGlow: RearGlowTuning;
   tracks: TrackTuning;
+  exhaustSmoke: SmokeTuning;
 }
 
 /** The steps of the toon material. The default filter of a data texture is nearest. */
@@ -110,6 +112,7 @@ export class Renderer {
   private readonly sunDistance: number;
   private readonly trucks = new Map<EntityId, TruckEntry>();
   private readonly tracks: TireTracks;
+  private readonly smoke: ExhaustSmoke;
   private readonly paintAtlas: PaintAtlas;
   private readonly paintTexture: Texture;
   private readonly truckMaterial: Material;
@@ -152,6 +155,13 @@ export class Renderer {
       this.followCamera.gridCell
     );
     this.scene.add(this.tracks.object);
+
+    this.smoke = new ExhaustSmoke(
+      neonNight.ramps.chrome[0],
+      neonNight.ramps.navy[2],
+      tuning.exhaustSmoke
+    );
+    this.scene.add(this.smoke.object);
 
     this.reflectionPass = new ReflectionPass(TARGET_W, TARGET_H, [
       this.arenaView.floor,
@@ -202,7 +212,7 @@ export class Renderer {
     this.resizeObserver.observe(container);
   }
 
-  /** Replaces the view of a truck, removes the tracks, and moves the camera to the truck without a transition. */
+  /** Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a transition. */
   spawnTruck(id: EntityId, size: TruckTuning["body"]): void {
     this.removeTruck(id);
     const view = new TruckView(
@@ -216,6 +226,7 @@ export class Renderer {
     this.trucks.set(id, { view, size });
     this.scene.add(view.object);
     this.tracks.clear();
+    this.smoke.clear();
     this.followCamera.cut();
   }
 
@@ -234,6 +245,7 @@ export class Renderer {
       const { view, size } = entry;
       view.update(prev.trucks[i], truck, alpha, curr.tick);
       this.tracks.update(truck, size, curr.tick);
+      this.smoke.emit(truck, view.exhaust, curr.tick);
       // The first truck is the player.
       if (i === 0) {
         this.followCamera.update(
@@ -244,6 +256,7 @@ export class Renderer {
         );
       }
     }
+    this.smoke.update((curr.tick - 1 + alpha) * DT);
     this.applyTuning();
     this.floorEffects.update(curr.tick * DT, this.pixelPipeline);
     if (this.pixelPipeline && this.tuning.wetFloor.reflectionStrength > 0) {
@@ -263,6 +276,7 @@ export class Renderer {
     for (const id of [...this.trucks.keys()]) this.removeTruck(id);
     this.arenaView.dispose();
     this.tracks.dispose();
+    this.smoke.dispose();
     this.truckMaterial.dispose();
     this.glowMaterial.dispose();
     this.paintTexture.dispose();
