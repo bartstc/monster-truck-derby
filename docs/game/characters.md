@@ -199,9 +199,11 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 - **Trails.** `SimState.trails` is a pool of 64 segments. Cryo and Toxic drop a segment each 0.2 s. A new segment
   replaces the oldest when the pool is full. A truck is immune to its own trail.
 - **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white), freeze (cyan) and lock (magenta). `PowerParticles` adds blocks
-  (`render.json` `powerParticles`): Dracula drips dark blood while the drain is loaded and splashes at the heal. Toxic
-  throws glowing acid bubbles from the truck and the trail. Frost releases cold vapor from the truck, the trail and a
-  frozen truck. Blood and vapor have no glow, so that they do not look like neon. The rings of Frost and Toxic are
+  (`render.json` `powerParticles`), and each kind moves in its own way. Dracula: drops fall straight down from the
+  body while the drain is loaded, and a flat splatter goes out on the floor at the heal. Toxic: small glowing bubbles
+  rise from the floor and the trail and pop, and a low gas wave goes out at the start. Frost: large slow vapor creeps
+  out along the floor from the truck, the trail and a frozen truck, and a cold wave goes out at the start. Blood and
+  vapor have no glow, so that they do not look like neon. The rings of Frost and Toxic are
   see-through (opacity 0.35). A trail has no floor shape: only vapor or acid rises from it.
 - **Garage.** Each 5 s the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.

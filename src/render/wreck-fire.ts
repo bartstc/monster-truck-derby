@@ -128,6 +128,21 @@ export class WreckFire {
     block.size = this.tuning.blockSize * (0.5 + share * 0.4);
   }
 
+  /** One block at `pos` with its own speed. For effects that make their own patterns. */
+  spawn(
+    pos: Readonly<Vector3>,
+    velocity: Readonly<Vector3>,
+    life: number,
+    size: number,
+    heavy: boolean,
+    seconds: number
+  ): void {
+    const block = this.add(pos, seconds, life, heavy);
+    block.start.y = pos.y;
+    block.velocity.copy(velocity);
+    block.size = size;
+  }
+
   /** Moves the blocks. Call it one time for each frame. */
   update(seconds: number): void {
     const { object, point, scale, matrix } = this;
