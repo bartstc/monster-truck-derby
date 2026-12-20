@@ -12,6 +12,7 @@ import { type InputCommand } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { FixedStepClock } from "./fixed-step-clock";
+import { readMatchParams } from "./match-params";
 
 const PLAYER_ID = 1;
 
@@ -22,6 +23,7 @@ export class Game {
   private readonly truckTuning: TruckTuning = structuredClone(defaultTruck);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
+  private readonly params = readMatchParams(window.location.search);
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
@@ -75,6 +77,7 @@ export class Game {
   /** Starts a new sim with the current tuning. */
   private async respawn(): Promise<void> {
     const sim = await Sim.create({
+      seed: this.params.seed,
       arena: this.arena,
       trucks: [
         {

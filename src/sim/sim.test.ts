@@ -91,6 +91,7 @@ describe("Sim", () => {
     const slow = structuredClone(truckData);
     slow.engine.topSpeed = 8;
     const sim = await Sim.create({
+      seed: 1,
       arena: createFlatArena(),
       trucks: [
         {
@@ -134,6 +135,7 @@ describe("Sim", () => {
 
   it("puts the player on its wheels at the spawn of the junkyard", async () => {
     const sim = await Sim.create({
+      seed: 1,
       arena: structuredClone(junkyard),
       trucks: [
         {

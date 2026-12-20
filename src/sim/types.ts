@@ -1,3 +1,5 @@
+import { type RngState } from "./rng";
+
 /** Increases by one for each spawn. A match never uses the same id twice. */
 export type EntityId = number;
 
@@ -93,6 +95,7 @@ export interface TruckState {
 
 export interface SimState {
   tick: number;
+  rng: RngState;
   /** In ascending `id` order. */
   trucks: TruckState[];
 }

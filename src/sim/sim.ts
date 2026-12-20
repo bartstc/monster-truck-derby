@@ -31,6 +31,8 @@ const NEUTRAL: Readonly<InputCommand> = {
 };
 
 export interface SimOptions {
+  /** The start state of the generator. */
+  seed: number;
   arena: ArenaData;
   /** The first truck gets the id 1, the next one gets 2. */
   trucks: readonly TruckSpawn[];
@@ -50,7 +52,7 @@ export class Sim {
     return new Sim(options);
   }
 
-  private constructor({ arena, trucks }: SimOptions) {
+  private constructor({ seed, arena, trucks }: SimOptions) {
     this.arena = arena;
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
     this.world.timestep = DT;
@@ -58,10 +60,12 @@ export class Sim {
 
     this.prev = {
       tick: 0,
+      rng: { seed },
       trucks: trucks.map((t, i) => createTruckState(i + 1, t)),
     };
     this.curr = {
       tick: 0,
+      rng: { seed },
       trucks: trucks.map((t, i) => createTruckState(i + 1, t)),
     };
     this.trucks = trucks.map(({ tuning }, i) =>
@@ -72,6 +76,7 @@ export class Sim {
   /** Advances the sim by one tick of `DT` seconds. Nothing else can change the sim. */
   step(commands: readonly InputCommand[]): void {
     this.prev.tick = this.curr.tick;
+    this.prev.rng.seed = this.curr.rng.seed;
     for (let i = 0; i < this.trucks.length; i++) {
       copyTruckState(this.curr.trucks[i], this.prev.trucks[i]);
     }
@@ -93,6 +98,11 @@ export class Sim {
   /** The lines of all colliders, for the debug tools. */
   debugLines(): { vertices: Float32Array; colors: Float32Array } {
     return this.world.debugRender();
+  }
+
+  /** The complete physics world as bytes, for the golden hash. */
+  takeSnapshot(): Uint8Array {
+    return this.world.takeSnapshot();
   }
 
   /** Frees the WASM memory. You can call this more than once. */

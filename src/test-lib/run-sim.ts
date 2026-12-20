@@ -24,6 +24,7 @@ export const createDrive = (
   arena: Partial<ArenaData> = {}
 ): Promise<Sim> =>
   Sim.create({
+    seed: 1,
     arena: createFlatArena(arena),
     trucks: [
       {

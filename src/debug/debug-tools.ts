@@ -1,6 +1,7 @@
 import { type Renderer } from "@/render/renderer";
 import { type Sim } from "@/sim/sim";
 
+import { FrameStats } from "./frame-stats";
 import { PhysicsLines } from "./physics-lines";
 import { TuningPanel, type TuningPanelOptions } from "./tuning-panel";
 
@@ -8,6 +9,7 @@ import { TuningPanel, type TuningPanelOptions } from "./tuning-panel";
 export class DebugTools {
   private readonly panel: TuningPanel;
   private readonly lines: PhysicsLines;
+  private readonly frameStats = new FrameStats();
 
   constructor(
     private readonly renderer: Renderer,
@@ -20,6 +22,7 @@ export class DebugTools {
 
   /** Call it one time for each frame, before the draw. */
   update(sim: Sim): void {
+    this.frameStats.update();
     this.panel.update(sim.curr);
     this.lines.update(sim);
   }
@@ -28,6 +31,7 @@ export class DebugTools {
     window.removeEventListener("keydown", this.onKeyDown, true);
     this.panel.dispose();
     this.lines.dispose();
+    this.frameStats.dispose();
   }
 
   /** F3 turns the pixel pipeline off and on. */
