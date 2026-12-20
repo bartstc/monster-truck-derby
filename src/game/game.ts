@@ -1,5 +1,7 @@
+import { EngineSound } from "@/audio/engine-sound";
 import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
+import engineSoundData from "@/data/engine-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import renderData from "@/data/render.json";
 import defaultTruck from "@/data/trucks/default.json";
@@ -10,6 +12,7 @@ import { type ArenaData } from "@/sim/arena";
 import { Sim } from "@/sim/sim";
 import { type InputCommand } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
+import { useSoundStore } from "@/ui/stores/sound-store";
 
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
@@ -23,10 +26,12 @@ export class Game {
   private readonly truckTuning: TruckTuning = structuredClone(defaultTruck);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
+  private readonly soundTuning = structuredClone(engineSoundData);
   private readonly params = readMatchParams(window.location.search);
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
+  private readonly engineSound: EngineSound;
   private readonly keyboard = new Keyboard(window, keyBindings);
   private readonly command: InputCommand = {
     tick: 0,
@@ -53,6 +58,7 @@ export class Game {
       this.cameraTuning,
       this.renderTuning
     );
+    this.engineSound = new EngineSound(this.truckTuning, this.soundTuning);
   }
 
   /** Loads the physics, and then starts the loop. Does nothing after `dispose()`. */
@@ -70,6 +76,7 @@ export class Game {
     cancelAnimationFrame(this.frameId);
     this.keyboard.dispose();
     this.debugTools?.dispose();
+    this.engineSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
   }
@@ -107,6 +114,7 @@ export class Game {
         truck: this.truckTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,
+        engineSound: this.soundTuning.mix,
       },
       arena: this.arena,
       onRespawn: () => {
@@ -130,6 +138,10 @@ export class Game {
     this.lastFrameMs = nowMs;
     const alpha = this.clock.advance(nowMs, this.step);
     this.debugTools?.update(this.sim);
+    const [prevTruck] = this.sim.prev.trucks;
+    const [truck] = this.sim.curr.trucks;
+    const { muted } = useSoundStore.getState();
+    this.engineSound.update(prevTruck, truck, this.command.throttle, muted);
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
   };
 }

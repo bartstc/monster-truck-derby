@@ -35,6 +35,9 @@ export class TuningPanel {
   private readonly readout = { speed: 0, boost: 0 };
 
   constructor({ groups, arena, onRespawn }: TuningPanelOptions) {
+    // The mute button is in the corner above the panel.
+    this.gui.domElement.style.top = "48px";
+    this.gui.domElement.style.maxHeight = "calc(100% - 48px)";
     this.gui.add(this.readout, "speed").decimals(1).disable().listen();
     this.gui.add(this.readout, "boost", 0, 1).decimals(2).disable().listen();
     this.gui.add({ respawn: onRespawn }, "respawn").name("Respawn");

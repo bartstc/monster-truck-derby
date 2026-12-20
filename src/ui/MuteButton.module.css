@@ -1,0 +1,23 @@
+.button {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  border: 2px solid var(--cyan-1);
+  background: var(--violet-0);
+  color: var(--cyan-2);
+  cursor: pointer;
+}
+
+.button svg {
+  display: block;
+  fill: currentcolor;
+}
+
+.button:hover,
+.button:focus-visible {
+  border-color: var(--magenta-1);
+  outline: none;
+}

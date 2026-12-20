@@ -1,0 +1,30 @@
+{
+  "loop": {
+    "weakBankLoudness": 0.3,
+    "loudnessJitter": 0.3,
+    "timeJitterShare": 0.12,
+    "attackShare": 0.02,
+    "decayShare": 0.15
+  },
+  "mix": {
+    "volume": 0.25,
+    "idleLoudness": 0.7,
+    "noiseShare": 1.5,
+    "idleRpm": 600,
+    "redlineRpm": 3800,
+    "throttleRpm": 500,
+    "gearShare": 0.3,
+    "gearDropShare": 0.4,
+    "gearRecoverShare": 0.12,
+    "idleDrive": 1,
+    "throttleDrive": 2.5,
+    "idleCutoffHz": 900,
+    "throttleCutoffHz": 4500,
+    "bodyHz": 90,
+    "bodyDb": 5,
+    "growlHz": 600,
+    "growlDb": 10,
+    "rpmSmoothingSeconds": 0.12,
+    "smoothingSeconds": 0.05
+  }
+}
