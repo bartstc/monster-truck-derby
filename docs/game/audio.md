@@ -21,12 +21,24 @@ the range, like a gear change.
   engine.
 
 **Recorded loops.** [recorded-loops.ts](../../src/audio/recorded-loops.ts) plays real loops next to the synthesizer. The
-list is `recorded.loops` in `src/data/engine-sound.json` (`url` and `rpm` of each file, in ascending order). The list is
-empty now, so only the synthesizer plays. The two loops next to the rpm play together with an equal-power crossfade
+list is `recorded.loops` in `src/data/engine-sound.json` (`url` and `rpm` of each file, in ascending order). It has 6
+loops of a "Monster 540" engine: 800, 1160, 1640, 2400, 3400 and 4600 rpm. The two loops next to the rpm play together with an equal-power crossfade
 ([loop-weights.ts](../../src/audio/loop-weights.ts)). Each loop has the pitch `rpm / loopRpm`, limited by
 `maxPitchShare`. The recorded layer goes around the distortion. `synthShare` sets how much of the synthetic pulses stays.
 All files must have the same length. Use Ogg Vorbis, and WAV as a fallback for Safari before 18.4. Put the files in
-`public/assets/engine/`, and add a row in `ASSETS.md` for each file.
+`public/assets/audio/<pack>/`, and add a row in `ASSETS.md` for each file.
+
+**How the loops are made.** The loops come from the open-source engine-sim (MIT), not from a recording:
+
+- The engine script is a copy of its GM LS script with a 540 ci V8: bore 4.5 in, stroke 4.25 in, a camshaft of
+  276°/282° at 0.050 in with a lobe separation of 106° (the lope), 0.760 in lift, large ports and open headers of 30 and
+  36 in. It makes about 1000 ft·lb and 840 hp at 4600 rpm. engine-sim has no supercharger, so the synthesizer keeps the
+  blower whine.
+- A headless build of engine-sim holds each rpm with its dyno for 4 s, then records. The throttle is 0.12 at 800 rpm,
+  0.35 at 1160, 0.7 at 1640 and 1.0 above.
+- Each loop is 3 s. That is an integer number of engine cycles at each rpm (`rpm / 20`), so the seam has a 0.1 s
+  crossfade with no phase jump. All loops have the same RMS level.
+- The neighbor loops are at most 1.45× apart, so `maxPitchShare` 0.2 covers each gap.
 
 The synthesizer makes one loop of 32 engine cycles at the start. Each cylinder gives a pulse with noise, in the firing
 order 1-8-4-3-6-5-7-2. One bank is quieter, and each pulse has a small random change. The chain is:
