@@ -7,12 +7,8 @@ export interface ResultRow {
   place: number;
   kos: number;
   crushes: number;
-  /** The damage of the punches. */
+  /** All the damage that the truck gave: the punches and the Venom Strike poison. */
   damage: number;
-  /** The Venom Strike damage that the truck gave. */
-  poison: number;
-  /** The heal that the poison of the truck stopped. */
-  healBlocked: number;
 }
 
 /** The game writes this one time, at the end of a match. */

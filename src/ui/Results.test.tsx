@@ -17,8 +17,6 @@ describe("Results", () => {
           kos: 2,
           crushes: 1,
           damage: 812.4,
-          poison: 0,
-          healBlocked: 0,
         },
       ],
     });

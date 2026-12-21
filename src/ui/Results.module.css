@@ -29,10 +29,6 @@
   color: var(--cyan-2);
 }
 
-.table .poison {
-  color: var(--toxic-1);
-}
-
 .buttons {
   display: flex;
   gap: 16px;

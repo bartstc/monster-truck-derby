@@ -25,6 +25,9 @@ export interface ImpactSoundTuning {
   glassImpulse: number;
   /** A hit with this impulse plays at full volume. */
   hitImpulseForFull: number;
+  /** A hit this far (m) from the player has the loudness `farLoudness`. A nearer hit is louder. */
+  hearingMeters: number;
+  farLoudness: number;
   /** The suspension and the frame. Lower than the metal of a hit. */
   landingMetalHz: number[];
   /** In m/s. A slower landing makes no sound. */
@@ -111,11 +114,14 @@ export class ImpactSound {
   }
 
   /** A crash. A larger impulse is louder and longer. A heavy hit adds glass. */
-  hit(impulse: number, muted: boolean): void {
+  hit(impulse: number, distance: number, muted: boolean): void {
     const { tuning } = this;
     if (!this.canPlay(muted)) return;
+    // A hit far from the player is quieter. A small hit is much quieter than a large hit.
+    const near = 1 - clampShare(distance / tuning.hearingMeters);
     const loudness =
-      0.35 + 0.65 * clampShare(impulse / tuning.hitImpulseForFull);
+      (0.15 + 0.85 * clampShare(impulse / tuning.hitImpulseForFull)) *
+      (tuning.farLoudness + (1 - tuning.farLoudness) * near);
     const pitch = this.randomPitch();
     this.transient(loudness, 6000);
     this.boom(loudness, pitch, 1);

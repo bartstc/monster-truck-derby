@@ -20,6 +20,14 @@ the range, like a gear change.
   `rpm / loopRpm`. The dev said that the synthesizer does not sound dangerous enough. The goal is a deep, loud and rough
   engine.
 
+**Recorded loops.** [recorded-loops.ts](../../src/audio/recorded-loops.ts) plays real loops next to the synthesizer. The
+list is `recorded.loops` in `src/data/engine-sound.json` (`url` and `rpm` of each file, in ascending order). The list is
+empty now, so only the synthesizer plays. The two loops next to the rpm play together with an equal-power crossfade
+([loop-weights.ts](../../src/audio/loop-weights.ts)). Each loop has the pitch `rpm / loopRpm`, limited by
+`maxPitchShare`. The recorded layer goes around the distortion. `synthShare` sets how much of the synthetic pulses stays.
+All files must have the same length. Use Ogg Vorbis, and WAV as a fallback for Safari before 18.4. Put the files in
+`public/assets/engine/`, and add a row in `ASSETS.md` for each file.
+
 The synthesizer makes one loop of 32 engine cycles at the start. Each cylinder gives a pulse with noise, in the firing
 order 1-8-4-3-6-5-7-2. One bank is quieter, and each pulse has a small random change. The chain is:
 
@@ -34,11 +42,20 @@ blower whine (pitch = rpm) ─────────────────�
 - The throttle adds rpm, distortion and high frequencies. While the truck brakes, the engine has no load.
 - The maximum speed for the rpm is the top speed with boost, so nitro still makes the pitch higher.
 - The values are in `src/data/engine-sound.json`. The tuning panel changes `mix` live. `loop` needs a new match.
+- **Monster truck layers.** All values are in `mix`.
+  - `lope*`: a slow swell of the pulses at idle, like a big camshaft. It fades out with the throttle.
+  - `crackleShare`: five clean noise pops after a lift of the throttle above 30% of the top speed.
+  - `rumbleShare`: a low rumble (lowpass 110 Hz) that grows with the square of the speed.
+  - `limiter*`: a square cut of the volume at 16 Hz at the top speed with the throttle open.
+  - A sharper pulse (`attackShare`, `decayShare`) gives the bark. A louder sub and blower whine give weight.
 - A hidden tab stops the sound, because the frame loop stops there too.
 - The sound goes directly to the output. The buses come with the second sound.
 
 **Mute.** A button in the top right corner of a match mutes the sound. Its state is in `src/ui/stores/sound-store.ts`.
-`game/` gives it to the audio layer. A reload of the page removes it.
+`game/` gives it to the audio layer. A reload of the page removes it. The sound is on by default.
+
+In development, the bottom left corner shows the draw calls, the triangles and the CPU time of the draw, next to the
+frame rate. This checks the "Render, CPU" limit of the budget. It does not show the GPU time.
 
 ## Landing
 
@@ -47,6 +64,7 @@ the suspension and a short tire noise. The vertical speed at the contact sets th
 
 ## Crashes
 
+- A hit far from the player is quieter (`hearingMeters`, `farLoudness`). The impulse sets the rest: a bot match has a median of about 14000 and a 90th percentile of about 40000, so `hitImpulseForFull` was 45000. A playtest found the crashes flat, so it is now 30000.
 - Select the layers by the impulse of the `hit`: a low thump, then a metal crunch (±3 semitones at random), then glass
   and debris for heavy hits.
 - "CRUSH!" and eliminations have an announcer line, with a cooldown of 3 s.
@@ -60,8 +78,14 @@ The randomness here uses `Math.random`, never the generator of the sim.
 
 ## Other Sounds
 
-- **Tire squeal:** a loop. Its gain comes from the sum of `wheelSideImpulse`, only for wheels that touch.
-- **Nitro:** a rush of gas at the start, and a roar while the boost is active. Phase 7 adds it.
+- **Tire squeal:** [drive-sound.ts](../../src/audio/drive-sound.ts), with the values in `src/data/drive-sound.json`. The
+  sim has no side impulse in its state. So `tireSlip` takes the speed of the truck along its side axis, a braking truck
+  and the handbrake, and scales the result by the wheels that touch. The sound is a sawtooth and a square tone with a
+  stick-slip wobble, and a band of noise. The pitch follows the speed.
+- **Nitro:** the same class. It sounds like a burner. The start of the boost has a low thump and a burst of flame that
+  falls to a steady flame. The flame is a band of noise that flutters (two slow waves) and gets brighter during the boost.
+  A high hiss and a low roar play while `boostActive` is true. The class uses the `AudioContext` of the engine sound,
+  because a browser allows only a few.
 - **Music:** a base and an intensity layer. Hits near the player increase the intensity, and it decreases in 4 s. A
   lowpass closes during hitstop. v1 has two loops: menu and battle.
 

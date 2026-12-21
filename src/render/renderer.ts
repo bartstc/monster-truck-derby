@@ -157,6 +157,11 @@ export class Renderer {
   readonly scene = new Scene();
   /** `false` draws the scene directly at the size of the canvas. Only for debug. */
   pixelPipeline = true;
+
+  /** The draw call counters. The debug tools read them. */
+  get info(): WebGLRenderer["info"] {
+    return this.webgl.info;
+  }
   private readonly webgl = new WebGLRenderer({ antialias: false });
   private readonly followCamera: FollowCamera;
   private readonly surfaces: SurfaceMaterials;

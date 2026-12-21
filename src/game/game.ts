@@ -1,9 +1,11 @@
+import { DriveSound } from "@/audio/drive-sound";
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
 import aiData from "@/data/ai.json";
 import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
+import driveSoundData from "@/data/drive-sound.json";
 import engineSoundData from "@/data/engine-sound.json";
 import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
@@ -51,6 +53,7 @@ export class Game {
   private readonly weather = createWeather(DEFAULT_WEATHER);
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly impactTuning = structuredClone(impactSoundData);
+  private readonly driveTuning = structuredClone(driveSoundData);
   private readonly aiTuning = structuredClone(aiData);
   private readonly params = readMatchParams(window.location.search);
 
@@ -58,6 +61,7 @@ export class Game {
   private readonly renderer: Renderer;
   private readonly engineSound: EngineSound;
   private readonly impactSound: ImpactSound;
+  private readonly driveSound: DriveSound;
   /** The picture stays the same until this time, in ms. */
   private hitstopUntilMs = 0;
   private nowMs = 0;
@@ -99,6 +103,10 @@ export class Game {
       this.soundTuning
     );
     this.impactSound = new ImpactSound(this.impactTuning);
+    this.driveSound = new DriveSound(
+      this.engineSound.context,
+      this.driveTuning
+    );
   }
 
   /** Loads the physics, and then starts the loop. Does nothing after `dispose()`. */
@@ -116,6 +124,7 @@ export class Game {
     cancelAnimationFrame(this.frameId);
     this.keyboard.dispose();
     this.debugTools?.dispose();
+    this.driveSound.dispose();
     this.engineSound.dispose();
     this.impactSound.dispose();
     this.renderer.dispose();
@@ -196,6 +205,7 @@ export class Game {
         render: this.renderTuning,
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
+        driveSound: this.driveTuning,
         ai: this.aiTuning,
       },
       weather: this.weather,
@@ -313,9 +323,7 @@ export class Game {
         place: 0,
         kos: this.kos[i],
         crushes: this.crushes[i],
-        damage: this.damage[i],
-        poison: truck.poisonDealt,
-        healBlocked: truck.healBlocked,
+        damage: this.damage[i] + truck.poisonDealt,
       }))
       .sort(
         (a, b) =>
@@ -355,7 +363,14 @@ export class Game {
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);
-    this.impactSound.hit(event.impulse, muted);
+    const [playerTruck] = this.sim?.curr.trucks ?? [];
+    const distance = playerTruck
+      ? Math.hypot(
+          event.pos.x - playerTruck.pos.x,
+          event.pos.z - playerTruck.pos.z
+        )
+      : 0;
+    this.impactSound.hit(event.impulse, distance, muted);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
     if (!player || (event.dmg < largeHitDamage && !event.crush)) return;
@@ -377,8 +392,11 @@ export class Game {
     const { muted } = useSoundStore.getState();
     const silent = muted || truck.hp === 0;
     this.engineSound.update(prevTruck, truck, this.command.throttle, silent);
+    this.driveSound.update(truck, this.command.handbrake, muted);
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;
+    this.debugTools?.beginDraw();
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
+    this.debugTools?.endDraw();
   };
 }

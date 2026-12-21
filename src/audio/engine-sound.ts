@@ -6,6 +6,7 @@ import {
   type EngineLoopTuning,
   LOOP_RPM,
 } from "./engine-loop";
+import { RecordedLoops, type RecordedLoopsTuning } from "./recorded-loops";
 
 /** The part of `src/data/engine-sound.json` that can change while the sound plays. */
 export interface EngineMixTuning {
@@ -45,12 +46,25 @@ export interface EngineMixTuning {
   growlDb: number;
   rpmSmoothingSeconds: number;
   smoothingSeconds: number;
+  /** The slow swell of a big camshaft at idle: the depth of the pulse volume change, 0..1. It fades out with the throttle. */
+  lopeDepth: number;
+  /** The swell frequency is the rpm / 60 × this value. */
+  lopeRatio: number;
+  /** The loudness of the pops after a lift of the throttle, 0..1. */
+  crackleShare: number;
+  /** The loudness of the low rumble of the drivetrain at top speed. */
+  rumbleShare: number;
+  /** The rev limiter cuts the sound this deep (0..1) and this often, at top speed with full throttle. */
+  limiterDepth: number;
+  limiterHz: number;
 }
 
 export interface EngineSoundTuning {
   /** The sound reads these values only at the start. */
   loop: EngineLoopTuning;
   mix: EngineMixTuning;
+  /** Recorded loops of a real engine. With no files, only the synthesizer plays. */
+  recorded: RecordedLoopsTuning;
 }
 
 /** The sizes and speeds of the truck that the sound needs. A `TruckTuning` fits. */
@@ -59,6 +73,11 @@ interface EngineSoundTruck {
   boost: { topSpeed: number };
 }
 
+/** The pops after a lift of the throttle: how many, and how long between two of them. */
+const POP_COUNT = 5;
+const POP_GAP_SECONDS = 0.05;
+/** The engine is at the limiter above this share of the top speed. */
+const LIMITER_SHARE = 0.97;
 const REAR_LEFT = 2;
 const REAR_RIGHT = 3;
 /** The steepness of the distortion curve. */
@@ -117,7 +136,8 @@ const createCurve = (): Float32Array<ArrayBuffer> =>
  * AIDEV-NOTE: The resonances come after the pitch change. If they moved with the rpm, the sound would be a toy.
  */
 export class EngineSound {
-  private readonly context = new AudioContext();
+  /** The tire and nitro sounds use this context too. */
+  readonly context = new AudioContext();
   private readonly pulses: AudioBufferSourceNode;
   private readonly noise: AudioBufferSourceNode;
   private readonly noiseGain = new GainNode(this.context, { gain: 0 });
@@ -143,6 +163,20 @@ export class EngineSound {
   });
   // Starts silent, so the first `update` fades the sound in.
   private readonly output = new GainNode(this.context, { gain: 0 });
+  private readonly recorded: RecordedLoops;
+  private readonly pulseGain = new GainNode(this.context, { gain: 1 });
+  private readonly lope = new OscillatorNode(this.context, { type: "sine" });
+  private readonly lopeDepth = new GainNode(this.context, { gain: 0 });
+  private readonly rumble: AudioBufferSourceNode;
+  private readonly rumbleGain = new GainNode(this.context, { gain: 0 });
+  private readonly crackle: AudioBufferSourceNode;
+  private readonly crackleGain = new GainNode(this.context, { gain: 0 });
+  private readonly limiter = new GainNode(this.context, { gain: 1 });
+  private readonly limiterLfo = new OscillatorNode(this.context, {
+    type: "square",
+  });
+  private readonly limiterDepth = new GainNode(this.context, { gain: 0 });
+  private lastLoad = 0;
 
   constructor(
     private readonly truck: EngineSoundTruck,
@@ -153,7 +187,25 @@ export class EngineSound {
     this.pulses = createSource(context, loop.pulses);
     this.noise = createSource(context, loop.noise);
 
-    this.pulses.connect(this.drive);
+    this.rumble = createSource(context, loop.noise);
+    this.crackle = createSource(context, loop.noise);
+    this.pulses.connect(this.pulseGain).connect(this.drive);
+    // The lope changes the volume of the pulses slowly, and only at low throttle.
+    this.lope.connect(this.lopeDepth).connect(this.pulseGain.gain);
+    this.rumble
+      .connect(
+        new BiquadFilterNode(context, { type: "lowpass", frequency: 110 })
+      )
+      .connect(this.rumbleGain)
+      .connect(this.output);
+    // The pops are clean noise bursts. They do not go through the distortion.
+    this.crackle
+      .connect(
+        new BiquadFilterNode(context, { type: "highpass", frequency: 900 })
+      )
+      .connect(this.crackleGain)
+      .connect(this.output);
+    this.limiterLfo.connect(this.limiterDepth).connect(this.limiter.gain);
     this.noise
       .connect(this.noiseBand)
       .connect(this.noiseGain)
@@ -171,6 +223,7 @@ export class EngineSound {
     this.whine.connect(this.whineGain).connect(this.output);
     // AIDEV-NOTE: The compressor makes the sound dense and loud, as a big engine.
     this.output
+      .connect(this.limiter)
       .connect(
         new DynamicsCompressorNode(context, {
           threshold: -20,
@@ -180,8 +233,14 @@ export class EngineSound {
         })
       )
       .connect(context.destination);
+    // The recorded loops go around the distortion, because a recording has its own character.
+    this.recorded = new RecordedLoops(context, tuning.recorded, this.output);
     this.sub.start();
     this.whine.start();
+    this.lope.start();
+    this.limiterLfo.start();
+    this.rumble.start();
+    this.crackle.start();
     this.pulses.start();
     this.noise.start();
     // AIDEV-NOTE: The click in the menu usually permits the sound. If the browser blocked it, the next input starts it.
@@ -207,6 +266,27 @@ export class EngineSound {
       engineRpm(speed, truck.boost.topSpeed, mix) + mix.throttleRpm * load;
 
     const rate = rpm / LOOP_RPM;
+    const { recorded } = this.tuning;
+    this.recorded.update(
+      rpm,
+      mixed(mix.idleLoudness, 1, load),
+      mix.rpmSmoothingSeconds
+    );
+    const synthShare = this.recorded.active ? recorded.synthShare : 1;
+    // The swell goes around the base volume, so the mean volume stays the same.
+    const lope = mix.lopeDepth * (1 - load);
+    this.glide(this.pulseGain.gain, synthShare * (1 - lope));
+    this.glide(this.lopeDepth.gain, synthShare * lope);
+    this.glide(this.lope.frequency, (rpm / 60) * mix.lopeRatio);
+    const speedShare = Math.min(1, Math.abs(speed) / truck.boost.topSpeed);
+    this.glide(this.rumbleGain.gain, mix.rumbleShare * speedShare * speedShare);
+    this.crackleOnLift(load, speedShare, mix.crackleShare);
+    // The rev limiter: a fast square cut of the volume at the top speed with the throttle open.
+    const cut =
+      speedShare >= LIMITER_SHARE && load > 0.5 ? mix.limiterDepth : 0;
+    this.glide(this.limiter.gain, 1 - cut / 2, 0.01);
+    this.glide(this.limiterDepth.gain, cut / 2, 0.01);
+    this.limiterLfo.frequency.value = mix.limiterHz;
     this.glide(this.pulses.playbackRate, rate, mix.rpmSmoothingSeconds);
     this.glide(this.noise.playbackRate, rate, mix.rpmSmoothingSeconds);
     this.glide(this.noiseGain.gain, mix.noiseShare);
@@ -240,7 +320,26 @@ export class EngineSound {
     window.removeEventListener("keydown", this.resume, true);
     window.removeEventListener("pointerdown", this.resume, true);
     document.removeEventListener("visibilitychange", this.onVisibility);
+    this.recorded.dispose();
     this.context.close().catch(console.error);
+  }
+
+  /** When the driver lifts the throttle at speed, a short series of pops follows, like an open exhaust. */
+  private crackleOnLift(load: number, speedShare: number, share: number): void {
+    const lifted = this.lastLoad > 0.5 && load < 0.2 && speedShare > 0.3;
+    this.lastLoad = load;
+    if (!lifted || share === 0) return;
+    const { gain } = this.crackleGain;
+    const now = this.context.currentTime;
+    for (let i = 0; i < POP_COUNT; i++) {
+      const at = now + (i + Math.random()) * POP_GAP_SECONDS;
+      gain.setValueAtTime(0, at);
+      gain.linearRampToValueAtTime(
+        share * (0.4 + 0.6 * Math.random()),
+        at + 0.004
+      );
+      gain.setTargetAtTime(0, at + 0.004, 0.02);
+    }
   }
 
   private glide(

@@ -651,8 +651,8 @@ power (Venom Strike) can replace these Toxic numbers.
 (`minDamage` 20) gives the target one poison stack, and one stack to each other truck in 7 m of the target (about 1.5
 truck lengths). A stack lasts 3 s and gives 3% of max HP each second. A truck has 3 stacks at most. A new stack takes the
 slot of the stack that ends first. A truck with poison cannot heal. Cooldown 16 s. An EMP ends the active time, but the
-poison stays. The owner of a stack gets its damage, its KO and the heal that it stops. The results show "Poison" and
-"Heal blocked" columns. This replaces the Toxic numbers of D064. The golden hash of the bot match changed (approved by
+poison stays. The owner of a stack gets its damage, its KO and the heal that it stops. The results show one "Damage" column:
+the punch damage plus the poison damage (changed by the dev). This replaces the Toxic numbers of D064. The golden hash of the bot match changed (approved by
 the dev).
 
 **Rejected:** a poison trail (the old power). A splash from the poison damage, because it makes chains. Brief sprite

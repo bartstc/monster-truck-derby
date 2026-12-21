@@ -10,6 +10,9 @@ export class DebugTools {
   private readonly panel: TuningPanel;
   private readonly lines: PhysicsLines;
   private readonly frameStats = new FrameStats();
+  /** A moving average. */
+  private drawMs = 0;
+  private drawStart = 0;
 
   constructor(
     private readonly renderer: Renderer,
@@ -18,6 +21,28 @@ export class DebugTools {
     this.panel = new TuningPanel(options);
     this.lines = new PhysicsLines(renderer.scene);
     window.addEventListener("keydown", this.onKeyDown, true);
+  }
+
+  /**
+   * `beginDraw` and `endDraw` surround the draw. They show its draw calls and CPU time. This is the "Render, CPU" part of
+   * the budget in `docs/architecture.md`. The GPU time is not in it.
+   */
+  beginDraw(): void {
+    const { info } = this.renderer;
+    // AIDEV-NOTE: One frame has many passes. Without this, each `render` call resets the counters.
+    info.autoReset = false;
+    info.reset();
+    this.drawStart = performance.now();
+  }
+
+  endDraw(): void {
+    const { info } = this.renderer;
+    this.drawMs += (performance.now() - this.drawStart - this.drawMs) * 0.1;
+    this.frameStats.showDraw(
+      info.render.calls,
+      info.render.triangles,
+      this.drawMs
+    );
   }
 
   /** Call it one time for each frame, before the draw. */
