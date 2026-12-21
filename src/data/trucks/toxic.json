@@ -100,11 +100,10 @@
   },
   "toxic": {
     "activeSeconds": 5,
-    "cooldownSeconds": 17,
-    "dropSeconds": 0.2,
-    "trailSeconds": 4,
-    "trailRadius": 2.2,
+    "cooldownSeconds": 16,
+    "minDamage": 20,
+    "stackSeconds": 3,
     "damageShare": 0.03,
-    "noHealSeconds": 3
+    "splashRadius": 7
   }
 }

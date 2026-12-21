@@ -165,17 +165,21 @@ export interface DrainTuning {
   healShare: number;
 }
 
-/** Toxic Cloud: a trail that damages the other trucks and stops their heal. */
+/** Venom Strike: in the active time, each punch poisons the target and splashes a stack to the trucks near it. */
 export interface ToxicTuning {
   activeSeconds: number;
   cooldownSeconds: number;
-  dropSeconds: number;
-  trailSeconds: number;
-  trailRadius: number;
-  /** The share of the maximum HP of the target, each second. */
+  minDamage: number;
+  stackSeconds: number;
+  /** The share of the maximum HP of the target, each second, for each stack. */
   damageShare: number;
-  noHealSeconds: number;
+  /** A truck nearer than this to the target gets a splash stack. In m. */
+  splashRadius: number;
 }
+
+/** The size of the pool of poison stacks on a truck. It is the maximum number of stacks. */
+// AIDEV-NOTE: The brief sets 3 stacks at most. It is the pool size, so it is a constant and not in the JSON.
+export const POISON_SLOTS = 3;
 
 /** Stampede: the next hit in the load time pushes the target away, and the trucks near it a little. */
 export interface StampedeTuning {
@@ -328,8 +332,39 @@ export const createTruckState = (
     chillTicks: 0,
     frozenTicks: 0,
     freezeImmuneTicks: 0,
-    noHealTicks: 0,
+    poisonTicks: Array.from({ length: POISON_SLOTS }, () => 0),
+    poisonOwners: Array.from({ length: POISON_SLOTS }, () => 0),
+    poisonDealt: 0,
+    healBlocked: 0,
   };
+};
+
+/** The vehicle controller is not a part of the world snapshot, so a restore calls this again for each truck. */
+export const createVehicle = (
+  world: World,
+  body: RigidBody,
+  tuning: TruckTuning
+): DynamicRayCastVehicleController => {
+  const size = tuning.body;
+  const vehicle = world.createVehicleController(body);
+  vehicle.indexUpAxis = 1;
+  vehicle.setIndexForwardAxis = 2;
+  for (let i = 0; i < WHEEL_COUNT; i++) {
+    const connection = {
+      x: i % 2 === 0 ? size.wheelX : -size.wheelX,
+      y: size.wheelY,
+      z: isFrontWheel(i) ? size.wheelZ : -size.wheelZ,
+    };
+    vehicle.addWheel(
+      connection,
+      DOWN,
+      AXLE,
+      tuning.suspension.restLength,
+      size.wheelRadius
+    );
+  }
+
+  return vehicle;
 };
 
 export const createTruck = (
@@ -363,23 +398,7 @@ export const createTruck = (
 
   addOuterColliders(world, body, tuning);
 
-  const vehicle = world.createVehicleController(body);
-  vehicle.indexUpAxis = 1;
-  vehicle.setIndexForwardAxis = 2;
-  for (let i = 0; i < WHEEL_COUNT; i++) {
-    const connection = {
-      x: i % 2 === 0 ? size.wheelX : -size.wheelX,
-      y: size.wheelY,
-      z: isFrontWheel(i) ? size.wheelZ : -size.wheelZ,
-    };
-    vehicle.addWheel(
-      connection,
-      DOWN,
-      AXLE,
-      tuning.suspension.restLength,
-      size.wheelRadius
-    );
-  }
+  const vehicle = createVehicle(world, body, tuning);
 
   return { tuning, body, vehicle, state };
 };
@@ -449,5 +468,10 @@ export const copyTruckState = (
   out.chillTicks = from.chillTicks;
   out.frozenTicks = from.frozenTicks;
   out.freezeImmuneTicks = from.freezeImmuneTicks;
-  out.noHealTicks = from.noHealTicks;
+  for (let i = 0; i < POISON_SLOTS; i++) {
+    out.poisonTicks[i] = from.poisonTicks[i];
+    out.poisonOwners[i] = from.poisonOwners[i];
+  }
+  out.poisonDealt = from.poisonDealt;
+  out.healBlocked = from.healBlocked;
 };

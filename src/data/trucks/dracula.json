@@ -100,9 +100,9 @@
   },
   "drain": {
     "loadSeconds": 4,
-    "cooldownSeconds": 16,
+    "cooldownSeconds": 20,
     "missCooldownShare": 0.5,
     "minDamage": 20,
-    "healShare": 0.2
+    "healShare": 0.12
   }
 }

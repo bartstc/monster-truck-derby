@@ -1,12 +1,6 @@
 import { useState } from "react";
 
 import matchData from "@/data/match.json";
-import defaultTruck from "@/data/trucks/default.json";
-import draculaTruck from "@/data/trucks/dracula.json";
-import frostTruck from "@/data/trucks/frost.json";
-import mammothTruck from "@/data/trucks/mammoth.json";
-import thunderTruck from "@/data/trucks/thunder.json";
-import toxicTruck from "@/data/trucks/toxic.json";
 
 import styles from "./MatchSetup.module.css";
 import { type Difficulty, useSetupStore } from "./stores/setup-store";
@@ -15,29 +9,42 @@ const MAX_BOTS = 7;
 const TRUCK_NAMES = matchData.trucks.map((t) => t.name);
 const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
 
+interface TruckFile {
+  engine: { topSpeed: number };
+  body: { massKg: number };
+}
+
+// AIDEV-NOTE: A new truck type needs no code here. The file name is the id, and the power is the object with a cooldown.
+const FILES = import.meta.glob<TruckFile>("/src/data/trucks/*.json", {
+  eager: true,
+  import: "default",
+});
+
+const hasCooldown = (value: unknown): value is { cooldownSeconds: number } =>
+  typeof value === "object" && value !== null && "cooldownSeconds" in value;
+
+/** The power is the object with a cooldown. `selfRight` also has one, but it is not a power. */
+const powerCooldown = (truck: object): number => {
+  const entry = Object.entries(truck).find(
+    ([key, value]) => key !== "selfRight" && hasCooldown(value)
+  );
+  return hasCooldown(entry?.[1]) ? entry[1].cooldownSeconds : 0;
+};
+
 /** The stats of each type for the truck card. */
 const STATS: Record<
   string,
   { topSpeed: number; massKg: number; cooldown: number }
-> = {
-  thunder: stats(thunderTruck, thunderTruck.thunder.cooldownSeconds),
-  default: stats(defaultTruck, defaultTruck.emp.cooldownSeconds),
-  frost: stats(frostTruck, frostTruck.cryo.cooldownSeconds),
-  dracula: stats(draculaTruck, draculaTruck.drain.cooldownSeconds),
-  toxic: stats(toxicTruck, toxicTruck.toxic.cooldownSeconds),
-  mammoth: stats(mammothTruck, mammothTruck.stampede.cooldownSeconds),
-};
-
-function stats(
-  truck: { engine: { topSpeed: number }; body: { massKg: number } },
-  cooldown: number
-) {
-  return {
-    topSpeed: truck.engine.topSpeed,
-    massKg: truck.body.massKg,
-    cooldown,
-  };
-}
+> = Object.fromEntries(
+  Object.entries(FILES).map(([path, truck]) => [
+    path.slice(path.lastIndexOf("/") + 1, -".json".length),
+    {
+      topSpeed: truck.engine.topSpeed,
+      massKg: truck.body.massKg,
+      cooldown: powerCooldown(truck),
+    },
+  ])
+);
 
 /** The power and the stats of the selected truck, under the setup. */
 const TruckCard = ({ type }: { type: string }) => {

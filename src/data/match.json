@@ -4,6 +4,11 @@
   "resultsDelaySeconds": 3,
   "defaultBots": 5,
   "defaultHp": 2000,
+  "dummySpawns": [
+    { "x": -6, "y": 1.6, "z": -14, "yawRad": 0 },
+    { "x": 0, "y": 1.6, "z": -14, "yawRad": 0 },
+    { "x": 6, "y": 1.6, "z": -14, "yawRad": 0 }
+  ],
   "hpChoices": [250, 500, 1000, 2000, 4000],
   "trucks": [
     {
@@ -33,8 +38,8 @@
     {
       "type": "toxic",
       "name": "Toxic",
-      "power": "Toxic Cloud",
-      "powerText": "For 5 s: a toxic trail that damages the other trucks and stops their heal."
+      "power": "Venom Strike",
+      "powerText": "For 5 s: each punch poisons the target and splashes poison to the trucks near it. Poison stops the heal."
     },
     {
       "type": "mammoth",

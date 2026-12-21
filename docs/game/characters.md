@@ -126,8 +126,8 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
 
 A cyberpunk-gothic vampire truck that heals when it bites. Role: a brawler that stays in the fight.
 
-- **Power: Blood Drain.** Press to load for 4 s. The next punch that lands heals Dracula by about 20% of max HP.
-- **Cooldown:** about 16 s, half of it after a miss.
+- **Power: Blood Drain.** Press to load for 4 s. The next punch that lands heals Dracula by about 12% of max HP.
+- **Cooldown:** about 20 s, half of it after a miss. The heal is about 12% of max HP (D064).
 - **Limits:** an EMP cancels the load. The Thunder stun does not stop it.
 - **Telegraph (not built):** the jaw opens wide, the fangs glow, wisps rise and bats orbit. At the bite the jaw snaps
   shut, and a beam links the two trucks for about 6 frames.
@@ -150,19 +150,25 @@ A cyberpunk-gothic vampire truck that heals when it bites. Role: a brawler that 
 
 ![Toxic](trucks/toxic.png)
 
-A hazmat tanker that poisons the arena. Role: area denial.
+A hazmat tanker that poisons the trucks it punches. Role: a brawler for crowds.
 
-- **Power: Toxic Cloud.** Active for 5 s. The truck leaves a toxic trail, and each segment lasts about 4 s. An enemy
-  truck in the trail loses about 3% of max HP each second. It cannot heal in the trail and for about 3 s after it.
-- **Cooldown:** about 17 s.
-- **Limits:** Toxic is immune to its own cloud. An EMP cancels the power and clears the segments in its radius.
-- **Telegraph (not built):** the tanks boil, the vents spew thick mist, the beacon flashes and the ground sign turns
-  faster.
+- **Power: Venom Strike (D065).** Active for 5 s. Each punch that lands gives the target one poison stack, and splashes
+  one stack to each other truck in 7 m of the target. A stack lasts 3 s and gives 3% of max HP each second. A truck has
+  3 stacks at most. A truck with poison cannot heal (repair pad, drain).
+- **Cooldown:** 16 s.
+- **Limits:** only a landed punch splashes, so the poison does not spread in a chain. An EMP ends the active time, but
+  the poison stays. The owner of a stack gets its damage, its KO and the stopped heal.
+- **Look of the power:** the tanks glow more and boil, the ground sign is brighter, and a hex ring crackles around the
+  truck. Each poison punch shows a solid acid-green ring that grows to the splash radius, acid drops that jump up, a
+  low acid wave on the floor, and acid puddles. A large puddle stays at the target and 3 small ones around it for 3 s.
+  Then they shrink in steps. The puddles are only a look and do no damage. A poisoned truck has rising bubbles and one
+  acid-green flask icon above it for each stack (1 to 3, in a row). The flasks flicker each 0.5 s. They go higher when
+  the truck also has a stun, freeze or lock icon.
 - **Look (built, no power yet):** an original hazmat tanker.
   - Body: teal (`src/data/truck-paint/toxic.json`), with acid-green stripes and neon, and orange hazard accents.
   - Front: a faceted teal armor plow with a steel blade, chamfered wings that go back to the fenders, a dark middle rib
     with a green light line, rivets, green wing lamps and short orange stripes on the lower edge. Above it, a dark
-    gas-mask grille with a green slit and two round filter canisters. Armor plates over the windshield leave a narrow
+    gas-mask grille with a green slit and two flat round filters with an acid-green face. Armor plates over the windshield leave a narrow
     visor slit.
   - Bed: a big orange hazard barrel stands in the middle, with dark ribs, a trefoil sign and a glowing green lid that
     runs over. Two glass tanks of glowing green liquid lie across the bed before and behind it, with steel bands,
@@ -176,7 +182,7 @@ A hazmat tanker that poisons the arena. Role: area denial.
     marks on both sidewalls.
   - Tail lights: two orange hazard chevrons on each side.
   - Ground symbol: a double hex ring in acid green with a trefoil of three circles inside, and a lime inner ring.
-  - Tuning: a copy of `default.json` in `src/data/trucks/toxic.json`. Toxic Cloud is not built.
+  - Tuning: `src/data/trucks/toxic.json`, field `toxic`.
 
 ## Mammoth (`mammoth`) — built
 
@@ -204,7 +210,7 @@ A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away
 
 ## Truck Detail Ideas
 
-These are ideas of the dev for later. They are details of the look, and nobody planned them yet.
+These are ideas of the dev. Idea 4 is built (Mammoth). The dev keeps ideas 1, 2, 3 and 5 for the next trucks.
 
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
@@ -231,16 +237,34 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   sets `powerTicks` to 0 and starts the full cooldown. It also sets `powerLockTicks`.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
   `chillTicks`, `frozenTicks` and `freezeImmuneTicks` are for Cryo. A frozen truck gets neutral commands.
-  `noHealTicks` stops the repair pad and the drain heal.
-- **Trails.** `SimState.trails` is a pool of 64 segments. Cryo and Toxic drop a segment each 0.2 s. A new segment
+  `poisonTicks` and `poisonOwners` are the 3 Venom Strike stacks (`POISON_SLOTS`). A stack stops the repair pad and the
+  drain heal. `poisonDealt` and `healBlocked` count the results of the owner.
+- **Trails.** `SimState.trails` is a pool of 64 segments. Cryo drops a segment each 0.2 s. A new segment
   replaces the oldest when the pool is full. A truck is immune to its own trail.
-- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white), freeze (cyan) and lock (magenta). `PowerParticles` adds blocks
+- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white bolt), freeze (white snowflake), chill or slow (cyan snowflake) and lock (magenta bolt). `PowerParticles` adds blocks
   (`render.json` `powerParticles`), and each kind moves in its own way. Dracula: drops fall straight down from the
   body while the drain is loaded, and a flat splatter goes out on the floor at the heal. Toxic: small glowing bubbles
-  rise from the floor and the trail and pop, and a low gas wave goes out at the start. Frost: large slow vapor creeps
+  rise from the truck in Venom Strike and from a poisoned truck, and a low gas wave goes out at the start. Frost: large slow vapor creeps
   out along the floor from the truck, the trail and a frozen truck, and a cold wave goes out at the start. Blood and
   vapor have no glow, so that they do not look like neon. The rings of Frost and Toxic are
   see-through (opacity 0.35). A trail has no floor shape: only vapor or acid rises from it.
+- **Active look.** Each type adds its own effect to the load ring while the power is on. `TruckView` shows glow
+  meshes from `power-glow-geometry.ts`. `PowerParticles` takes the `TruckView` and spawns blocks at model points.
+  - Cyberpunk: the bed has a server rack with a steel frame, 4 units with 2 LEDs each, vent slots and a cable to the
+    cabin. While the EMP charges, the LEDs blink fast, cyan data streams from the slats and the antenna flashes. After
+    the pulse, glitch pixels jump off and the LEDs go dark one by one in 1 s. When the EMP is ready, the LEDs blink
+    slowly. In the cooldown they stay on.
+  - Frost: the fin and the door cracks pulse white-cyan. Ice shards fall from the fin, and white frost smoke comes
+    from the exhaust.
+  - Dracula: the throat, the eyes and the fangs glow crimson without a pulse. 3 pixel bats circle above the truck.
+    Blood drips from the fangs.
+  - Toxic: acid jets shoot up from the barrel lid in bursts, and small acid puddles appear around the truck. They use
+    the 16 puddle slots of the Venom splash, so many puddles can replace old splash puddles.
+  - Mammoth: the eyes pulse amber, the side pipes blow hot puffs, and the rear wheels kick up dust.
+- **Status look.** A frozen truck has ice-white paint and a white snowflake icon. A chilled or slowed truck has pale
+  paint and a cyan snowflake icon. Small amber bolts jump around a stunned truck, besides the bolt icon. A Dracula bite
+  throws blood up from the bitten truck and leaves blood puddles for 3 s, like the Venom Strike acid. The game finds
+  the place of the bite from the `hit` event of the same tick. These looks are only in `render/` and `game/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
   truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.

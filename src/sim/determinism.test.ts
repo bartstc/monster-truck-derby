@@ -2,15 +2,16 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { runScriptedMatch } from "@/test-lib/determinism";
+import { runBotMatch, runScriptedMatch } from "@/test-lib/determinism";
+import {
+  BOT_MATCH,
+  BOT_MATCH_HASH,
+  GOLDEN_HASH,
+} from "@/test-lib/determinism-hashes";
 
 import { type TruckState } from "./types";
 
 const MATCH = { seed: 123, ticks: 600 };
-
-// AIDEV-NOTE: Change this value only with the approval of the dev. Each change of the sim, of Rapier or of the
-// driving values in src/data/ changes it.
-const GOLDEN_HASH = "e54379774c3f1c22c5c359f1f06bcba4";
 
 const md5 = (bytes: Uint8Array): string =>
   createHash("md5").update(bytes).digest("hex");
@@ -18,6 +19,12 @@ const md5 = (bytes: Uint8Array): string =>
 describe("determinism", () => {
   it("gives the golden hash after 600 ticks", async () => {
     expect(md5(await runScriptedMatch(MATCH))).toBe(GOLDEN_HASH);
+  });
+
+  it("gives the hash of the bot match with all powers", async () => {
+    const { material } = await runBotMatch(BOT_MATCH.seed, BOT_MATCH.ticks);
+
+    expect(md5(material)).toBe(BOT_MATCH_HASH);
   });
 
   it("gives the same hash for a second match", async () => {

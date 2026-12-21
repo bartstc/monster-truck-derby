@@ -128,7 +128,10 @@ export class Game {
     for (const tuning of Object.values(this.truckTunings)) {
       tuning.maxHp = setup.maxHp;
     }
-    const spawns = this.arena.spawns.slice(0, setup.bots + 1);
+    // AIDEV-NOTE: `?dummies` is a test match. The bots get the `dummySpawns` of `match.json` and never think.
+    const spawns = this.params.dummies
+      ? [this.arena.spawns[0], ...matchData.dummySpawns]
+      : this.arena.spawns.slice(0, setup.bots + 1);
     // AIDEV-NOTE: The player selects a type. The bots take the types in the order of `match.json`.
     const { trucks } = matchData;
     const typeOf = (index: number): string =>
@@ -207,7 +210,7 @@ export class Game {
     if (!this.sim || this.finished) return;
     this.keyboard.read(this.command);
     this.command.tick = this.sim.curr.tick;
-    this.bots?.think(this.sim.curr, this.sim.events);
+    if (!this.params.dummies) this.bots?.think(this.sim.curr, this.sim.events);
     this.sim.step(this.commands);
     const { tick } = this.sim.curr;
     for (const event of this.sim.events) {
@@ -311,6 +314,8 @@ export class Game {
         kos: this.kos[i],
         crushes: this.crushes[i],
         damage: this.damage[i],
+        poison: truck.poisonDealt,
+        healBlocked: truck.healBlocked,
       }))
       .sort(
         (a, b) =>
@@ -326,6 +331,17 @@ export class Game {
     useScreenStore.getState().goTo("results");
   }
 
+  /** The drain event is at Dracula. The hit of the same tick gives the place of the bite. */
+  private bite(attacker: number, tick: number): void {
+    if (!this.sim) return;
+    for (const hit of this.sim.events) {
+      if (hit.t === "hit" && hit.a === attacker) {
+        this.renderer.bite(hit.pos, tick);
+        return;
+      }
+    }
+  }
+
   /** Effects and sounds. Only presentation: nothing here changes the sim. */
   private react(event: Readonly<SimEvent>, tick: number): void {
     const { muted } = useSoundStore.getState();
@@ -335,6 +351,7 @@ export class Game {
     if (event.t === "pickup") this.renderer.pickup(event.e, event.kind, tick);
     if (event.t === "power") {
       this.renderer.power(event.power, event.pos, event.radius, tick);
+      if (event.power === "drain") this.bite(event.e, tick);
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);

@@ -164,7 +164,7 @@ They exist only in development, behind `import.meta.env.DEV`.
 - `stats.js` shows the frame rate in the top left corner.
 - Keys: F2 physics lines, F3 pixel pipeline off, F4 free camera.
 
-URL parameters set the start state. `?seed=123` sets the generator of the sim, and an invalid or missing seed gives 1.
+URL parameters set the start state. `?seed=123` sets the generator of the sim, and an invalid or missing seed gives 1. `?dummies` is a test match: 3 bots stand still in a row near the middle (`match.json` `dummySpawns`).
 `bots=7` comes in Phase 4 and `replay=<file>` in Phase 6. F4 comes after Phase 1.
 
 ## Architecture Checklist

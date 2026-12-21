@@ -31,6 +31,13 @@ import {
   TRUCK_ORDER,
 } from "./layers";
 import { type PaintAtlas, type Ramps } from "./paint-map";
+import {
+  createAntennaFlashGeometry,
+  createFangGlowGeometry,
+  createFrostGlowGeometry,
+  createMammothEyeGeometry,
+  createServerLedGeometry,
+} from "./power-glow-geometry";
 import { createThunderGlowGeometry } from "./thunder-geometry";
 import {
   BEACON_POSITION,
@@ -66,6 +73,8 @@ const BEAT_ON_SHARE = 0.7;
 /** Toxic: the bubbles and the mist change after this many ticks. The beacon turns one eighth in that time. */
 const TICKS_PER_BUBBLE = 10;
 const BUBBLE_ON_SHARE = 0.6;
+/** In Venom Strike the tanks boil, so the glow is on more. */
+const ACTIVE_BUBBLE_ON_SHARE = 0.9;
 /** Thunder: the arcs from each coil tip to the ram, relative to the chassis. In meters, before the scale. */
 const ARC_SEGMENTS = 7;
 const ARC_FROM = [0.55, 1.75, -1.0] as const;
@@ -74,6 +83,14 @@ const ARC_TO = [1.0, 0.15, 2.76] as const;
 const ARC_STEP = 0.14;
 const ARC_JITTER = 3;
 /** The arcs are relative to the model chassis of `mesh-builder.ts`. */
+/** Cyberpunk: the LED blink while the EMP charges and when it is ready, and the time in which the LEDs go dark. */
+const TICKS_PER_FAST_BLINK = 3;
+const TICKS_PER_SLOW_BLINK = 40;
+const SPENT_TICKS = 60;
+const SERVER_UNIT_COUNT = 4;
+/** Frost and Mammoth: the pulse of the glow while the power is loaded. */
+const TICKS_PER_PULSE = 12;
+const PULSE_ON_SHARE = 0.65;
 const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
 
 const jitter = (): number =>
@@ -113,6 +130,15 @@ export class TruckView {
   private readonly toxicGlow?: Mesh;
   private readonly beacon?: Mesh;
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
+  /** Cyberpunk: the LEDs of each server unit, and the antenna flash. */
+  private readonly leds: Mesh[] = [];
+  private readonly antenna?: Mesh;
+  /** Cyberpunk: the tick of the last EMP release, for the spent phase. */
+  private releaseTick = -SPENT_TICKS;
+  private wasLoaded = false;
+  /** The glow that shows only while the power is loaded: the Frost fin, the Dracula fangs, the Mammoth eyes. */
+  private readonly loadGlow?: Mesh;
+
   readonly rearGlow = { position: new Vector3(), intensity: 0 };
 
   private readonly target = new Quaternion();
@@ -127,6 +153,8 @@ export class TruckView {
     private readonly size: TruckTuning["body"],
     private readonly material: Material,
     private readonly wreckMaterial: Material,
+    private readonly frozenMaterial: Material,
+    private readonly chilledMaterial: Material,
     glowMaterial: Material,
     hiddenMaterial: Material,
     atlas: PaintAtlas,
@@ -228,6 +256,54 @@ export class TruckView {
       this.beacon.layers.set(EFFECT_LAYER);
       this.object.add(this.toxicGlow, this.beacon);
     }
+
+    if (type === "default") {
+      for (let unit = 0; unit < SERVER_UNIT_COUNT; unit++) {
+        const led = createServerLedGeometry(size, ramps, atlas, unit);
+        this.geometries.push(led);
+        this.leds.push(this.addGlow(led, glowMaterial));
+      }
+      const flash = createAntennaFlashGeometry(size, ramps, atlas);
+      this.geometries.push(flash);
+      this.antenna = this.addGlow(flash, glowMaterial);
+    }
+    const loadGlow =
+      type === "frost"
+        ? createFrostGlowGeometry(size, ramps, atlas)
+        : type === "dracula"
+          ? createFangGlowGeometry(size, ramps, atlas)
+          : type === "mammoth"
+            ? createMammothEyeGeometry(size, ramps, atlas)
+            : undefined;
+    if (loadGlow) {
+      this.geometries.push(loadGlow);
+      this.loadGlow = this.addGlow(loadGlow, glowMaterial);
+    }
+  }
+
+  /** Writes a point of the model (in meters, before the scale) in world space to `out`. No allocation. */
+  toWorld(x: number, y: number, z: number, out: Vector3): Vector3 {
+    const { size, object } = this;
+    return out
+      .set(
+        (x * size.halfWidth) / MODEL_HALF_SIZE.x,
+        (y * size.halfHeight) / MODEL_HALF_SIZE.y,
+        (z * size.halfLength) / MODEL_HALF_SIZE.z
+      )
+      .applyQuaternion(object.quaternion)
+      .add(object.position);
+  }
+
+  /** Writes a direction of the model in world space to `out`. No allocation. */
+  toWorldDirection(x: number, y: number, z: number, out: Vector3): Vector3 {
+    return out.set(x, y, z).applyQuaternion(this.object.quaternion);
+  }
+
+  private addGlow(geometry: BufferGeometry, material: Material): Mesh {
+    const mesh = new Mesh(geometry, material);
+    mesh.layers.set(EFFECT_LAYER);
+    this.object.add(mesh);
+    return mesh;
   }
 
   /** Shows the truck between two ticks. */
@@ -260,14 +336,64 @@ export class TruckView {
     }
     this.updateStruts();
     const wreck = curr.hp === 0;
-    const paint = wreck ? this.wreckMaterial : this.material;
+    const paint = wreck
+      ? this.wreckMaterial
+      : curr.frozenTicks > 0
+        ? this.frozenMaterial
+        : curr.chillTicks > 0 || curr.slowTicks > 0
+          ? this.chilledMaterial
+          : this.material;
     for (const mesh of this.painted) mesh.material = paint;
     this.updateLights(curr, tick);
     const loaded = curr.powerTicks > 0 && !wreck;
     this.updateGroundLight(curr.boostActive && !wreck, loaded, tick);
     this.updateThunder(loaded, wreck);
     this.updateDracula(wreck, tick);
-    this.updateToxic(wreck, tick);
+    this.updateToxic(wreck, loaded, tick);
+    this.updateServer(curr, loaded, wreck, tick);
+    this.updateLoadGlow(curr.type, loaded, tick);
+  }
+
+  /**
+   * Cyberpunk: while the EMP charges, the LEDs blink fast and the antenna flashes. After the pulse the LEDs go dark one
+   * by one. When the EMP is ready, the LEDs blink slowly. In the cooldown they stay on.
+   */
+  private updateServer(
+    curr: Readonly<TruckState>,
+    loaded: boolean,
+    wreck: boolean,
+    tick: number
+  ): void {
+    const { leds, antenna } = this;
+    if (!antenna) return;
+    if (this.wasLoaded && !loaded && !wreck) this.releaseTick = tick;
+    this.wasLoaded = loaded;
+    const spent = tick - this.releaseTick;
+    const fast = Math.floor(tick / TICKS_PER_FAST_BLINK) % 2 === 0;
+    antenna.visible = loaded && fast;
+    for (let i = 0; i < leds.length; i++) {
+      let on: boolean;
+      if (wreck) on = false;
+      else if (loaded)
+        on = (Math.floor(tick / TICKS_PER_FAST_BLINK) + i) % 2 === 0;
+      else if (spent < SPENT_TICKS)
+        on = spent < ((leds.length - 1 - i) * SPENT_TICKS) / leds.length;
+      else if (curr.powerCooldownTicks === 0)
+        on = (tick % TICKS_PER_SLOW_BLINK) / TICKS_PER_SLOW_BLINK < 0.5;
+      else on = true;
+      leds[i].visible = on;
+    }
+  }
+
+  /** Frost, Dracula and Mammoth: the loaded glow pulses in steps. Dracula keeps it on. */
+  private updateLoadGlow(type: string, loaded: boolean, tick: number): void {
+    const { loadGlow, draculaGlow } = this;
+    if (draculaGlow && loaded) draculaGlow.visible = true;
+    if (!loadGlow) return;
+    loadGlow.visible =
+      loaded &&
+      (type === "dracula" ||
+        (tick % TICKS_PER_PULSE) / TICKS_PER_PULSE < PULSE_ON_SHARE);
   }
 
   dispose(): void {
@@ -367,14 +493,18 @@ export class TruckView {
     cape.geometry = capeFrames[frame];
   }
 
-  /** Idle: the bubbles and the mist come and go in steps, and the beacon turns in steps. A wreck stops both. */
-  private updateToxic(wreck: boolean, tick: number): void {
+  /**
+   * Idle: the bubbles and the mist come and go in steps, and the beacon turns in steps. A wreck stops both. In Venom
+   * Strike the tanks boil: the glow stays on and flickers off only for short steps.
+   */
+  private updateToxic(wreck: boolean, active: boolean, tick: number): void {
     const { toxicGlow, beacon } = this;
     if (!toxicGlow || !beacon) return;
     const step = Math.floor(tick / TICKS_PER_BUBBLE);
     // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
     if (tick % TICKS_PER_BUBBLE === 0) {
-      toxicGlow.visible = !wreck && Math.random() < BUBBLE_ON_SHARE;
+      const share = active ? ACTIVE_BUBBLE_ON_SHARE : BUBBLE_ON_SHARE;
+      toxicGlow.visible = !wreck && Math.random() < share;
     }
     beacon.visible = !wreck;
     beacon.rotation.y = (step % 8) * (Math.PI / 4);

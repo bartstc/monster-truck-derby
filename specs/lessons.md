@@ -52,6 +52,20 @@ gave this rule.
 
 ---
 
+## L006 — No checks without a request, also after a golden hash approval
+
+**Status:** new
+
+**Rule:** Do not run typecheck, lint, prettier or tests after a change. Run them only when the dev asks in that turn.
+An approval to change the golden hash is not a request to run the tests. Tell the dev that the hash needs an update.
+
+**Why it failed:** During the Venom Strike work and the `?dummies` test match, I ran typecheck, lint and tests after
+each step as a habit. L003, L004 and L005 already gave this rule.
+
+**Evidence:** Correction on 2026-12-21, during the Toxic Venom Strike task.
+
+---
+
 ## Archive
 
 - L003 — Verification runs on demand only → promoted: `CLAUDE.md` Workflow §3

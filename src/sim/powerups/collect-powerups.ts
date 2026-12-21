@@ -1,6 +1,7 @@
 import { type ArenaData } from "../arena";
 import { type CombatTuning } from "../combat/damage";
 import { DT } from "../constants";
+import { heal, poisonOwnerOf } from "../powers/update-powers";
 import { nextRandom, type RngState } from "../rng";
 import {
   type PadState,
@@ -56,9 +57,10 @@ export const collectPowerups = (
       if (dx * dx + dz * dz > radiusSq) continue;
       if (pad.kind === "boost") truck.boostMeter = 1;
       if (pad.kind === "repair") {
-        // The toxic trail stops the heal, but the truck takes the repair.
-        if (truck.noHealTicks === 0) {
-          truck.hp = Math.min(truck.maxHp, truck.hp + tuning.repairHp);
+        // Poison stops the heal, but the truck takes the repair.
+        const blocked = heal(truck, tuning.repairHp);
+        if (blocked > 0) {
+          state.trucks[poisonOwnerOf(truck) - 1].healBlocked += blocked;
         }
       }
       if (pad.kind === "shield")

@@ -63,48 +63,76 @@ export const addCyberFront = (mesh: MeshBuilder, tones: TruckTones): void => {
   });
 };
 
-/** Cyberpunk: a data core in the bed with an antenna mast, and circuit traces on the doors. */
+/** Cyberpunk: the server units in the rack, from the bottom. The view lights the LEDs of each unit. In m, y ranges. */
+export const SERVER_UNITS = [
+  [0.46, 0.6],
+  [0.62, 0.76],
+  [0.78, 0.92],
+  [0.94, 1.08],
+] as const;
+/** The rear face of the rack, in z. */
+export const SERVER_FACE_Z = -1.6;
+
+/** Cyberpunk: a server rack in the bed with an antenna mast, and circuit traces on the doors. */
 export const addCyberRig = (mesh: MeshBuilder, tones: TruckTones): void => {
-  // The data core: a dark server rack in the middle of the bed, with a slanted top
+  // The rack: a dark case in a steel frame of four corner posts and a top plate
   mesh.block({
-    x: [-0.62, 0.62],
-    y: [0.4, 1.12],
-    z: [-1.6, -0.95],
-    topX: [-0.56, 0.56],
-    topZ: [-1.56, -1.05],
+    x: [-0.58, 0.58],
+    y: [0.4, 1.1],
+    z: [-1.58, -0.97],
     tones: tones.frame,
   });
-  // Neon slats on the rear face and the sides of the rack
-  for (const x of [-0.42, -0.21, 0, 0.21, 0.42]) {
+  for (const x of [-0.62, 0.56]) {
+    for (const z of [SERVER_FACE_Z, -1.0]) {
+      mesh.block({
+        x: [x, x + 0.06],
+        y: [0.4, 1.14],
+        z: [z, z + 0.06],
+        tones: tones.chrome,
+      });
+    }
+  }
+  mesh.block({
+    x: [-0.62, 0.62],
+    y: [1.1, 1.14],
+    z: [SERVER_FACE_Z, -0.94],
+    tones: tones.chrome,
+  });
+  // Four server units on the rear face: a steel front plate with vent slots, and neon slats on the right
+  for (const [low, high] of SERVER_UNITS) {
     mesh.block({
-      x: [x - 0.04, x + 0.04],
-      y: [0.52, 1.02],
-      z: [-1.63, -1.6],
+      x: [-0.54, 0.54],
+      y: [low, high],
+      z: [SERVER_FACE_Z - 0.02, SERVER_FACE_Z],
+      tones: tones.chrome,
+    });
+    for (const x of [-0.14, -0.06, 0.02]) {
+      mesh.block({
+        x: [x, x + 0.04],
+        y: [low + 0.03, high - 0.03],
+        z: [SERVER_FACE_Z - 0.03, SERVER_FACE_Z - 0.02],
+        tones: tones.frame,
+      });
+    }
+    mesh.block({
+      x: [0.14, 0.48],
+      y: [low + 0.05, high - 0.05],
+      z: [SERVER_FACE_Z - 0.03, SERVER_FACE_Z - 0.02],
       tones: tones.neon,
     });
   }
+  // Neon vents on the sides of the rack
   for (const y of [0.56, 0.74, 0.92]) {
     mesh.mirrored({
-      x: [0.62, 0.65],
+      x: [0.58, 0.61],
       y: [y, y + 0.06],
       z: [-1.5, -1.05],
       tones: tones.neon,
     });
   }
-  // Acid-green glitch pixels on the top of the rack
-  for (const [x, z] of [
-    [-0.4, -1.4],
-    [-0.1, -1.2],
-    [0.28, -1.46],
-    [0.4, -1.15],
-  ] as const) {
-    mesh.block({
-      x: [x - 0.05, x + 0.05],
-      y: [1.12, 1.15],
-      z: [z - 0.05, z + 0.05],
-      tones: tones.glow,
-    });
-  }
+  // A thick cable from the top of the rack to the rear of the cabin
+  mesh.tube([-0.3, 1.12, -1.0], [-0.3, 1.3, -0.6], 0.04, tones.frame);
+  mesh.tube([-0.3, 1.3, -0.6], [-0.3, 1.2, -0.47], 0.04, tones.frame);
   // An antenna mast on the rack, with a small dish and a light at the tip
   mesh.tube([0.42, 1.12, -1.3], [0.42, 1.95, -1.3], 0.03, tones.chrome);
   mesh.block({

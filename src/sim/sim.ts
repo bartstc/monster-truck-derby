@@ -20,6 +20,11 @@ import {
 } from "./powerups/collect-powerups";
 import { initRapier } from "./rapier";
 import {
+  deserializeGameState,
+  serializeGameState,
+} from "./serialize/game-state";
+import { fromInt8, toInt8 } from "./serialize/quantize";
+import {
   type EntityId,
   type InputCommand,
   type SimEvent,
@@ -31,6 +36,7 @@ import {
   copyTruckState,
   createTruck,
   createTruckState,
+  createVehicle,
   readTruck,
   type Truck,
   type TruckSpawn,
@@ -66,19 +72,26 @@ export class Sim {
   readonly curr: SimState;
   /** The events of the last tick. The next step removes them. */
   readonly events: SimEvent[] = [];
-  private readonly world: World;
-  private readonly trucks: readonly Truck[];
+  private world: World;
+  private trucks: readonly Truck[];
   private readonly arena: ArenaData;
   private readonly combat: CombatTuning;
   /** The walls, the ramps and the blocks. */
-  private readonly obstacles: readonly Collider[];
+  private obstacles: readonly Collider[];
   private readonly startTick: number;
   private disposed = false;
 
-  /** Loads the WASM of Rapier first. The sim reads the tuning objects in each tick and never changes them. */
-  static async create(options: SimOptions): Promise<Sim> {
+  private readonly scratch: InputCommand = { ...NEUTRAL };
+
+  /**
+   * Loads the WASM of Rapier first. The sim reads the tuning objects in each tick and never changes them.
+   * With `saved` (from `save()`), the sim continues that match. `options` must be the options of the saved match.
+   */
+  static async create(options: SimOptions, saved?: Uint8Array): Promise<Sim> {
     await initRapier();
-    return new Sim(options);
+    const sim = new Sim(options);
+    if (saved) sim.load(saved);
+    return sim;
   }
 
   private constructor({
@@ -118,13 +131,7 @@ export class Sim {
 
   /** Advances the sim by one tick of `DT` seconds. Nothing else can change the sim. */
   step(commands: readonly InputCommand[]): void {
-    this.prev.tick = this.curr.tick;
-    this.prev.rng.seed = this.curr.rng.seed;
-    for (let i = 0; i < this.trucks.length; i++) {
-      copyTruckState(this.curr.trucks[i], this.prev.trucks[i]);
-    }
-    copyPads(this.curr.pads, this.prev.pads);
-    copyTrails(this.curr.trails, this.prev.trails);
+    this.copyToPrev();
     this.curr.tick += 1;
     this.events.length = 0;
     this.world.gravity.y = GRAVITY * this.arena.gravityScale;
@@ -166,6 +173,20 @@ export class Sim {
     return this.world.debugRender();
   }
 
+  /**
+   * The physics world and the match state as bytes. Not the internal state of the vehicle controllers: Rapier has no
+   * setter for the last suspension length. A restored match can differ a little in the first ticks.
+   */
+  save(): Uint8Array {
+    const world = this.world.takeSnapshot();
+    const game = serializeGameState(this.curr);
+    const out = new Uint8Array(4 + world.length + game.length);
+    new DataView(out.buffer).setUint32(0, world.length);
+    out.set(world, 4);
+    out.set(game, 4 + world.length);
+    return out;
+  }
+
   /** The complete physics world as bytes, for the golden hash. */
   takeSnapshot(): Uint8Array {
     return this.world.takeSnapshot();
@@ -178,12 +199,56 @@ export class Sim {
     this.world.free();
   }
 
-  /** The one place where a command reaches a truck. A stunned or frozen truck gets `NEUTRAL` in `step`. */
+  /**
+   * The one place where a command reaches a truck. A stunned or frozen truck gets `NEUTRAL` in `step`.
+   * The axes go through int8 first, so that a replay and a server see the same values (multiplayer.md, rule 4).
+   */
   private commandOf(
     id: EntityId,
     commands: readonly InputCommand[]
   ): Readonly<InputCommand> {
-    for (const command of commands) if (command.entity === id) return command;
+    for (const command of commands) {
+      if (command.entity !== id) continue;
+      Object.assign(this.scratch, command);
+      this.scratch.throttle = fromInt8(toInt8(command.throttle));
+      this.scratch.steer = fromInt8(toInt8(command.steer));
+      return this.scratch;
+    }
     return NEUTRAL;
+  }
+
+  private copyToPrev(): void {
+    this.prev.tick = this.curr.tick;
+    this.prev.rng.seed = this.curr.rng.seed;
+    for (let i = 0; i < this.trucks.length; i++) {
+      copyTruckState(this.curr.trucks[i], this.prev.trucks[i]);
+    }
+    copyPads(this.curr.pads, this.prev.pads);
+    copyTrails(this.curr.trails, this.prev.trails);
+  }
+
+  /** Replaces the world with the saved one, builds the vehicle controllers again and loads the match state. */
+  private load(saved: Uint8Array): void {
+    const worldLength = new DataView(saved.buffer, saved.byteOffset).getUint32(
+      0
+    );
+    const restored = RAPIER.World.restoreSnapshot(
+      saved.subarray(4, 4 + worldLength)
+    );
+    // The bodies and colliders keep their handles, because the new sim made them in the same order.
+    this.obstacles = this.obstacles.map((c) => restored.getCollider(c.handle));
+    this.trucks = this.trucks.map(({ tuning, body, state }) => {
+      const restoredBody = restored.getRigidBody(body.handle);
+      return {
+        tuning,
+        body: restoredBody,
+        vehicle: createVehicle(restored, restoredBody, tuning),
+        state,
+      };
+    });
+    this.world.free();
+    this.world = restored;
+    deserializeGameState(saved.subarray(4 + worldLength), this.curr);
+    this.copyToPrev();
   }
 }

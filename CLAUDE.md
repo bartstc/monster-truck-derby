@@ -10,7 +10,7 @@ A browser game: one arena, monster trucks, the player against bots, and the last
 - `docs/decisions.md` — what we decided, why, and what we rejected
 - `docs/shortcuts.md` — what is temporary, incomplete or not verified
 - `docs/architecture.md` — the layers, the frame loop and the data flow
-- `docs/game/roadmap.md` — the phases. Current phase: **5**
+- `docs/game/roadmap.md` — the phases. Current phase: **7**
 - The file for your task in `docs/game/`: `rendering`, `physics`, `bot-ai`, `multiplayer`, `audio`, `game-design`, `characters`
 
 ## Stack
@@ -77,7 +77,6 @@ Lint enforces 1, 2 and 3. The golden hash test finds most errors in 2 to 5.
 
 - Enter plan mode for each task that is not trivial (3 or more steps, or architectural decisions).
 - If something goes wrong, STOP and make a new plan immediately. Do not continue.
-- For complex features, write or ask for a spec before implementation.
 
 **2. Self-Improvement Loop**
 
@@ -105,8 +104,8 @@ Lint enforces 1, 2 and 3. The golden hash test finds most errors in 2 to 5.
 
 **6. Spec-Driven Development**
 
-- For features that touch 5 or more files, or have 5 or more open decisions, first write a spec with the `writing-spec` skill.
-- When you implement a spec, read the `building-blocks` rule file for each block in the Building Blocks Diff before you write code. That rule file is the canonical pattern. Do not examine existing files to find patterns. Read existing files only for integration points (imports, symbols, types).
+- A spec is optional. Write one with the `writing-spec` skill only when the developer asks for it.
+- When you implement a spec that exists, read the `building-blocks` rule file for each block in the Building Blocks Diff before you write code. That rule file is the canonical pattern. Do not examine existing files to find patterns. Read existing files only for integration points (imports, symbols, types).
 - If a rule file is missing or not clear, report the gap. Do not examine the codebase instead.
 - Do not do this when the developer opts out.
 

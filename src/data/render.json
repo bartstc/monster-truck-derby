@@ -79,6 +79,13 @@
       "speed": 1.4,
       "releaseCount": 20
     },
+    "splash": {
+      "intervalSeconds": 0.04,
+      "lifeSeconds": 0.8,
+      "blockSize": 0.35,
+      "speed": 3,
+      "releaseCount": 24
+    },
     "vapor": {
       "intervalSeconds": 0.07,
       "lifeSeconds": 1.4,
@@ -92,6 +99,20 @@
       "blockSize": 0.45,
       "speed": 4,
       "releaseCount": 28
+    },
+    "glitch": {
+      "intervalSeconds": 0.02,
+      "lifeSeconds": 0.6,
+      "blockSize": 0.16,
+      "speed": 3,
+      "releaseCount": 20
+    },
+    "heat": {
+      "intervalSeconds": 0.08,
+      "lifeSeconds": 0.5,
+      "blockSize": 0.3,
+      "speed": 2.5,
+      "releaseCount": 0
     }
   }
 }

@@ -7,6 +7,7 @@ import {
   Group,
   type Material,
   MeshBasicMaterial,
+  type MeshToonMaterial,
   type Object3D,
   Scene,
   type Texture,
@@ -82,6 +83,9 @@ const SHADOW_MAP_SIZE = 1024;
 const DAMAGE_STAGES = [0.5, 0.25, 0];
 /** A hit with this damage or more also throws fire and panels. */
 const BLAST_DAMAGE = 60;
+/** The white light on the paint of a frozen truck and of a chilled or slowed truck. 0..1. */
+const FROZEN_WHITE = 0.8;
+const CHILLED_WHITE = 0.35;
 
 /** The data in `src/data/render.json` and in one file of `src/data/weather/`. */
 export interface RenderTuning {
@@ -133,6 +137,9 @@ interface TruckPaint {
   texture: Texture;
   truck: Material;
   wreck: Material;
+  /** Cryo: a frozen truck is ice white, and a chilled or slowed truck is pale. */
+  frozen: Material;
+  chilled: Material;
 }
 
 interface TruckEntry {
@@ -389,7 +396,25 @@ export class Renderer {
       side: DoubleSide,
       color: neonNight.ramps.navy[1],
     });
-    return { texture, truck, wreck };
+    const iced = (share: number): MeshToonMaterial => {
+      const material = this.surfaces.create({
+        id: SURFACE_ID.truck,
+        map: texture,
+        vertexColors: true,
+        side: DoubleSide,
+      });
+      material.emissive.set(neonNight.ramps.chrome[1]);
+      material.emissiveIntensity = share;
+      return material;
+    };
+    // AIDEV-NOTE: The palette pass maps the light result to the nearest palette color (D041).
+    return {
+      texture,
+      truck,
+      wreck,
+      frozen: iced(FROZEN_WHITE),
+      chilled: iced(CHILLED_WHITE),
+    };
   }
 
   /** Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a transition. */
@@ -408,6 +433,8 @@ export class Renderer {
       size,
       paint.truck,
       paint.wreck,
+      paint.frozen,
+      paint.chilled,
       this.glowMaterial,
       this.hiddenMaterial,
       this.paintAtlas,
@@ -460,7 +487,7 @@ export class Renderer {
         seconds
       );
       this.powerView.updateTruck(i, view.object.position, truck, seconds);
-      this.powerParticles.updateTruck(view.object.position, truck, seconds);
+      this.powerParticles.updateTruck(view, truck, seconds);
       // The first truck is the player.
       if (i === 0) {
         this.focus.copy(view.object.position);
@@ -521,6 +548,8 @@ export class Renderer {
     this.glowMaterial.dispose();
     for (const paint of Object.values(this.paints)) {
       paint.wreck.dispose();
+      paint.frozen.dispose();
+      paint.chilled.dispose();
       paint.texture.dispose();
     }
     this.hiddenMaterial.dispose();
@@ -605,7 +634,13 @@ export class Renderer {
     tick: number
   ): void {
     this.powerView.strike(power, pos, radius, tick * DT);
-    this.powerParticles.release(power, pos, tick * DT);
+    this.powerParticles.release(power, pos, radius, tick * DT);
+  }
+
+  /** The blood splash and the blood puddles at the target of a Dracula bite. */
+  bite(pos: Readonly<Vec3>, tick: number): void {
+    this.powerView.bite(pos, tick * DT);
+    this.powerParticles.bite(pos, tick * DT);
   }
 
   /** Sparks at the contact. A strong hit also throws fire and panels, like a blast. */

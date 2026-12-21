@@ -179,3 +179,31 @@ describe("Sim", () => {
     sim.dispose();
   });
 });
+
+describe("save and restore", () => {
+  it("a restored match continues with the same hash as the original", async () => {
+    const { botMatchOptions, hashMaterial } =
+      await import("@/test-lib/determinism");
+    const commands = (tick: number) =>
+      botMatchOptions(1).trucks.map((_, i) =>
+        createCommand({
+          entity: i + 1,
+          throttle: 1,
+          steer: ((tick + i * 7) % 120) / 60 - 1,
+          power: tick % 300 === i,
+        })
+      );
+    const original = await Sim.create(botMatchOptions(1));
+    for (let tick = 0; tick < 600; tick++) original.step(commands(tick));
+    const saved = original.save();
+    const restored = await Sim.create(botMatchOptions(1), saved);
+    for (let tick = 600; tick < 1200; tick++) {
+      original.step(commands(tick));
+      restored.step(commands(tick));
+    }
+
+    expect(hashMaterial(restored)).toEqual(hashMaterial(original));
+    original.dispose();
+    restored.dispose();
+  });
+});

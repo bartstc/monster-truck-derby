@@ -115,19 +115,18 @@ const addFront = (mesh: MeshBuilder, tones: TruckTones): void => {
     z: [2.44, 2.46],
     tones: tones.glow,
   });
-  // Two round filter canisters on the sides of the slit
+  // Two flat round filters on the sides of the slit, with an acid-green face
   for (const x of [-0.44, 0.44]) {
     const outer = mesh.transform.clone();
     mesh.transform
-      .multiply(new Matrix4().makeTranslation(x, 0.5, 2.54))
+      .multiply(new Matrix4().makeTranslation(x, 0.5, 2.48))
       .multiply(new Matrix4().makeRotationY(Math.PI / 2));
     mesh.lathe([
-      [-0.14, 0, tones.chrome[1]],
-      [-0.14, 0.18, tones.chrome[0]],
-      [0.1, 0.18, tones.body[2]],
-      [0.1, 0.12, tones.frame[0]],
-      [0.14, 0.12, tones.frame[0]],
-      [0.14, 0, tones.frame[0]],
+      [-0.05, 0, tones.glow[2]],
+      [-0.05, 0.1, tones.glow[1]],
+      [-0.05, 0.16, tones.body[1]],
+      [0.03, 0.16, tones.body[0]],
+      [0.03, 0, tones.body[0]],
     ]);
     mesh.transform.copy(outer);
   }

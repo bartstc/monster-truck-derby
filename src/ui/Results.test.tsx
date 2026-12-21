@@ -10,7 +10,16 @@ describe("Results", () => {
       winner: "Bot 3",
       playerWon: false,
       rows: [
-        { id: 3, name: "Bot 3", place: 1, kos: 2, crushes: 1, damage: 812.4 },
+        {
+          id: 3,
+          name: "Bot 3",
+          place: 1,
+          kos: 2,
+          crushes: 1,
+          damage: 812.4,
+          poison: 0,
+          healBlocked: 0,
+        },
       ],
     });
     const onRematch = vi.fn();

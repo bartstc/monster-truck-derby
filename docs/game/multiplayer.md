@@ -21,11 +21,13 @@ the same.
 6. **Version.** The Rapier version is exact.
 
 Lint checks rules 1 and 2 partially. The golden hash test checks the total: 600 ticks with scripted commands, and then
-the MD5 of `world.takeSnapshot()`. It runs in Node from Phase 1, and also in Chromium and Firefox from Phase 6 (D014).
+the MD5 of `world.takeSnapshot()`. It runs in Node from Phase 1, and also in Chromium and Firefox from Phase 6 (D063). A second hash covers a match of 8 bots with all powers.
 
 ## Serialization
 
-- `World.restoreSnapshot(bytes)` is static and returns a new world. The vehicle controllers are probably not a part of it.
+- `World.restoreSnapshot(bytes)` is static and returns a new world. The vehicle controllers are not a part of it. A
+  restore builds them again from the tuning. A test shows that the world then stays identical, because the first
+  suspension length comes from the new raycast. Only the wheel rotation restarts at 0 (D063).
 - The game state (HP, parts, timers, bot memory, generator) is serialized separately, as a compact binary format with a
   version. Not as JSON.
 - A snapshot for the renderer has the tick and, for each entity, the id, the position, the rotation and flags.
@@ -33,9 +35,9 @@ the MD5 of `world.takeSnapshot()`. It runs in Node from Phase 1, and also in Chr
 ## What We Build Now
 
 - The `InputCommand` queue, and `sim.step(commands)` without other inputs.
-- `serializeGameState()` and `deserializeGameState()`.
+- `serializeGameState()` and `deserializeGameState()` (`src/sim/serialize/`), and `Sim.save()` with `Sim.create(options, saved)`.
 - The golden hash test.
-- A replay: it records the seed and the commands, and then plays them again. This is the cheapest proof of determinism,
+- A replay (`src/sim/replay/`): it records the seed and the commands, and then plays them again. This is the cheapest proof of determinism,
   and it also reproduces bugs.
 
 ## What We Build Later

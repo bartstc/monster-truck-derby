@@ -20,7 +20,9 @@ export const Results = ({ onRematch, onMenu }: ResultsProps) => {
             <th>{"Truck"}</th>
             <th>{"KOs"}</th>
             <th>{"Crushes"}</th>
-            <th>{"Damage"}</th>
+            <th>{"Punch"}</th>
+            <th className={styles.poison}>{"Poison"}</th>
+            <th className={styles.poison}>{"Heal blocked"}</th>
           </tr>
         </thead>
         <tbody>
@@ -31,6 +33,8 @@ export const Results = ({ onRematch, onMenu }: ResultsProps) => {
               <td>{row.kos}</td>
               <td>{row.crushes}</td>
               <td>{Math.round(row.damage)}</td>
+              <td className={styles.poison}>{Math.round(row.poison)}</td>
+              <td className={styles.poison}>{Math.round(row.healBlocked)}</td>
             </tr>
           ))}
         </tbody>

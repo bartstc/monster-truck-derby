@@ -1,7 +1,17 @@
+import aiData from "@/data/ai.json";
 import junkyard from "@/data/arenas/junkyard.json";
 import combatData from "@/data/combat.json";
 import truckData from "@/data/trucks/default.json";
-import { Sim } from "@/sim/sim";
+import { TRUCK_TYPES } from "@/game/truck-types";
+import { Bots } from "@/sim/ai/bots";
+import { winnerOf } from "@/sim/match/winner-of";
+import {
+  readReplayCommands,
+  type Replay,
+  ReplayRecorder,
+} from "@/sim/replay/replay";
+import { serializeGameState } from "@/sim/serialize/game-state";
+import { Sim, type SimOptions } from "@/sim/sim";
 import { type InputCommand, type SimState } from "@/sim/types";
 
 import { createCommand } from "./run-sim";
@@ -61,4 +71,78 @@ export const runScriptedMatch = async ({
   const snapshot = sim.takeSnapshot();
   sim.dispose();
   return snapshot;
+};
+
+/** The world and the match state in one array, for a hash. */
+export const hashMaterial = (sim: Sim): Uint8Array => {
+  const world = sim.takeSnapshot();
+  const game = serializeGameState(sim.curr);
+  const out = new Uint8Array(world.length + game.length);
+  out.set(world);
+  out.set(game, world.length);
+  return out;
+};
+
+const TYPE_NAMES = Object.keys(TRUCK_TYPES);
+
+/** All spawn points of the junkyard. The types go in turns through all truck types, so that the match uses each power. */
+export const botMatchOptions = (seed: number): SimOptions => ({
+  seed,
+  arena: structuredClone(junkyard),
+  combat: combatData,
+  trucks: junkyard.spawns.map((point, i) => {
+    const type = TYPE_NAMES[i % TYPE_NAMES.length];
+    return { type, tuning: structuredClone(TRUCK_TYPES[type]), point };
+  }),
+});
+
+export interface BotMatchResult {
+  /** The world and the match state at the end. */
+  material: Uint8Array;
+  winner: number;
+  replay: Replay;
+}
+
+/** Runs a match of bots, until a winner or `ticks`. It records the commands. */
+export const runBotMatch = async (
+  seed: number,
+  ticks: number
+): Promise<BotMatchResult> => {
+  const sim = await Sim.create(botMatchOptions(seed));
+  const count = sim.curr.trucks.length;
+  const bots = new Bots(aiData, junkyard, {
+    seed,
+    ids: sim.curr.trucks.map((t) => t.id),
+    humanId: 0,
+    difficulty: "normal",
+    truckCount: count,
+  });
+  const recorder = new ReplayRecorder(seed, count);
+  for (let i = 0; i < ticks && winnerOf(sim.curr) === 0; i++) {
+    bots.think(sim.curr, sim.events);
+    recorder.record(bots.commands);
+    sim.step(bots.commands);
+  }
+  const result = {
+    material: hashMaterial(sim),
+    winner: winnerOf(sim.curr),
+    replay: recorder.finish(),
+  };
+  sim.dispose();
+  return result;
+};
+
+/** Plays the recorded commands in a new sim. No bot runs. */
+export const playReplay = async (
+  replay: Replay
+): Promise<Pick<BotMatchResult, "material" | "winner">> => {
+  const sim = await Sim.create(botMatchOptions(replay.seed));
+  const commands = sim.curr.trucks.map(() => createCommand());
+  for (let tick = 0; tick < replay.ticks; tick++) {
+    readReplayCommands(replay, tick, commands);
+    sim.step(commands);
+  }
+  const result = { material: hashMaterial(sim), winner: winnerOf(sim.curr) };
+  sim.dispose();
+  return result;
 };

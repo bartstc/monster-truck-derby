@@ -123,7 +123,7 @@ Refer to
 
 ## D014 — The golden hash runs only in Node until Phase 6
 
-2026-12-20 · Accepted
+2026-12-20 · Accepted. Replaced by D063.
 
 **Why:** The test finds changes of the sim in Node. A browser test needs a special page.
 **Rejected:** Chromium and Firefox in Phase 1. The scripted match must not use functions of Node, so that a browser can
@@ -617,3 +617,43 @@ the new id `stampede`, and the `power` SimEvent did not change. The dev approved
 #8c5a38, #c08a58) is the body ramp, and it does not glow.
 **Rejected:** Ghost (invisibility), because the other players lose information, and bots and online play need special
 rules.
+
+## D063 — Phase 6: int8 commands, a game-state codec, save and restore, hashes in browsers
+
+2026-12-21 · Proposed
+
+**Why:** The sim now follows rule 4 of [multiplayer.md](./game/multiplayer.md): `Sim.commandOf` rounds throttle and
+steer to int8 steps before it uses them, so a replay and a server see the same values. This changed the golden hash
+(the dev approved it) and the paths of the bots. `serializeGameState` writes the match state with one codec for reading
+and writing, so the two cannot differ. `Sim.save()` and `Sim.create(options, saved)` restore the world, build the vehicle
+controllers again and load the match state. A replay stores the seed and the int8 commands, and the caller builds the
+same `SimOptions`. The golden hash and a hash of a match with 8 bots and all powers run in Chromium and Firefox. This
+replaces the Node-only rule of D014.
+**Rejected:** A restore that sets the state of the vehicle controllers, because Rapier has no setter for the wheel
+rotation. A compact format, because float64 is simple and enough for now. A replay that holds the arena and the tuning,
+because the data files are the source.
+
+## D064 — Balance after 144 bot matches: Dracula weaker, Toxic stronger
+
+2026-12-21 · Proposed
+
+**Why:** In 144 matches with 6 types, Dracula won 31% (a fair share is 17%) and Toxic 14%. A match set of 48 was too
+noisy. The numbers now are: Dracula heal 12% (was 20%), cooldown 20 s (was 16 s). Toxic damage 6% each second (was 3%),
+cooldown 14 s (was 17 s), segment time 5 s (was 4 s). The result is Dracula 17%, Toxic 21%, Mammoth 22%, Thunder 15%,
+Frost 15% and Cyberpunk 10%. The error of one value is about 3 points. The dev asked for a weaker Dracula. A new Toxic
+power (Venom Strike) can replace these Toxic numbers.
+
+## D065 — Toxic: Venom Strike replaces Toxic Cloud
+
+2026-12-21 · Accepted
+
+**Why:** Toxic was the weakest type, and the dev gave a new power. Press for 5 s of Venom Strike. Each punch that lands
+(`minDamage` 20) gives the target one poison stack, and one stack to each other truck in 7 m of the target (about 1.5
+truck lengths). A stack lasts 3 s and gives 3% of max HP each second. A truck has 3 stacks at most. A new stack takes the
+slot of the stack that ends first. A truck with poison cannot heal. Cooldown 16 s. An EMP ends the active time, but the
+poison stays. The owner of a stack gets its damage, its KO and the heal that it stops. The results show "Poison" and
+"Heal blocked" columns. This replaces the Toxic numbers of D064. The golden hash of the bot match changed (approved by
+the dev).
+
+**Rejected:** a poison trail (the old power). A splash from the poison damage, because it makes chains. Brief sprite
+sheets, because the game draws 3D meshes and particles. New hex colors, because each color comes from the palette (D041).

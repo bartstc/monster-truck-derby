@@ -167,7 +167,7 @@ export class Garage {
     const { yaw } = this;
     const phase = seconds % demoSeconds;
     const loaded = phase < loadSeconds;
-    const trail = power === "cryo" || power === "toxic";
+    const trail = power === "cryo";
     const truck = this.curr.trucks[0];
     for (const state of [this.prev, this.curr]) {
       state.trucks[0].powerTicks = loaded ? 1 : 0;
