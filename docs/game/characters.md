@@ -47,6 +47,8 @@ pattern now.
 
 ## Thunder (`thunder`) — built
 
+![Thunder](trucks/thunder.png)
+
 A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: burst and area control.
 
 - **Power: Thunder Punch.** Press to load for 4 s. The next punch releases the lightning at the target. The target and
@@ -71,6 +73,8 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 
 ## Cyberpunk (`default`) — built
 
+![Cyberpunk](trucks/cyberpunk.png)
+
 A hacker rig that stops powers instead of damage. Role: counter and utility. The id of the type stays `default`.
 
 - **Look.** Refer to [truck-look.md](./truck-look.md). Do not use the name or the shape of the "Cybertruck", because they
@@ -91,6 +95,8 @@ A hacker rig that stops powers instead of damage. Role: counter and utility. The
 - **Weakness:** no direct damage. Weak against trucks that do not use their power.
 
 ## Frost (`frost`) — built
+
+![Frost](trucks/frost.png)
 
 A hunter that needs two hits, but freezes its victim. Role: control of one target.
 
@@ -116,6 +122,8 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
 
 ## Dracula (`dracula`) — built
 
+![Dracula](trucks/dracula.png)
+
 A cyberpunk-gothic vampire truck that heals when it bites. Role: a brawler that stays in the fight.
 
 - **Power: Blood Drain.** Press to load for 4 s. The next punch that lands heals Dracula by about 20% of max HP.
@@ -139,6 +147,8 @@ A cyberpunk-gothic vampire truck that heals when it bites. Role: a brawler that 
   - Tuning: a copy of `default.json` in `src/data/trucks/dracula.json`. Blood Drain is not built.
 
 ## Toxic (`toxic`) — built
+
+![Toxic](trucks/toxic.png)
 
 A hazmat tanker that poisons the arena. Role: area denial.
 
@@ -169,6 +179,8 @@ A hazmat tanker that poisons the arena. Role: area denial.
   - Tuning: a copy of `default.json` in `src/data/trucks/toxic.json`. Toxic Cloud is not built.
 
 ## Mammoth (`mammoth`) — built
+
+![Mammoth](trucks/mammoth.png)
 
 A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away.
 
