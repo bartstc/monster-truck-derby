@@ -1,5 +1,7 @@
 import { type TruckState } from "@/sim/types";
 
+import { loadSample } from "./load-sample";
+
 export interface DriveSoundTuning {
   squeal: {
     volume: number;
@@ -65,6 +67,23 @@ export interface DriveSoundTuning {
     releaseSeconds: number;
     /** The fire pops for this time after the boost. */
     tailSeconds: number;
+  };
+  /** Recorded loops and one shot. A file that fails to load is skipped, and the synthesizer plays alone. */
+  samples: {
+    /** A sideways drift. */
+    driftUrl: string;
+    /** A locked or braking wheel that slides forward. */
+    brakeUrl: string;
+    /** The steady flame of the nitro. */
+    flameUrl: string;
+    /** The burst at the start of a boost. */
+    igniteUrl: string;
+    driftVolume: number;
+    brakeVolume: number;
+    flameVolume: number;
+    igniteVolume: number;
+    /** The share of the synthesizer that stays when the samples play. */
+    synthShare: number;
   };
 }
 
@@ -135,6 +154,12 @@ export class DriveSound {
   private readonly output: GainNode;
   private readonly sources: AudioScheduledSourceNode[] = [];
   private wasBoosting = false;
+  private readonly driftGain: GainNode;
+  private readonly brakeGain: GainNode;
+  private readonly flameLoopGain: GainNode;
+  private readonly sampleOut: GainNode;
+  private igniteBuffer: AudioBuffer | undefined;
+  private loaded = 0;
 
   constructor(
     private readonly context: AudioContext,
@@ -281,6 +306,26 @@ export class DriveSound {
       .connect(output);
     this.output = output;
 
+    this.sampleOut = new GainNode(context);
+    this.sampleOut.connect(context.destination);
+    this.driftGain = new GainNode(context, { gain: 0 });
+    this.brakeGain = new GainNode(context, { gain: 0 });
+    this.flameLoopGain = new GainNode(context, { gain: 0 });
+    const { samples } = tuning;
+    for (const [url, gain] of [
+      [samples.driftUrl, this.driftGain],
+      [samples.brakeUrl, this.brakeGain],
+      [samples.flameUrl, this.flameLoopGain],
+    ] as const) {
+      gain.connect(this.sampleOut);
+      this.loadLoop(url, gain);
+    }
+    loadSample(context, samples.igniteUrl)
+      .then((buffer) => {
+        this.igniteBuffer = buffer;
+      })
+      .catch(console.error);
+
     for (const source of this.sources) {
       if (source instanceof AudioBufferSourceNode) {
         source.start(0, Math.random() * NOISE_SECONDS);
@@ -331,8 +376,26 @@ export class DriveSound {
       now,
       0.05
     );
+    const slide = slip * Math.sqrt(slip);
     this.squealGain.gain.setTargetAtTime(
-      squeal.volume * slip * Math.sqrt(slip),
+      squeal.volume * slide,
+      now,
+      squeal.smoothingSeconds
+    );
+    const { samples } = this.tuning;
+    // AIDEV-NOTE: The synthesizer is quieter only when all three loops play. Else a missing loop leaves a gap.
+    this.output.gain.setTargetAtTime(
+      this.loaded === 3 ? samples.synthShare : 1,
+      now,
+      0.1
+    );
+    this.driftGain.gain.setTargetAtTime(
+      samples.driftVolume * slide * sideways,
+      now,
+      squeal.smoothingSeconds
+    );
+    this.brakeGain.gain.setTargetAtTime(
+      samples.brakeVolume * slide * (1 - sideways),
       now,
       squeal.smoothingSeconds
     );
@@ -375,6 +438,11 @@ export class DriveSound {
       this.sizzleGain.gain.setTargetAtTime(0, now, release * 0.5);
     }
     this.wasBoosting = boosting;
+    this.flameLoopGain.gain.setTargetAtTime(
+      boosting ? samples.flameVolume : 0,
+      now,
+      boosting ? nitro.smoothingSeconds : release
+    );
     this.roarGain.gain.setTargetAtTime(
       boosting ? nitro.roarVolume : 0,
       now,
@@ -414,6 +482,33 @@ export class DriveSound {
     thump.connect(gain).connect(this.output);
     thump.start(now);
     thump.stop(now + 0.6);
+    if (this.igniteBuffer) {
+      const burst = new AudioBufferSourceNode(this.context, {
+        buffer: this.igniteBuffer,
+      });
+      const burstGain = new GainNode(this.context, {
+        gain: this.tuning.samples.igniteVolume,
+      });
+      burst.connect(burstGain).connect(this.sampleOut);
+      burst.onended = () => burstGain.disconnect();
+      burst.start(now);
+    }
+  }
+
+  /** The loop starts at a random point, so two trucks do not sound the same. */
+  private loadLoop(url: string, gain: GainNode): void {
+    loadSample(this.context, url)
+      .then((buffer) => {
+        const source = new AudioBufferSourceNode(this.context, {
+          buffer,
+          loop: true,
+        });
+        source.connect(gain);
+        source.start(0, Math.random() * buffer.duration);
+        this.sources.push(source);
+        this.loaded += 1;
+      })
+      .catch(console.error);
   }
 
   dispose(): void {

@@ -21,7 +21,12 @@ import { DT } from "@/sim/constants";
 import { winnerOf } from "@/sim/match/winner-of";
 import { cooldownOf, powerOf } from "@/sim/powers/update-powers";
 import { Sim } from "@/sim/sim";
-import { type InputCommand, type SimEvent, type TruckState } from "@/sim/types";
+import {
+  type InputCommand,
+  type SimEvent,
+  type TruckState,
+  type Vec3,
+} from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 import { useHudStore } from "@/ui/stores/hud-store";
 import { MAP_FIELDS, useMapStore } from "@/ui/stores/map-store";
@@ -350,6 +355,14 @@ export class Game {
     }
   }
 
+  /** The planar distance from the player truck to `pos`, in m. */
+  private playerDistance(pos: Readonly<Vec3>): number {
+    const [playerTruck] = this.sim?.curr.trucks ?? [];
+    return playerTruck
+      ? Math.hypot(pos.x - playerTruck.pos.x, pos.z - playerTruck.pos.z)
+      : 0;
+  }
+
   /** Effects and sounds. Only presentation: nothing here changes the sim. */
   private react(event: Readonly<SimEvent>, tick: number): void {
     const { muted } = useSoundStore.getState();
@@ -361,15 +374,13 @@ export class Game {
       this.renderer.power(event.power, event.pos, event.radius, tick);
       if (event.power === "drain") this.bite(event.e, tick);
     }
+    if (event.t === "wallHit") {
+      const distance = this.playerDistance(event.pos);
+      this.impactSound.wallHit(event.impulse, distance, muted);
+    }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);
-    const [playerTruck] = this.sim?.curr.trucks ?? [];
-    const distance = playerTruck
-      ? Math.hypot(
-          event.pos.x - playerTruck.pos.x,
-          event.pos.z - playerTruck.pos.z
-        )
-      : 0;
+    const distance = this.playerDistance(event.pos);
     this.impactSound.hit(event.impulse, distance, muted);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;

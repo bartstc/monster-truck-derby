@@ -1,3 +1,24 @@
+import { loadSample } from "./load-sample";
+
+/** Recorded crashes. Each list is a tier: a hit plays one file of its tier at random. */
+export interface ImpactSamples {
+  light: string[];
+  medium: string[];
+  heavy: string[];
+  wall: string[];
+  wallHeavy: string[];
+  /** A hit with this impulse or more uses the next tier. */
+  mediumImpulse: number;
+  heavyImpulse: number;
+  wallHeavyImpulse: number;
+  volume: number;
+  /** The share of the synthetic layers that stays when the samples play. */
+  synthShare: number;
+}
+
+const TIERS = ["light", "medium", "heavy", "wall", "wallHeavy"] as const;
+type SampleTier = (typeof TIERS)[number];
+
 /** The data in `src/data/impact-sound.json`. */
 export interface ImpactSoundTuning {
   volume: number;
@@ -33,6 +54,7 @@ export interface ImpactSoundTuning {
   /** In m/s. A slower landing makes no sound. */
   landingMinFallSpeed: number;
   landingFullFallSpeed: number;
+  samples: ImpactSamples;
 }
 
 const NOISE_SECONDS = 2;
@@ -73,6 +95,16 @@ export class ImpactSound {
   private readonly bus: GainNode;
   private readonly output: GainNode;
   private voices = 0;
+  /** Empty until the files load. A tier that fails to load stays empty, and only the synthesizer plays. */
+  private readonly samples: Record<SampleTier, AudioBuffer[]> = {
+    light: [],
+    medium: [],
+    heavy: [],
+    wall: [],
+    wallHeavy: [],
+  };
+  /** The samples skip the saturation, because they are already rough. */
+  private readonly sampleBus: GainNode;
 
   constructor(private readonly tuning: ImpactSoundTuning) {
     const { context } = this;
@@ -106,6 +138,9 @@ export class ImpactSound {
     });
     const send = new GainNode(context, { gain: tuning.reverbShare });
     this.bus.connect(shaper).connect(compressor).connect(this.output);
+    this.sampleBus = new GainNode(context);
+    this.sampleBus.connect(compressor);
+    this.loadSamples(tuning.samples);
     compressor.connect(send).connect(reverb).connect(this.output);
     this.output.connect(context.destination);
 
@@ -113,21 +148,48 @@ export class ImpactSound {
     window.addEventListener("pointerdown", this.resume, true);
   }
 
-  /** A crash. A larger impulse is louder and longer. A heavy hit adds glass. */
+  /** A crash of two trucks. A larger impulse is louder and longer. A heavy hit adds glass. */
   hit(impulse: number, distance: number, muted: boolean): void {
+    const { samples } = this.tuning;
+    let tier: SampleTier = "light";
+    if (impulse >= samples.mediumImpulse) tier = "medium";
+    if (impulse >= samples.heavyImpulse) tier = "heavy";
+    this.crash(impulse, distance, muted, tier);
+  }
+
+  /** A truck hits a wall or an obstacle. */
+  wallHit(impulse: number, distance: number, muted: boolean): void {
+    const { samples } = this.tuning;
+    const tier = impulse >= samples.wallHeavyImpulse ? "wallHeavy" : "wall";
+    this.crash(impulse, distance, muted, tier);
+  }
+
+  private crash(
+    impulse: number,
+    distance: number,
+    muted: boolean,
+    tier: SampleTier
+  ): void {
     const { tuning } = this;
     if (!this.canPlay(muted)) return;
     // A hit far from the player is quieter. A small hit is much quieter than a large hit.
     const near = 1 - clampShare(distance / tuning.hearingMeters);
-    const loudness =
+    let loudness =
       (0.15 + 0.85 * clampShare(impulse / tuning.hitImpulseForFull)) *
       (tuning.farLoudness + (1 - tuning.farLoudness) * near);
     const pitch = this.randomPitch();
+    const files = this.samples[tier];
+    if (files.length > 0) {
+      const buffer = files[Math.floor(Math.random() * files.length)];
+      this.sample(buffer, loudness * tuning.samples.volume, pitch);
+      loudness *= tuning.samples.synthShare;
+    }
     this.transient(loudness, 6000);
     this.boom(loudness, pitch, 1);
     this.metal(tuning.metalHz, loudness * 0.8, pitch, tuning.metalSeconds);
     this.crackle(loudness * 0.7, 2500, tuning.debrisSeconds * loudness);
-    if (impulse >= tuning.glassImpulse) {
+    // The heavy samples already have glass.
+    if (impulse >= tuning.glassImpulse && files.length === 0) {
       this.crackle(0.6, 6500, tuning.debrisSeconds, "highpass");
     }
   }
@@ -270,6 +332,29 @@ export class ImpactSound {
     if (source instanceof AudioBufferSourceNode) source.start(start, offset);
     else source.start(start);
     source.stop(end + 0.05);
+  }
+
+  private sample(buffer: AudioBuffer, loudness: number, pitch: number): void {
+    const source = new AudioBufferSourceNode(this.context, {
+      buffer,
+      playbackRate: pitch,
+    });
+    const gain = new GainNode(this.context, { gain: loudness });
+    source.connect(gain).connect(this.sampleBus);
+    this.voices += 1;
+    source.onended = () => {
+      this.voices -= 1;
+      gain.disconnect();
+    };
+    source.start();
+  }
+
+  private loadSamples(samples: ImpactSamples): void {
+    for (const tier of TIERS) {
+      Promise.all(samples[tier].map((url) => loadSample(this.context, url)))
+        .then((buffers) => this.samples[tier].push(...buffers))
+        .catch(console.error);
+    }
   }
 
   /** The echo of a large hall: noise with a fast fall, darker at the end. */

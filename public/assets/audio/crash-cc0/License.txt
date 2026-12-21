@@ -1,0 +1,15 @@
+All sounds in this folder are released under CC0 1.0 Universal (Public Domain Dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required. The sources are listed for reference. Each file was cut and normalized for this project.
+
+crash-light-1.ogg: https://freesound.org/s/332056/ by qubodup (Fast Collision)
+crash-light-2.ogg: https://freesound.org/s/151624/ by qubodup (Clank Car Crash Collision)
+crash-medium-1.ogg: https://freesound.org/s/332058/ by qubodup (Collision)
+crash-medium-2.ogg: https://freesound.org/s/471192/ by AuDRoger (metal crash 2)
+crash-heavy-1.ogg: https://freesound.org/s/592388/ by magnuswaker (Car Crash (with Glass))
+crash-heavy-2.ogg: https://freesound.org/s/237375/ by squareal (Car Crash)
+crash-heavy-3.ogg: https://freesound.org/s/703247/ by xkeril (Big falling debris)
+wall-1.ogg: https://freesound.org/s/798843/ by harrisonl (MTLimpt_Metal Impact Medium Bang Resonate x17, at 0 s)
+wall-2.ogg: https://freesound.org/s/798843/ by harrisonl (MTLimpt_Metal Impact Medium Bang Resonate x17, at 2.70 s)
+wall-3.ogg: https://freesound.org/s/798843/ by harrisonl (MTLimpt_Metal Impact Medium Bang Resonate x17, at 7.70 s)
+wall-heavy-1.ogg: https://freesound.org/s/329516/ by LPA134 (Hood Impact)

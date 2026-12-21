@@ -86,6 +86,13 @@ the suspension and a short tire noise. The vertical speed at the contact sets th
 - Now the sounds come from code: [impact-sound.ts](../../src/audio/impact-sound.ts), with the values in
   `src/data/impact-sound.json`. The sim sends `landed` with the fall speed (D047). There is no announcer yet.
 
+- **Samples (D066):** each crash also plays a CC0 recording from `public/assets/audio/crash-cc0/`. A `hit` selects the
+  tier by the impulse: `light`, `medium` from `mediumImpulse` (8000), `heavy` from `heavyImpulse` (20000). The sim sends
+  `wallHit` when a truck hits a wall or an obstacle. It plays `wall`, or `wallHeavy` from `wallHeavyImpulse` (20000). The
+  file is random in its tier, with the random pitch of the synthesizer. Then the synthetic layers play at `synthShare`
+  (0 now, so only the recording plays), and the synthetic glass stops, because the heavy files have glass. A tier that fails to load plays only the
+  synthesizer.
+
 The randomness here uses `Math.random`, never the generator of the sim.
 
 ## Other Sounds
@@ -98,6 +105,10 @@ The randomness here uses `Math.random`, never the generator of the sim.
   falls to a steady flame. The flame is a band of noise that flutters (two slow waves) and gets brighter during the boost.
   A high hiss and a low roar play while `boostActive` is true. The class uses the `AudioContext` of the engine sound,
   because a browser allows only a few.
+- **Drive samples:** CC0 loops from `public/assets/audio/drive-cc0/` (`samples` in `drive-sound.json`). The drift loop
+  follows `slide × sideways`, and the brake loop follows `slide × (1 − sideways)`. The flame loop plays while
+  `boostActive` is true, and falls in `releaseSeconds`. The ignite one-shot plays at the start of the boost. When all
+  three loops load, the synthesizer plays at `synthShare` (0 now). Each loop starts at a random point.
 - **Music:** a base and an intensity layer. Hits near the player increase the intensity, and it decreases in 4 s. A
   lowpass closes during hitstop. v1 has two loops: menu and battle.
 
