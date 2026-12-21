@@ -4,6 +4,7 @@ import matchData from "@/data/match.json";
 import defaultTruck from "@/data/trucks/default.json";
 import draculaTruck from "@/data/trucks/dracula.json";
 import frostTruck from "@/data/trucks/frost.json";
+import mammothTruck from "@/data/trucks/mammoth.json";
 import thunderTruck from "@/data/trucks/thunder.json";
 import toxicTruck from "@/data/trucks/toxic.json";
 
@@ -24,6 +25,7 @@ const STATS: Record<
   frost: stats(frostTruck, frostTruck.cryo.cooldownSeconds),
   dracula: stats(draculaTruck, draculaTruck.drain.cooldownSeconds),
   toxic: stats(toxicTruck, toxicTruck.toxic.cooldownSeconds),
+  mammoth: stats(mammothTruck, mammothTruck.stampede.cooldownSeconds),
 };
 
 function stats(

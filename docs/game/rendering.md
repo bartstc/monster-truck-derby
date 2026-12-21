@@ -151,10 +151,10 @@ center (D042). `prop-geometry.ts` makes the shapes, and `PropsView` draws one in
 
 ## Palette
 
-- The palette is in `src/data/palettes/neon-night.json`, as 14 named ramps with 37 colors (D020). We selected the colors
+- The palette is in `src/data/palettes/neon-night.json`, as 15 named ramps with 41 colors (D020). We selected the colors
   ourselves, after the two neon pictures in [truck-look.md](./truck-look.md).
 - `ink`, `navy` and the darkest `violet` are for the ground and the night. `violet` is the body of the truck. `cyan` and
-  `magenta` are the neon colors, and `acid` is a small green accent. `volt` (amber and strong yellow) is the Thunder accent, and it glows. `blue` is the Thunder body (D058). `blood` (four red tones) is the Dracula accent, and its two middle tones glow. `bone` is for the fangs (D059). `teal` is the Toxic body, `toxic` (teal, acid green, lime) is its glow, and `hazard` (two oranges) is its warning accent. The two light `toxic` tones and the light `hazard` tone glow (D060). `chrome`
+  `magenta` are the neon colors, and `acid` is a small green accent. `volt` (amber and strong yellow) is the Thunder accent, and it glows. `blue` is the Thunder body (D058). `blood` (four red tones) is the Dracula accent, and its two middle tones glow. `bone` is for the fangs (D059). `teal` is the Toxic body, `toxic` (teal, acid green, lime) is its glow, and `hazard` (two oranges) is its warning accent. The two light `toxic` tones and the light `hazard` tone glow (D060). `brown` is the Mammoth body, and it does not glow (D062). `chrome`
   is for metal and light.
 - The palette has no warm ramp. Phase 3 needs colors for fire and sparks.
 - The palette pass uses a 3D lookup texture of 32³. `createPaletteLookup` makes it at the start, and it maps each color to

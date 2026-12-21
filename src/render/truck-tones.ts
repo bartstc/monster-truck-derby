@@ -18,16 +18,19 @@ export const createTones = (ramps: Ramps, type: string) => {
     teal,
     toxic,
     hazard,
+    brown,
   } = ramps;
   const thunder = type === "thunder";
   const frost = type === "frost";
   const dracula = type === "dracula";
   const toxicType = type === "toxic";
+  const mammoth = type === "mammoth";
   const bodies: Record<string, Tones> = {
     thunder: [blue[0], blue[1], blue[2]],
     frost: [navy[2], chrome[0], chrome[1]],
     dracula: [ink[0], ink[0], blood[0]],
     toxic: [teal[0], teal[1], teal[2]],
+    mammoth: [brown[0], brown[1], brown[2]],
   };
   return {
     body: bodies[type] ?? [violet[1], violet[2], violet[3]],
@@ -35,7 +38,7 @@ export const createTones = (ramps: Ramps, type: string) => {
     chrome: [navy[2], chrome[0], chrome[1]],
     lamp: thunder
       ? [volt[0], volt[1], volt[1]]
-      : toxicType
+      : toxicType || mammoth
         ? [hazard[0], hazard[1], hazard[1]]
         : dracula
           ? [blood[1], blood[2], blood[3]]
@@ -48,15 +51,19 @@ export const createTones = (ramps: Ramps, type: string) => {
           ? [blood[0], blood[1], blood[2]]
           : toxicType
             ? [toxic[0], toxic[1], toxic[2]]
-            : [acid[0], acid[1], acid[1]],
+            : mammoth
+              ? [brown[1], brown[2], brown[3]]
+              : [acid[0], acid[1], acid[1]],
     neon: dracula
       ? [blood[1], blood[1], blood[2]]
       : toxicType
         ? [toxic[1], toxic[1], toxic[2]]
-        : thunder || frost
-          ? [cyan[1], cyan[1], cyan[2]]
-          : [magenta[1], magenta[1], magenta[2]],
-    /** Dracula: the fangs and the bone trim. */
+        : mammoth
+          ? [hazard[0], hazard[0], hazard[1]]
+          : thunder || frost
+            ? [cyan[1], cyan[1], cyan[2]]
+            : [magenta[1], magenta[1], magenta[2]],
+    /** Dracula: the fangs and the bone trim. Mammoth: the tusks. */
     bone: [bone[0], bone[0], bone[0]],
   } satisfies Record<string, Tones>;
 };

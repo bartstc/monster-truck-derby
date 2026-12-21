@@ -1,6 +1,7 @@
 import defaultTruck from "@/data/trucks/default.json";
 import draculaTruck from "@/data/trucks/dracula.json";
 import frostTruck from "@/data/trucks/frost.json";
+import mammothTruck from "@/data/trucks/mammoth.json";
 import thunderTruck from "@/data/trucks/thunder.json";
 import toxicTruck from "@/data/trucks/toxic.json";
 import { type TruckTuning } from "@/sim/vehicle/truck";
@@ -12,4 +13,5 @@ export const TRUCK_TYPES: Readonly<Record<string, TruckTuning>> = {
   frost: frostTruck,
   dracula: draculaTruck,
   toxic: toxicTruck,
+  mammoth: mammothTruck,
 };

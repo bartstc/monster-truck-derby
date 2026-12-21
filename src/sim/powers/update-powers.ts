@@ -7,6 +7,7 @@ import {
   type SimEvent,
   type TrailState,
   type TruckState,
+  type Vec3,
 } from "../types";
 import { type Truck, type TruckTuning } from "../vehicle/truck";
 
@@ -46,13 +47,20 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.cryo) return "cryo";
   if (tuning.drain) return "drain";
   if (tuning.toxic) return "toxic";
+  if (tuning.stampede) return "stampede";
   return undefined;
 };
 
 /** The full cooldown of the power of a type, in seconds. 0 without a power. */
 export const cooldownOf = (tuning: TruckTuning): number =>
-  (tuning.thunder ?? tuning.emp ?? tuning.cryo ?? tuning.drain ?? tuning.toxic)
-    ?.cooldownSeconds ?? 0;
+  (
+    tuning.thunder ??
+    tuning.emp ??
+    tuning.cryo ??
+    tuning.drain ??
+    tuning.toxic ??
+    tuning.stampede
+  )?.cooldownSeconds ?? 0;
 
 /** The time from the press to the end of a load, a charge or an active time, in seconds. */
 const activeSecondsOf = (tuning: TruckTuning): number =>
@@ -61,6 +69,7 @@ const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.cryo?.activeSeconds ??
   tuning.drain?.loadSeconds ??
   tuning.toxic?.activeSeconds ??
+  tuning.stampede?.loadSeconds ??
   0;
 
 const pushPower = (
@@ -145,6 +154,61 @@ const releaseThunder = (
     power: "thunder",
     pos: { ...pos },
     radius: thunder.radius,
+  });
+};
+
+/** The scratch vector of a push. */
+const impulse: Vec3 = { x: 0, y: 0, z: 0 };
+
+/** Gives `truck` the speed `speed` away from the point (x, z), and a little up. */
+const push = (
+  { state, body }: Truck,
+  x: number,
+  z: number,
+  speed: number,
+  upShare: number
+): void => {
+  const dx = state.pos.x - x;
+  const dz = state.pos.z - z;
+  const distance = Math.sqrt(dx * dx + dz * dz);
+  if (distance === 0) return;
+  const scale = (speed * body.mass()) / distance;
+  impulse.x = dx * scale;
+  impulse.y = speed * upShare * body.mass();
+  impulse.z = dz * scale;
+  body.applyImpulse(impulse, true);
+};
+
+/** A hit of a loaded Mammoth pushes the target away from the attacker, and the trucks near the target away from it. */
+const releaseStampede = (
+  trucks: readonly Truck[],
+  attacker: Truck,
+  targetId: number,
+  events: SimEvent[]
+): void => {
+  const { stampede } = attacker.tuning;
+  if (!stampede) return;
+  const target = trucks[targetId - 1];
+  const { pos } = target.state;
+  const { x, z } = attacker.state.pos;
+  if (target.state.hp > 0) {
+    push(target, x, z, stampede.targetSpeed, stampede.upShare);
+  }
+  for (const other of trucks) {
+    if (other === attacker || other === target || other.state.hp === 0) {
+      continue;
+    }
+    if (!inRange(other.state, pos.x, pos.z, stampede.radius)) continue;
+    push(other, pos.x, pos.z, stampede.areaSpeed, stampede.upShare);
+  }
+  attacker.state.powerTicks = 0;
+  attacker.state.powerCooldownTicks = ticks(stampede.cooldownSeconds);
+  events.push({
+    t: "power",
+    e: attacker.state.id,
+    power: "stampede",
+    pos: { ...pos },
+    radius: stampede.radius,
   });
 };
 
@@ -279,7 +343,7 @@ const countDown = (state: TruckState): void => {
  * Releases the powers after the hits of this tick, applies the trails, and counts down the timers. Run it directly
  * after `resolveHits`. `trucks` is in ascending `EntityId` order, and the id of a truck is its index + 1.
  */
-// AIDEV-NOTE: A loaded power (Thunder, Drain) ends at a hit or at the end of the load. EMP releases at the end of
+// AIDEV-NOTE: A loaded power (Thunder, Drain, Stampede) ends at a hit or at the end of the load. EMP releases at the end of
 // its charge. Cryo and Toxic drop trail segments while they are active. The Thunder stun does not end a power.
 export const updatePowers = (
   trucks: readonly Truck[],
@@ -294,12 +358,15 @@ export const updatePowers = (
     if (event.t !== "hit") continue;
     const attacker = trucks[event.a - 1];
     if (attacker.state.powerTicks === 0) continue;
-    const { thunder, drain, cryo } = attacker.tuning;
+    const { thunder, drain, cryo, stampede } = attacker.tuning;
     if (thunder && event.dmg >= thunder.minDamage) {
       const immune = combat.stun.immuneSeconds;
       releaseThunder(trucks, attacker, event.b, immune, events);
     }
     if (drain && event.dmg >= drain.minDamage) releaseDrain(attacker, events);
+    if (stampede && event.dmg >= stampede.minDamage) {
+      releaseStampede(trucks, attacker, event.b, events);
+    }
     if (cryo && event.dmg >= cryo.minDamage) {
       cryoPunch(attacker, trucks[event.b - 1]);
     }
@@ -327,7 +394,7 @@ export const updatePowers = (
       continue;
     }
     // The load time ends without a hit, or the active time ends.
-    const loaded = tuning.thunder ?? tuning.drain;
+    const loaded = tuning.thunder ?? tuning.drain ?? tuning.stampede;
     state.powerCooldownTicks = ticks(
       loaded
         ? loaded.cooldownSeconds * loaded.missCooldownShare

@@ -44,6 +44,11 @@ const RING_SECONDS = 0.35;
 const FLASH_SECONDS = 0.05;
 /** The share of the frames in which the arcs of a loaded truck show. */
 const CRACKLE_SHARE = 0.7;
+/** Cyberpunk: the load ring turns one step of 7.5° this many times each second, and pulses this many times. */
+const TURN_STEPS_PER_SECOND = 12;
+const PULSE_PER_SECOND = 2.5;
+/** The size of a pulse, as a share of the ring. */
+const PULSE_SIZE = 0.15;
 /** Frost and Toxic have vapor and acid, so their rings are see-through. */
 const SUBTLE_OPACITY = 0.35;
 const BLINK_SPEED = 12;
@@ -143,6 +148,7 @@ export class PowerView {
     const frostRing = subtle(ramps.blue[2]);
     const bloodRing = basic(ramps.blood[2]);
     const toxicRing = subtle(ramps.toxic[2]);
+    const stampedeRing = basic(ramps.hazard[1]);
     this.colors = {
       load: {
         thunder: [this.white, this.cyan],
@@ -150,6 +156,7 @@ export class PowerView {
         frost: [frostRing, subtle(ramps.chrome[1])],
         dracula: [bloodRing, basic(ramps.ink[0])],
         toxic: [toxicRing, subtle(ramps.hazard[1])],
+        mammoth: [stampedeRing, basic(ramps.brown[2])],
       },
       ring: {
         thunder: this.ringMaterial,
@@ -157,6 +164,7 @@ export class PowerView {
         cryo: frostRing,
         drain: bloodRing,
         toxic: toxicRing,
+        stampede: stampedeRing,
       },
     };
     this.boltMaterial = new LineBasicMaterial({ color: ramps.volt[1] });
@@ -233,13 +241,22 @@ export class PowerView {
     const { load, stun } = this.marksOf(index);
     const loaded = truck.powerTicks > 0 && truck.hp > 0;
     // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
-    load.visible = loaded && Math.random() < CRACKLE_SHARE;
-    if (load.visible) {
-      load.position.set(position.x, 0.12, position.z);
+    const pair = this.colors.load[truck.type] ?? this.colors.load.thunder;
+    if (truck.type === "default") {
+      // Cyberpunk: the ring stays on, turns in steps and pulses. The other types crackle.
+      const beat = (seconds * PULSE_PER_SECOND) % 1;
+      load.visible = loaded;
+      load.rotation.y =
+        Math.floor(seconds * TURN_STEPS_PER_SECOND) * (Math.PI / 24);
+      load.scale.setScalar(1 + (PULSE_SIZE * Math.floor((1 - beat) * 3)) / 3);
+      load.material = pair[beat < 0.5 ? 0 : 1];
+    } else {
+      load.visible = loaded && Math.random() < CRACKLE_SHARE;
       load.rotation.y = Math.floor(Math.random() * 6) * (Math.PI / 3) + 0.3;
-      const pair = this.colors.load[truck.type] ?? this.colors.load.thunder;
+      load.scale.setScalar(1);
       load.material = pair[Math.random() < 0.5 ? 0 : 1];
     }
+    load.position.set(position.x, 0.12, position.z);
     if (truck.frozenTicks > 0) stun.material = this.freezeMaterial;
     else if (truck.stunTicks > 0) stun.material = this.stunMaterial;
     else stun.material = this.lockMaterial;

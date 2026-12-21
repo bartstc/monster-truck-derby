@@ -35,6 +35,12 @@
       "name": "Toxic",
       "power": "Toxic Cloud",
       "powerText": "For 5 s: a toxic trail that damages the other trucks and stops their heal."
+    },
+    {
+      "type": "mammoth",
+      "name": "Mammoth",
+      "power": "Stampede",
+      "powerText": "The next hit in 4 s throws the target away and pushes the trucks near it."
     }
   ]
 }

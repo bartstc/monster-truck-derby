@@ -18,7 +18,8 @@ export type PartId = "bumper" | "hood" | "door" | "wheel";
 export type PowerupKind = "boost" | "repair" | "shield";
 
 /** The active power of a truck type. */
-export type PowerId = "thunder" | "emp" | "cryo" | "drain" | "toxic";
+export type PowerId =
+  "thunder" | "emp" | "cryo" | "drain" | "toxic" | "stampede";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {

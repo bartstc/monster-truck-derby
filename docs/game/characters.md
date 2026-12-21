@@ -61,7 +61,7 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 - **Weakness:** easy to predict while it is loaded. No help for mobility.
 - **Tuning:** heavier (3,400 kg) and slower (30 m/s). The numbers are in `src/data/trucks/thunder.json`.
 - **Paint:** `blue` body, cyan neon and strong yellow `volt` stripes (`src/data/truck-paint/thunder.json`, only a legend).
-- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils with glowing tips, a zig-zag
+- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils (a wide base, tight amber windings, a round chrome top load and a spark tip) with a cyan arc between them, a zig-zag
   bolt light bar on the roof, stacked capacitor cells and armor skirts on the sides, cables, twin exhaust stacks, glowing
   hood vents, and a flat spoiler with a bolt cutout. The glow parts are a separate mesh (`createThunderGlowGeometry`).
 - **Wheels:** an amber hub, a yellow ring, a blue rim with six spokes, and nine narrower tread blocks.
@@ -77,15 +77,17 @@ A hacker rig that stops powers instead of damage. Role: counter and utility. The
   belong to Tesla. Gunmetal indigo with neon seams, magenta accent and acid-green glitch pixels. The ground symbol is a
   circuit reticle ring.
 - **Parts (built):** a long, high spoiler on slanted struts with end plates and a neon edge, four thin linear tail
-  lights over the full width, a thin light line across the nose, and a big angular front splitter with canards and air
-  fins (`addCyberFront` in `truck-geometry.ts`). The wheels have a magenta hub, a cyan ring and five spokes
+  lights over the full width, a thin light line across the nose, and a low, sharp wedge nose that continues the hood, with
+  Y-shaped neon light lines, dark intakes, a thin splitter and a neon lip (`addCyberFront` in `cyber-geometry.ts`). A dark data core stands in the bed, with neon slats, acid-green glitch
+  pixels and an antenna mast with a dish and a tip light. Neon circuit traces with pads run on the doors (`addCyberRig`). The wheels have a magenta hub, a cyan ring and five spokes
   (`wheelStyle`). The light lines use the magenta `neon` tones.
 - **Power: EMP Pulse.** Press to charge for 0.4 s. Then a pulse goes out to about 3 truck lengths. Enemy trucks in it
   lose an active power (a loaded Thunder Punch, Cryo Mode) and cannot use a new power for about 1.5 s.
 - **Cooldown:** 18 s.
 - **Limits:** no effect on the steering, the speed or the hits. It removes ground effects in the radius, for example a
   frost trail (an inference of the design, not confirmed).
-- **Telegraph:** a cyan ring on the ground during the charge. The HUD of the trucks in range glitches.
+- **Telegraph:** a cyan ring on the ground during the charge. It stays on, turns in steps and pulses, and it does not
+  crackle like the load ring of Thunder. The HUD of the trucks in range glitches.
 - **Weakness:** no direct damage. Weak against trucks that do not use their power.
 
 ## Frost (`frost`) — built
@@ -166,6 +168,28 @@ A hazmat tanker that poisons the arena. Role: area denial.
   - Ground symbol: a double hex ring in acid green with a trefoil of three circles inside, and a lime inner ring.
   - Tuning: a copy of `default.json` in `src/data/trucks/toxic.json`. Toxic Cloud is not built.
 
+## Mammoth (`mammoth`) — built
+
+A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away.
+
+- **Power: Stampede.** The next hit in 4 s (at least `minDamage` 20) gives the target a speed of 14 m/s away from the
+  Mammoth, and a little up. The other trucks within 8 m of the target get 6 m/s away from the target. The push is an
+  impulse on the Rapier body, scaled by the mass of each truck.
+- **Cooldown:** 16 s after a hit. 50% of it after a load time without a hit.
+- **Tuning:** a copy of `frost.json` without the power, but heavier and slower: 3800 kg, a top speed of 28 m/s, and
+  22800 N for each rear wheel, so that it speeds up like the others.
+- **Look:** an original design. The body of Frost with the closed box, but without the fin.
+  - Body: brown (`src/data/truck-paint/mammoth.json`, the `brown` ramp), with orange accents and amber lamps.
+  - Front: a round brow over the grille, a short dark trunk over the bumper, small amber eyes, and two bone tusks
+    that curve forward and up past the bumper.
+  - Fur: a rough ridge of brown blocks along the roof and the box.
+  - Side pipes: a thick chrome pipe on each side skirt, with four bronze heat rings and a dark open end at the rear (idea 4
+    of "Truck Detail Ideas").
+  - Wheels: a bone hub, an orange ring, a brown rim with four thick spokes and 6 tread blocks.
+  - Tail lights: two round amber lamps on each side.
+  - Power look: an orange load ring, an orange release ring with the radius of the push, and a low ring of brown dust
+    at the target.
+
 ## Truck Detail Ideas
 
 These are ideas of the dev for later. They are details of the look, and nobody planned them yet.
@@ -205,7 +229,8 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   out along the floor from the truck, the trail and a frozen truck, and a cold wave goes out at the start. Blood and
   vapor have no glow, so that they do not look like neon. The rings of Frost and Toxic are
   see-through (opacity 0.35). A trail has no floor shape: only vapor or acid rises from it.
-- **Garage.** Each 5 s the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+- **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
+  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 

@@ -63,6 +63,7 @@ export class GroundLight {
     const frost = type === "frost";
     const dracula = type === "dracula";
     const toxic = type === "toxic";
+    const mammoth = type === "mammoth";
     const radius = halfLength * FOOTPRINT_FACTOR;
     const back = radius + GLOW_REACH;
     const front = halfLength + BEAM_REACH;
@@ -81,12 +82,20 @@ export class GroundLight {
                 ? ramps.blood[2]
                 : toxic
                   ? ramps.toxic[1]
-                  : ramps.magenta[1]
+                  : mammoth
+                    ? ramps.hazard[1]
+                    : ramps.magenta[1]
         ),
       },
       uRingColor: {
         value: new Color(
-          dracula ? ramps.blood[3] : toxic ? ramps.toxic[2] : ramps.cyan[2]
+          dracula
+            ? ramps.blood[3]
+            : toxic
+              ? ramps.toxic[2]
+              : mammoth
+                ? ramps.bone[0]
+                : ramps.cyan[2]
         ),
       },
       uGlowColor: {
@@ -99,7 +108,9 @@ export class GroundLight {
                 ? ramps.blood[0]
                 : toxic
                   ? ramps.toxic[0]
-                  : ramps.magenta[0]
+                  : mammoth
+                    ? ramps.hazard[0]
+                    : ramps.magenta[0]
         ),
       },
       uOuterColor: {
@@ -112,7 +123,9 @@ export class GroundLight {
                 ? ramps.blood[0]
                 : toxic
                   ? ramps.teal[0]
-                  : ramps.violet[1]
+                  : mammoth
+                    ? ramps.brown[1]
+                    : ramps.violet[1]
         ),
       },
       // 0: the rune circle. 1: the Thunder hex ring with a bolt. 2: the Frost crystal hexagon with a snowflake.

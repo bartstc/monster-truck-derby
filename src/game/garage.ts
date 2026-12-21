@@ -35,6 +35,14 @@ export class Garage {
   /** The number of the last power demo. */
   private demo = -1;
   private readonly unsubscribe: () => void;
+  /** The heading of the truck in rad. It turns by itself, and a drag with the right mouse button turns it. */
+  private yaw = 0;
+  private lastSeconds = 0;
+  /** The last x of the pointer in a drag, or `null` without a drag. */
+  private dragX: number | null = null;
+  /** True when the pointer moved in the current drag. A right click without a move stops or starts the turn. */
+  private dragMoved = false;
+  private spinning = true;
 
   constructor(container: HTMLElement) {
     const { viewHeight } = garageData;
@@ -62,11 +70,19 @@ export class Garage {
     this.unsubscribe = useSetupStore.subscribe((setup) =>
       this.show(setup.truckType)
     );
+    window.addEventListener("pointerdown", this.onPointerDown);
+    window.addEventListener("pointermove", this.onPointerMove);
+    window.addEventListener("pointerup", this.onPointerUp);
+    window.addEventListener("contextmenu", this.onContextMenu);
     this.frameId = requestAnimationFrame(this.frame);
   }
 
   dispose(): void {
     cancelAnimationFrame(this.frameId);
+    window.removeEventListener("pointerdown", this.onPointerDown);
+    window.removeEventListener("pointermove", this.onPointerMove);
+    window.removeEventListener("pointerup", this.onPointerUp);
+    window.removeEventListener("contextmenu", this.onContextMenu);
     this.unsubscribe();
     this.renderer.dispose();
   }
@@ -86,11 +102,41 @@ export class Garage {
     this.renderer.spawnTruck(TRUCK_ID, structuredClone(tuning.body), type);
   }
 
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 2) return;
+    this.dragX = event.clientX;
+    this.dragMoved = false;
+  };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    if (this.dragX === null) return;
+    if (event.clientX === this.dragX) return;
+    this.dragMoved = true;
+    this.yaw += (event.clientX - this.dragX) * garageData.dragRadPerPixel;
+    this.dragX = event.clientX;
+  };
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    if (event.button !== 2 || this.dragX === null) return;
+    if (!this.dragMoved) this.spinning = !this.spinning;
+    this.dragX = null;
+  };
+
+  /** The right mouse button turns the truck, so the browser menu does not open. */
+  private readonly onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+  };
+
   private readonly frame = (nowMs: number): void => {
     this.frameId = requestAnimationFrame(this.frame);
     this.startMs ??= nowMs;
     const seconds = (nowMs - this.startMs) / 1000;
-    const half = (seconds * garageData.turnRadPerSecond) / 2;
+    // The truck stops its own turn while the player turns it.
+    if (this.spinning && this.dragX === null) {
+      this.yaw += (seconds - this.lastSeconds) * garageData.turnRadPerSecond;
+    }
+    this.lastSeconds = seconds;
+    const half = this.yaw / 2;
     const tick = Math.floor(seconds / DT) + 1;
     for (const state of [this.prev, this.curr]) {
       state.tick = tick;
@@ -118,7 +164,7 @@ export class Garage {
       trailRadius,
       trailSpacing,
     } = garageData.demo;
-    const yaw = seconds * garageData.turnRadPerSecond;
+    const { yaw } = this;
     const phase = seconds % demoSeconds;
     const loaded = phase < loadSeconds;
     const trail = power === "cryo" || power === "toxic";
@@ -140,7 +186,11 @@ export class Garage {
     const demo = Math.floor(seconds / demoSeconds);
     if (loaded || demo === this.demo) return;
     this.demo = demo;
-    const radius = tuning.thunder?.radius ?? tuning.emp?.radius ?? 0;
+    const radius =
+      tuning.thunder?.radius ??
+      tuning.emp?.radius ??
+      tuning.stampede?.radius ??
+      0;
     this.renderer.power(power, truck.pos, radius, tick);
   }
 }

@@ -606,3 +606,14 @@ ids. The `power` SimEvent has no new fields: EMP, Drain, Cryo and Toxic push it 
 frost trail and the toxic trail are segments in one fixed pool in `SimState.trails`, so the sim allocates nothing per
 tick. The dev approved the `PowerId` and `SimEvent` changes and a new golden hash.
 **Rejected:** A trail as a Rapier sensor, because a distance test is simpler and deterministic.
+
+## D062 — Mammoth: a push power and the `brown` ramp
+
+2026-12-21 · Proposed
+
+**Why:** The dev wanted a sixth truck that only changes the ram, and rejected Ghost because invisibility changes the
+game too much. Stampede loads like Thunder, and the hit pushes trucks with an impulse on their bodies. `PowerId` has
+the new id `stampede`, and the `power` SimEvent did not change. The dev approved the new id. `brown` (#2e1a16, #5a3424,
+#8c5a38, #c08a58) is the body ramp, and it does not glow.
+**Rejected:** Ghost (invisibility), because the other players lose information, and bots and online play need special
+rules.

@@ -187,6 +187,7 @@ export class Game {
         frostTruck: this.truckTunings.frost,
         draculaTruck: this.truckTunings.dracula,
         toxicTruck: this.truckTunings.toxic,
+        mammothTruck: this.truckTunings.mammoth,
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,

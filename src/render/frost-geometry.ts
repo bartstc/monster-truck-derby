@@ -66,11 +66,8 @@ export const addFrostJaw = (mesh: MeshBuilder, tones: TruckTones): void => {
   });
 };
 
-/** Frost: a crystal dorsal fin, ice shards on the bed and frost cracks on the doors. */
-export const addFrostCrystals = (
-  mesh: MeshBuilder,
-  tones: TruckTones
-): void => {
+/** A closed, streamlined box over the bed, with a dark side window. Frost and Mammoth have it. */
+export const addClosedBed = (mesh: MeshBuilder, tones: TruckTones): void => {
   // A closed, streamlined box over the bed, from the rear of the cabin roof to the tailgate. The roof goes down in a
   // curve to the rear, and the box becomes narrower at its end.
   const sections = range(-0.42, -2.4, 8).map((z): Section => {
@@ -100,6 +97,14 @@ export const addFrostCrystals = (
     topX: [0.795, 0.83],
     tones: tones.frame,
   });
+};
+
+/** Frost: the closed box, a crystal dorsal fin and frost cracks on the doors. */
+export const addFrostCrystals = (
+  mesh: MeshBuilder,
+  tones: TruckTones
+): void => {
+  addClosedBed(mesh, tones);
   // AIDEV-NOTE: The fin is higher than the roof, so the collision `shell` in the truck data does not include its top.
   // A big dorsal fin on the box, swept back: flat faces like an ice shard
   mesh.block({

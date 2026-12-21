@@ -85,6 +85,13 @@
       "blockSize": 0.5,
       "speed": 1.2,
       "releaseCount": 16
+    },
+    "dust": {
+      "intervalSeconds": 1,
+      "lifeSeconds": 0.8,
+      "blockSize": 0.45,
+      "speed": 4,
+      "releaseCount": 28
     }
   }
 }

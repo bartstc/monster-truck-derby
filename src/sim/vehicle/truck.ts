@@ -125,6 +125,7 @@ export interface TruckTuning {
   cryo?: CryoTuning;
   drain?: DrainTuning;
   toxic?: ToxicTuning;
+  stampede?: StampedeTuning;
 }
 
 /** EMP Pulse: a charge, then a pulse that cancels the powers of the trucks in range and locks them. */
@@ -174,6 +175,22 @@ export interface ToxicTuning {
   /** The share of the maximum HP of the target, each second. */
   damageShare: number;
   noHealSeconds: number;
+}
+
+/** Stampede: the next hit in the load time pushes the target away, and the trucks near it a little. */
+export interface StampedeTuning {
+  loadSeconds: number;
+  cooldownSeconds: number;
+  missCooldownShare: number;
+  minDamage: number;
+  /** The speed that the push gives to the target, away from the attacker. In m/s. */
+  targetSpeed: number;
+  /** From the target. In m. */
+  radius: number;
+  /** The speed that the push gives to the trucks near the target, away from it. In m/s. */
+  areaSpeed: number;
+  /** The upward part of a push, as a share of its speed. */
+  upShare: number;
 }
 
 /** Thunder Punch: the next hit in the load time stuns the target and the trucks near it. */

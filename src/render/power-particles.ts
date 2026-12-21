@@ -28,6 +28,8 @@ export interface PowerParticlesTuning {
   acid: ParticleTuning;
   /** Frost: large slow vapor that creeps along the floor, and a low cold wave at the start. */
   vapor: ParticleTuning;
+  /** Mammoth: a low ring of dust that goes out from the target at the push. */
+  dust: ParticleTuning;
 }
 
 /** The first ids of the trail emitters, so that they do not share a timer with a truck. */
@@ -62,6 +64,7 @@ export class PowerParticles {
   private readonly blood: WreckFire;
   private readonly acid: WreckFire;
   private readonly vapor: WreckFire;
+  private readonly dust: WreckFire;
   private readonly nextAt = new Map<number, number>();
   private readonly point = new Vector3();
   private readonly velocity = new Vector3();
@@ -85,7 +88,17 @@ export class PowerParticles {
       fireTuning(tuning.vapor),
       false
     );
-    this.object.add(this.blood.object, this.acid.object, this.vapor.object);
+    this.dust = new WreckFire(
+      [ramps.brown[3], ramps.brown[2], ramps.brown[1]],
+      fireTuning(tuning.dust),
+      false
+    );
+    this.object.add(
+      this.blood.object,
+      this.acid.object,
+      this.vapor.object,
+      this.dust.object
+    );
   }
 
   /** Call it for each truck in each frame. `position` is the drawn position. */
@@ -118,6 +131,8 @@ export class PowerParticles {
 
   /** A low ring at the release or the start of a power. */
   release(power: PowerId, pos: Readonly<Vec3>, seconds: number): void {
+    if (power === "stampede")
+      this.ring(this.dust, this.tuning.dust, pos, 0.3, 1.2, true, seconds);
     if (power === "drain")
       this.ring(this.blood, this.tuning.blood, pos, 0.4, 2, true, seconds);
     if (power === "toxic")
@@ -130,6 +145,7 @@ export class PowerParticles {
     this.blood.update(seconds);
     this.acid.update(seconds);
     this.vapor.update(seconds);
+    this.dust.update(seconds);
   }
 
   clear(): void {
@@ -137,12 +153,14 @@ export class PowerParticles {
     this.blood.clear();
     this.acid.clear();
     this.vapor.clear();
+    this.dust.clear();
   }
 
   dispose(): void {
     this.blood.dispose();
     this.acid.dispose();
     this.vapor.dispose();
+    this.dust.dispose();
   }
 
   /** True when the emitter `id` may add a block now. */

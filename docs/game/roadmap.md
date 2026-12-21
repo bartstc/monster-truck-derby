@@ -113,3 +113,13 @@ These ideas have no phase yet.
 - **Gravity arena.** A map similar to the game "Atomic Heart: The Cube", where the match plays with gravity and with the
   ground. For example, the direction of gravity changes, or parts of the floor move and turn. Make our own design, and
   do not copy assets. It needs a design first, because the assists, the self-right and the camera assume that up is +Y.
+
+- **Game feel, from a talk with the dev (2026-12-21).** The dev chose no guns: the core is the ram, and the powers change
+  the ram. Hitstop, shake, sparks and debris exist (Phase 3). Ideas to make the ram feel stronger:
+  - Play one match with the powers off. If the ram alone is not fun, do the items below before more powers.
+  - A hit to the side or the rear gives more damage than a front hit, so that the angle of approach is important.
+  - Effects that scale with the hit: a small hit feels small, a full-speed hit to the side feels huge.
+  - Dents in the body at the point of the hit.
+  - A flash or a number at each hit, and a "WRECKED!" text with a short slow motion at the elimination.
+  - Arena hazards that push trucks together: spike walls, a fire pit, a crusher, or a floor that becomes smaller.
+  - Short matches (2–3 minutes) and a fast restart.

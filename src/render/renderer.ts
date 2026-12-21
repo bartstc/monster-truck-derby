@@ -20,6 +20,7 @@ import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import draculaPaint from "@/data/truck-paint/dracula.json";
 import frostPaint from "@/data/truck-paint/frost.json";
+import mammothPaint from "@/data/truck-paint/mammoth.json";
 import thunderPaint from "@/data/truck-paint/thunder.json";
 import toxicPaint from "@/data/truck-paint/toxic.json";
 import { type ArenaData } from "@/sim/arena";
@@ -322,12 +323,17 @@ export class Renderer {
       ...truckPaint,
       legend: { ...truckPaint.legend, ...toxicPaint.legend },
     };
+    const mammoth = {
+      ...truckPaint,
+      legend: { ...truckPaint.legend, ...mammothPaint.legend },
+    };
     this.paints = {
       default: this.createPaint(this.paintAtlas),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
       frost: this.createPaint(composePaintAtlas(frost, ramps)),
       dracula: this.createPaint(composePaintAtlas(dracula, ramps)),
       toxic: this.createPaint(composePaintAtlas(toxic, ramps)),
+      mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
     };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 

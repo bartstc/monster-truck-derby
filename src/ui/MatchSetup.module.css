@@ -4,6 +4,8 @@
   right: 32px;
   display: grid;
   gap: 16px;
+  /* The truck buttons wrap to two rows, so that the panel stays narrow. */
+  width: 300px;
   transform: translateY(-50%);
 }
 

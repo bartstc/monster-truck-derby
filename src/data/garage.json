@@ -1,6 +1,7 @@
 {
   "viewHeight": 9,
   "turnRadPerSecond": 0.6,
+  "dragRadPerPixel": 0.01,
   "demo": {
     "demoSeconds": 5,
     "loadSeconds": 1.5,

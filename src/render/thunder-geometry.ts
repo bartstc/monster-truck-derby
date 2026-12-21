@@ -59,16 +59,43 @@ export const addThunderRig = (mesh: MeshBuilder, tones: TruckTones): void => {
   });
   // Cables from the cells to the coils
   mesh.mirroredTube([1.12, 0.58, -0.5], [0.62, 0.86, -1.0], 0.03, tones.frame);
-  // Tesla coils: a stem and three rings
-  mesh.mirroredTube([0.55, 0.8, -1.0], [0.55, 1.62, -1.0], 0.05, tones.chrome);
-  for (const y of [0.96, 1.18, 1.4]) {
+  // Tesla coils: a wide base, a tall coil of tight amber windings, and a big round top load like a donut
+  mesh.mirrored({
+    x: [0.34, 0.76],
+    y: [0.78, 0.94],
+    z: [-1.21, -0.79],
+    topX: [0.39, 0.71],
+    topZ: [-1.16, -0.84],
+    tones: tones.frame,
+  });
+  mesh.mirroredTube([0.55, 0.94, -1.0], [0.55, 1.78, -1.0], 0.09, tones.frame);
+  for (let y = 0.97; y < 1.74; y += 0.07) {
     mesh.mirrored({
       x: [0.45, 0.65],
-      y: [y, y + 0.08],
+      y: [y, y + 0.045],
       z: [-1.1, -0.9],
-      tones: tones.chrome,
+      tones: tones.lamp,
     });
   }
+  // The top load: two crossed blocks and a wide middle make a round, flat shape
+  mesh.mirrored({
+    x: [0.27, 0.83],
+    y: [1.78, 1.94],
+    z: [-1.11, -0.89],
+    tones: tones.chrome,
+  });
+  mesh.mirrored({
+    x: [0.44, 0.66],
+    y: [1.78, 1.94],
+    z: [-1.28, -0.72],
+    tones: tones.chrome,
+  });
+  mesh.mirrored({
+    x: [0.33, 0.77],
+    y: [1.8, 1.92],
+    z: [-1.22, -0.78],
+    tones: tones.chrome,
+  });
   // Twin exhaust stacks behind the cabin
   mesh.mirroredTube(
     [0.82, 0.78, -0.82],
@@ -125,13 +152,21 @@ export const createThunderGlowGeometry = (
       });
     }
   }
-  // Coil tips
+  // Coil tips: a spark point on each top load, and an arc in zig-zags between the two coils
   mesh.mirrored({
-    x: [0.47, 0.63],
-    y: [1.62, 1.78],
-    z: [-1.08, -0.92],
+    x: [0.51, 0.59],
+    y: [1.94, 2.1],
+    z: [-1.04, -0.96],
     tones: hot,
   });
+  const arc = [
+    [0.27, 1.86, 0.18, 1.98],
+    [0.18, 1.98, 0.09, 1.88],
+    [0.09, 1.88, 0, 2.0],
+  ] as const;
+  for (const [x0, y0, x1, y1] of arc) {
+    mesh.mirroredTube([x0, y0, -1.0], [x1, y1, -1.0], 0.018, ice);
+  }
   // Hood vents
   for (const x of [0.33, 0.51]) {
     mesh.mirrored({

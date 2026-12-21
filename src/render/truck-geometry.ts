@@ -1,8 +1,14 @@
 import { type BufferGeometry, MathUtils, Matrix4 } from "three";
 
-import { addCyberFront } from "./cyber-geometry";
+import { addCyberFront, addCyberRig } from "./cyber-geometry";
 import { addDraculaBody, addDraculaTail } from "./dracula-geometry";
-import { addFrostCrystals, addFrostJaw, addFrostTail } from "./frost-geometry";
+import {
+  addClosedBed,
+  addFrostCrystals,
+  addFrostJaw,
+  addFrostTail,
+} from "./frost-geometry";
+import { addMammothBody, addMammothTail } from "./mammoth-geometry";
 import {
   type BodySize,
   MeshBuilder,
@@ -37,6 +43,7 @@ const TAILS: Record<
   frost: addFrostTail,
   dracula: addDraculaTail,
   toxic: addToxicTail,
+  mammoth: addMammothTail,
 };
 const SPOKES = 5;
 /** Toxic: acid marks on the tire. A share of the turn, the inner and outer radius, and the half width, by radius. */
@@ -431,8 +438,12 @@ export const createBodyGeometry = (
     addDraculaBody(mesh, tones);
   } else if (type === "toxic") {
     addToxicBody(mesh, tones);
+  } else if (type === "mammoth") {
+    addClosedBed(mesh, tones);
+    addMammothBody(mesh, tones);
   } else {
     addCyberFront(mesh, tones);
+    addCyberRig(mesh, tones);
   }
   TAILS[type]?.(mesh, tones.lamp, TAIL_Z);
   return mesh.build();
@@ -452,8 +463,21 @@ interface WheelStyle {
 }
 
 const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
-  const { ink, navy, chrome, cyan, magenta, volt, blue, blood, teal, toxic } =
-    ramps;
+  const {
+    ink,
+    navy,
+    chrome,
+    cyan,
+    magenta,
+    volt,
+    blue,
+    blood,
+    teal,
+    toxic,
+    brown,
+    bone,
+    hazard,
+  } = ramps;
   switch (type) {
     // Thunder: amber hub, yellow ring, blue rim, more and narrower tread blocks
     case "thunder":
@@ -492,6 +516,15 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         spokes: 3,
         treadBlocks: 6,
         splashes: [toxic[0], toxic[1], toxic[1]],
+      };
+    // Mammoth: a bone hub, an amber ring and a brown rim with four thick spokes, and few large tread blocks
+    case "mammoth":
+      return {
+        hub: bone[0],
+        ring: hazard[0],
+        spoke: [brown[0], brown[2], brown[0]],
+        spokes: 4,
+        treadBlocks: 6,
       };
     default:
       return {
@@ -640,6 +673,7 @@ export const createBrakeLampGeometry = (
       frost: cyan[2],
       dracula: blood[2],
       toxic: hazard[1],
+      mammoth: hazard[1],
     };
     const color = colors[type];
     tail(mesh, [color, color, color], BRAKE_Z);
