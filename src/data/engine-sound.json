@@ -40,7 +40,32 @@
     "limiterHz": 16
   },
   "recorded": {
-    "loops": [],
+    "loops": [
+      {
+        "url": "/assets/audio/engine-monster-540/monster-540-800.ogg",
+        "rpm": 800
+      },
+      {
+        "url": "/assets/audio/engine-monster-540/monster-540-1160.ogg",
+        "rpm": 1160
+      },
+      {
+        "url": "/assets/audio/engine-monster-540/monster-540-1640.ogg",
+        "rpm": 1640
+      },
+      {
+        "url": "/assets/audio/engine-monster-540/monster-540-2400.ogg",
+        "rpm": 2400
+      },
+      {
+        "url": "/assets/audio/engine-monster-540/monster-540-3400.ogg",
+        "rpm": 3400
+      },
+      {
+        "url": "/assets/audio/engine-monster-540/monster-540-4600.ogg",
+        "rpm": 4600
+      }
+    ],
     "volume": 1,
     "synthShare": 0.3,
     "maxPitchShare": 0.2

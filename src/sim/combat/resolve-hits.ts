@@ -267,7 +267,7 @@ const resolvePair = (
   return true;
 };
 
-/** Returns true if the truck hit a wall. A wall hit has no `hit` event, because a wall has no id. */
+/** Returns true if the truck hit a wall. A wall has no id, so the event is `wallHit` and not `hit`. */
 const resolveWall = (
   world: World,
   truck: Truck,
@@ -288,6 +288,13 @@ const resolveWall = (
   forwardOf(before.rot, forward);
   const side = 1 - Math.abs(dot(forward, contact.normal));
   const dmg = wall.share * hitDamage(contact.closing, 1, side, 1, damage);
+  events.push({
+    t: "wallHit",
+    e: truck.state.id,
+    dmg,
+    impulse: contact.impulse,
+    pos: { ...contact.pos },
+  });
   damageTruck(truck, dmg, powerups.shieldDamageShare, events);
   return true;
 };

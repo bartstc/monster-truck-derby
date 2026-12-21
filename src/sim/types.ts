@@ -48,6 +48,8 @@ export type SimEvent =
       crush: boolean;
       pos: Vec3;
     }
+  /** A truck hits a wall or an obstacle. `impulse` is the contact impulse, in N·s. */
+  | { t: "wallHit"; e: EntityId; dmg: number; impulse: number; pos: Vec3 }
   | { t: "partDetached"; e: EntityId; part: PartId }
   | { t: "eliminated"; e: EntityId; by?: EntityId }
   /** The wheels touch the ground after a jump. `fallSpeed` is the vertical speed before the contact, in m/s. */

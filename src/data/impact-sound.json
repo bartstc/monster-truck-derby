@@ -19,5 +19,31 @@
   "landingMinFallSpeed": 3,
   "landingFullFallSpeed": 12,
   "hearingMeters": 30,
-  "farLoudness": 0.15
+  "farLoudness": 0.15,
+  "samples": {
+    "light": [
+      "/assets/audio/crash-cc0/crash-light-1.ogg",
+      "/assets/audio/crash-cc0/crash-light-2.ogg"
+    ],
+    "medium": [
+      "/assets/audio/crash-cc0/crash-medium-1.ogg",
+      "/assets/audio/crash-cc0/crash-medium-2.ogg"
+    ],
+    "heavy": [
+      "/assets/audio/crash-cc0/crash-heavy-1.ogg",
+      "/assets/audio/crash-cc0/crash-heavy-2.ogg",
+      "/assets/audio/crash-cc0/crash-heavy-3.ogg"
+    ],
+    "wall": [
+      "/assets/audio/crash-cc0/wall-1.ogg",
+      "/assets/audio/crash-cc0/wall-2.ogg",
+      "/assets/audio/crash-cc0/wall-3.ogg"
+    ],
+    "wallHeavy": ["/assets/audio/crash-cc0/wall-heavy-1.ogg"],
+    "mediumImpulse": 8000,
+    "heavyImpulse": 20000,
+    "wallHeavyImpulse": 20000,
+    "volume": 1.4,
+    "synthShare": 0
+  }
 }

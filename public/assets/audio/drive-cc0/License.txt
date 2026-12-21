@@ -1,0 +1,8 @@
+All sounds in this folder are released under CC0 1.0 Universal (Public Domain Dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required. The sources are listed for reference. Each file was cut and normalized for this project.
+
+drift-squeal.ogg: https://freesound.org/s/71739/ by audible-edge (Chrysler LHS tire squeal 04, 5-11 s, loop)
+brake-slide.ogg: https://freesound.org/s/850041/ by JeffPearson (tire-squeal, 2-8 s, loop)
+nitro-flame.ogg: https://freesound.org/s/490166/ by SamsterBirdies (Flamethrower, 3-9 s, loop)
+nitro-ignite.ogg: https://freesound.org/s/592572/ by magnuswaker (Flame Burst, one-shot)

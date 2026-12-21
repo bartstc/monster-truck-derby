@@ -42,5 +42,16 @@
     "crackleChance": 0.3,
     "releaseSeconds": 0.8,
     "tailSeconds": 1.4
+  },
+  "samples": {
+    "driftUrl": "/assets/audio/drive-cc0/drift-squeal.ogg",
+    "brakeUrl": "/assets/audio/drive-cc0/brake-slide.ogg",
+    "flameUrl": "/assets/audio/drive-cc0/nitro-flame.ogg",
+    "igniteUrl": "/assets/audio/drive-cc0/nitro-ignite.ogg",
+    "driftVolume": 0.8,
+    "brakeVolume": 0.8,
+    "flameVolume": 0.7,
+    "igniteVolume": 0.9,
+    "synthShare": 0
   }
 }

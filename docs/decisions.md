@@ -657,3 +657,16 @@ the dev).
 
 **Rejected:** a poison trail (the old power). A splash from the poison damage, because it makes chains. Brief sprite
 sheets, because the game draws 3D meshes and particles. New hex colors, because each color comes from the palette (D041).
+
+## D066 — Recorded CC0 sounds for crashes, walls, drift, brakes and nitro, and the `wallHit` event
+
+2026-12-21 · Accepted
+
+**Why:** the synthetic crashes and tire sounds are not realistic. The dev chose CC0 recordings from Freesound (15 files,
+cut and normalized). The synthesizer stays as a quieter layer under the samples. A wall hit had no event, because a wall
+has no id. So the sim sends a new `SimEvent`: `{ t: "wallHit"; e; dmg; impulse; pos }` (approved by the dev). Events are
+not in the hash material, so the golden hash does not change.
+
+**Rejected:** a `hit` event with `b = 0` for a wall, because the results count each `hit` as damage of a truck. Audio
+that finds wall hits from the speed change of the truck, because it would guess what the sim already knows. CC-BY files,
+because the project uses only assets without attribution.
