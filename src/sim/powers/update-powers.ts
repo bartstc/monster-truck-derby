@@ -1,5 +1,4 @@
 import { type CombatTuning } from "../combat/damage";
-import { damageTruck } from "../combat/resolve-hits";
 import { DT } from "../constants";
 import {
   type InputCommand,
@@ -7,11 +6,10 @@ import {
   type SimEvent,
   type SimState,
   type TrailState,
-  type EntityId,
   type TruckState,
   type Vec3,
 } from "../types";
-import { POISON_SLOTS, type Truck, type TruckTuning } from "../vehicle/truck";
+import { type Truck, type TruckTuning } from "../vehicle/truck";
 
 import { applyFire, igniteTrucks } from "./ignite";
 
@@ -49,8 +47,6 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.thunder) return "thunder";
   if (tuning.emp) return "emp";
   if (tuning.cryo) return "cryo";
-  if (tuning.drain) return "drain";
-  if (tuning.toxic) return "toxic";
   if (tuning.stampede) return "stampede";
   if (tuning.ignite) return "ignite";
   return undefined;
@@ -62,8 +58,6 @@ export const cooldownOf = (tuning: TruckTuning): number =>
     tuning.thunder ??
     tuning.emp ??
     tuning.cryo ??
-    tuning.drain ??
-    tuning.toxic ??
     tuning.stampede ??
     tuning.ignite
   )?.cooldownSeconds ?? 0;
@@ -73,8 +67,6 @@ export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.thunder?.loadSeconds ??
   tuning.emp?.chargeSeconds ??
   tuning.cryo?.activeSeconds ??
-  tuning.drain?.loadSeconds ??
-  tuning.toxic?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
   (tuning.ignite
     ? tuning.ignite.telegraphSeconds + tuning.ignite.activeSeconds
@@ -106,8 +98,8 @@ export const startPower = (
   if (state.powerTicks > 0 || state.powerCooldownTicks > 0) return;
   if (state.powerLockTicks > 0) return;
   state.powerTicks = ticks(activeSecondsOf(tuning));
-  // A trail power and Venom Strike start at once. The event shows the start.
-  if (power === "cryo" || power === "toxic") pushPower(state, power, 0, events);
+  // Cryo starts at once. The event shows the start.
+  if (power === "cryo") pushPower(state, power, 0, events);
 };
 
 const stun = (truck: Truck, seconds: number, immuneSeconds: number): void => {
@@ -220,44 +212,6 @@ const releaseStampede = (
   });
 };
 
-/** The truck that applied the first poison stack of the truck, or 0 when the truck has no poison. */
-export const poisonOwnerOf = (state: Readonly<TruckState>): EntityId => {
-  for (let i = 0; i < POISON_SLOTS; i++) {
-    if (state.poisonTicks[i] > 0) return state.poisonOwners[i];
-  }
-  return 0;
-};
-
-/**
- * Heals the truck, but not when it has poison. Returns the stopped heal, and the caller gives it to the poison owner
- * (`healBlocked`). Returns 0 without poison.
- */
-export const heal = (state: TruckState, amount: number): number => {
-  const healed = Math.min(state.maxHp, state.hp + amount) - state.hp;
-  if (poisonOwnerOf(state) > 0) return healed;
-  state.hp += healed;
-  return 0;
-};
-
-/** A hit of a Dracula truck with a loaded drain heals it. Poison stops the heal. */
-const releaseDrain = (
-  trucks: readonly Truck[],
-  attacker: Truck,
-  events: SimEvent[]
-): void => {
-  const { drain } = attacker.tuning;
-  if (!drain) return;
-  const { state } = attacker;
-  if (state.hp > 0) {
-    const blocked = heal(state, state.maxHp * drain.healShare);
-    if (blocked > 0)
-      trucks[poisonOwnerOf(state) - 1].state.healBlocked += blocked;
-  }
-  state.powerTicks = 0;
-  state.powerCooldownTicks = ticks(drain.cooldownSeconds);
-  pushPower(state, "drain", 0, events);
-};
-
 /** A punch in Cryo Mode chills the target. A second punch while the chill lasts freezes it. */
 const cryoPunch = (attacker: Truck, target: Truck): void => {
   const { cryo } = attacker.tuning;
@@ -276,71 +230,6 @@ const cryoPunch = (attacker: Truck, target: Truck): void => {
   }
   state.chillTicks = ticks(cryo.chillSeconds);
   slow(state, cryo.chillShare, cryo.chillSeconds);
-};
-
-/** A new stack in a free slot, or in the slot of the stack that ends first. */
-const poison = (target: TruckState, owner: EntityId, seconds: number): void => {
-  if (target.hp === 0) return;
-  let slot = 0;
-  for (let i = 1; i < POISON_SLOTS; i++) {
-    if (target.poisonTicks[i] < target.poisonTicks[slot]) slot = i;
-  }
-  target.poisonTicks[slot] = ticks(seconds);
-  target.poisonOwners[slot] = owner;
-};
-
-/** A punch in Venom Strike poisons the target, and splashes one stack to each other truck near the target. */
-// AIDEV-NOTE: Only a landed punch splashes, so the poison does not spread in a chain.
-const venomPunch = (
-  trucks: readonly Truck[],
-  attacker: Truck,
-  target: Truck,
-  events: SimEvent[]
-): void => {
-  const { toxic } = attacker.tuning;
-  if (!toxic || target.state.hp === 0) return;
-  const id = attacker.state.id;
-  const { pos } = target.state;
-  poison(target.state, id, toxic.stackSeconds);
-  for (const other of trucks) {
-    if (other === attacker || other === target) continue;
-    if (!inRange(other.state, pos.x, pos.z, toxic.splashRadius)) continue;
-    poison(other.state, id, toxic.stackSeconds);
-  }
-  events.push({
-    t: "power",
-    e: id,
-    power: "toxic",
-    pos: { ...pos },
-    radius: toxic.splashRadius,
-  });
-};
-
-/** Each poison stack damages its truck, and its owner gets the damage. */
-const applyPoison = (
-  trucks: readonly Truck[],
-  { powerups }: CombatTuning,
-  events: SimEvent[]
-): void => {
-  for (const truck of trucks) {
-    const { state } = truck;
-    for (let i = 0; i < POISON_SLOTS; i++) {
-      if (state.poisonTicks[i] === 0) continue;
-      state.poisonTicks[i] -= 1;
-      if (state.hp === 0) continue;
-      const owner = trucks[state.poisonOwners[i] - 1];
-      const share = owner.tuning.toxic?.damageShare ?? 0;
-      const before = state.hp;
-      damageTruck(
-        truck,
-        state.maxHp * share * DT,
-        powerups.shieldDamageShare,
-        events,
-        owner
-      );
-      owner.state.poisonDealt += before - state.hp;
-    }
-  }
 };
 
 /** The pulse cancels the powers of the other trucks in range, locks them, and removes the other trails in range. */
@@ -428,8 +317,8 @@ const countDown = (state: TruckState): void => {
  * Releases the powers after the hits of this tick, applies the trails, and counts down the timers. Run it directly
  * after `resolveHits`. `prev` is the state before this tick. `trucks` is in ascending `EntityId` order, and the id of a truck is its index + 1.
  */
-// AIDEV-NOTE: A loaded power (Thunder, Drain, Stampede) ends at a hit or at the end of the load. EMP releases at the end of
-// its charge. Cryo drops trail segments while it is active. Toxic poisons with each punch while it is active. The Thunder stun does not end a power.
+// AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. EMP releases at the end of
+// its charge. Cryo drops trail segments while it is active. The Thunder stun does not end a power.
 // Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (
   trucks: readonly Truck[],
@@ -445,13 +334,10 @@ export const updatePowers = (
     if (event.t !== "hit") continue;
     const attacker = trucks[event.a - 1];
     if (attacker.state.powerTicks === 0) continue;
-    const { thunder, drain, cryo, stampede, toxic } = attacker.tuning;
+    const { thunder, cryo, stampede } = attacker.tuning;
     if (thunder && event.dmg >= thunder.minDamage) {
       const immune = combat.stun.immuneSeconds;
       releaseThunder(trucks, attacker, event.b, immune, events);
-    }
-    if (drain && event.dmg >= drain.minDamage) {
-      releaseDrain(trucks, attacker, events);
     }
     if (stampede && event.dmg >= stampede.minDamage) {
       releaseStampede(trucks, attacker, event.b, events);
@@ -459,15 +345,11 @@ export const updatePowers = (
     if (cryo && event.dmg >= cryo.minDamage) {
       cryoPunch(attacker, trucks[event.b - 1]);
     }
-    if (toxic && event.dmg >= toxic.minDamage) {
-      venomPunch(trucks, attacker, trucks[event.b - 1], events);
-    }
   }
   igniteTrucks(trucks, prev, count, events);
 
   for (const trail of trails) if (trail.ticks > 0) trail.ticks -= 1;
   applyTrails(trucks, trails);
-  applyPoison(trucks, combat, events);
   applyFire(trucks, combat, events);
 
   for (const truck of trucks) {
@@ -488,7 +370,7 @@ export const updatePowers = (
       continue;
     }
     // The load time ends without a hit, or the active time ends.
-    const loaded = tuning.thunder ?? tuning.drain ?? tuning.stampede;
+    const loaded = tuning.thunder ?? tuning.stampede;
     state.powerCooldownTicks = ticks(
       loaded
         ? loaded.cooldownSeconds * loaded.missCooldownShare

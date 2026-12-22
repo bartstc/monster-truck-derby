@@ -591,7 +591,7 @@ bright copy of that shape. Cyberpunk keeps the strips of the rear paint map.
 
 ## D060 — Toxic: the `teal`, `toxic` and `hazard` ramps
 
-2026-12-20 · Proposed
+2026-12-20 · Replaced by D077
 
 **Why:** The dev asked for a green truck with orange accents. `teal` (#173a3f, #2c6662, #4f9a86) is the body, so that
 Toxic does not look like the blue Thunder. `toxic` (#3d7a77, #79d99a, #7cff5b) is the glow of the brief, and `hazard`
@@ -637,7 +637,7 @@ because the data files are the source.
 
 ## D064 — Balance after 144 bot matches: Dracula weaker, Toxic stronger
 
-2026-12-21 · Proposed
+2026-12-21 · Replaced by D077
 
 **Why:** In 144 matches with 6 types, Dracula won 31% (a fair share is 17%) and Toxic 14%. A match set of 48 was too
 noisy. The numbers now are: Dracula heal 12% (was 20%), cooldown 20 s (was 16 s). Toxic damage 6% each second (was 3%),
@@ -647,7 +647,7 @@ power (Venom Strike) can replace these Toxic numbers.
 
 ## D065 — Toxic: Venom Strike replaces Toxic Cloud
 
-2026-12-21 · Accepted
+2026-12-21 · Replaced by D077
 
 **Why:** Toxic was the weakest type, and the dev gave a new power. Press for 5 s of Venom Strike. Each punch that lands
 (`minDamage` 20) gives the target one poison stack, and one stack to each other truck in 7 m of the target (about 1.5
@@ -895,3 +895,17 @@ the arenas in the earlier decisions.
 **Rejected:** a medium light blue back for Frost. The dev selected the very pale one.
 
 **Look at it again when:** a player does not see that a truck is frozen or chilled.
+
+## D077 — Dracula and Toxic are removed
+
+2026-12-22 · Accepted
+
+**Why:** the dev decided that these two trucks do not fit the game. Five types stay: Thunder, Cyberpunk, Frost, Mammoth
+and Hades.
+
+- `PowerId` and the `power` event lose the ids `drain` and `toxic`. The poison state and the rule that poison stops a heal
+  are gone, so a repair pad always heals. The dev approved the new hash of the bot match. The golden hash did not change.
+- The looks, the sounds, the effects and the tuning of both trucks are deleted. One commit removes them, so git can
+  restore them.
+- The `toxic` ramp is gone. `teal` stays for the obstacles, `blood` for Hades and the obstacles, `bone` for Mammoth, and
+  `hazard` for Mammoth and Hades. One file for each type (D059) and the shared power timer (D061) stay.

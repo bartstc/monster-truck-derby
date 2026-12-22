@@ -80,7 +80,7 @@ export class Game {
   private readonly truckSounds: TruckSounds;
   /** The loop of the power of the player truck type. */
   private playerLoop: { type: string; sound: PowerSound } | null = null;
-  /** The strike layer of each power in the match. Cryo and Toxic have none. */
+  /** The strike layer of each power in the match. Cryo has none. */
   private readonly strikeSounds: Partial<Record<PowerId, PowerSound>> = {};
   /** The crackle of the burning trucks. Null in a match without Ignite. */
   private burningSound: BurningSound | null = null;
@@ -228,8 +228,6 @@ export class Game {
         truck: this.truckTunings.default,
         thunderTruck: this.truckTunings.thunder,
         frostTruck: this.truckTunings.frost,
-        draculaTruck: this.truckTunings.dracula,
-        toxicTruck: this.truckTunings.toxic,
         mammothTruck: this.truckTunings.mammoth,
         hadesTruck: this.truckTunings.hades,
         combat: this.combatTuning,
@@ -360,7 +358,7 @@ export class Game {
         place: 0,
         kos: this.kos[i],
         crushes: this.crushes[i],
-        damage: this.damage[i] + truck.poisonDealt + truck.fireDealt,
+        damage: this.damage[i] + truck.fireDealt,
       }))
       .sort(
         (a, b) =>
@@ -374,17 +372,6 @@ export class Game {
       rows,
     });
     useScreenStore.getState().goTo("results");
-  }
-
-  /** The drain event is at Dracula. The hit of the same tick gives the place of the bite. */
-  private bite(attacker: number, tick: number): void {
-    if (!this.sim) return;
-    for (const hit of this.sim.events) {
-      if (hit.t === "hit" && hit.a === attacker) {
-        this.renderer.bite(hit.pos, tick);
-        return;
-      }
-    }
   }
 
   /** The planar distance from the player truck to `pos`, in m. */
@@ -445,7 +432,7 @@ export class Game {
     event: Readonly<Extract<SimEvent, { t: "power" }>>,
     muted: boolean
   ): void {
-    // The power events of Cryo and Toxic come at the start or at a punch. These powers have no layer.
+    // The power event of Cryo comes at the start. Cryo has no layer.
     const sound = this.strikeSounds[event.power];
     const spec = POWER_SOUNDS[event.power];
     if (!sound) return;
@@ -475,7 +462,6 @@ export class Game {
     if (event.t === "power") {
       const { e, power, pos, radius } = event;
       this.renderer.power(e, power, pos, radius, tick);
-      if (event.power === "drain") this.bite(event.e, tick);
       this.powerStrike(event, muted);
     }
     if (event.t === "eliminated") {

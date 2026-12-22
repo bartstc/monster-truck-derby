@@ -136,13 +136,6 @@ const truck = (c: Codec, t: TruckState): void => {
   t.chillTicks = c.num(t.chillTicks);
   t.frozenTicks = c.num(t.frozenTicks);
   t.freezeImmuneTicks = c.num(t.freezeImmuneTicks);
-  c.length(t.poisonTicks.length);
-  for (let i = 0; i < t.poisonTicks.length; i++) {
-    t.poisonTicks[i] = c.num(t.poisonTicks[i]);
-    t.poisonOwners[i] = c.num(t.poisonOwners[i]);
-  }
-  t.poisonDealt = c.num(t.poisonDealt);
-  t.healBlocked = c.num(t.healBlocked);
   t.fireTicks = c.num(t.fireTicks);
   t.fireOwner = c.num(t.fireOwner);
   t.fireDealt = c.num(t.fireDealt);

@@ -123,8 +123,6 @@ export interface TruckTuning {
   thunder?: ThunderTuning;
   emp?: EmpTuning;
   cryo?: CryoTuning;
-  drain?: DrainTuning;
-  toxic?: ToxicTuning;
   stampede?: StampedeTuning;
   ignite?: IgniteTuning;
 }
@@ -155,32 +153,6 @@ export interface CryoTuning {
   freezeSeconds: number;
   freezeImmuneSeconds: number;
 }
-
-/** Blood Drain: the next hit in the load time heals the attacker. */
-export interface DrainTuning {
-  loadSeconds: number;
-  cooldownSeconds: number;
-  missCooldownShare: number;
-  minDamage: number;
-  /** The share of the maximum HP. */
-  healShare: number;
-}
-
-/** Venom Strike: in the active time, each punch poisons the target and splashes a stack to the trucks near it. */
-export interface ToxicTuning {
-  activeSeconds: number;
-  cooldownSeconds: number;
-  minDamage: number;
-  stackSeconds: number;
-  /** The share of the maximum HP of the target, each second, for each stack. */
-  damageShare: number;
-  /** A truck nearer than this to the target gets a splash stack. In m. */
-  splashRadius: number;
-}
-
-/** The size of the pool of poison stacks on a truck. It is the maximum number of stacks. */
-// AIDEV-NOTE: The brief sets 3 stacks at most. It is the pool size, so it is a constant and not in the JSON.
-export const POISON_SLOTS = 3;
 
 /** Stampede: the next hit in the load time pushes the target away, and the trucks near it a little. */
 export interface StampedeTuning {
@@ -352,10 +324,6 @@ export const createTruckState = (
     chillTicks: 0,
     frozenTicks: 0,
     freezeImmuneTicks: 0,
-    poisonTicks: Array.from({ length: POISON_SLOTS }, () => 0),
-    poisonOwners: Array.from({ length: POISON_SLOTS }, () => 0),
-    poisonDealt: 0,
-    healBlocked: 0,
     fireTicks: 0,
     fireOwner: 0,
     fireDealt: 0,
@@ -491,12 +459,6 @@ export const copyTruckState = (
   out.chillTicks = from.chillTicks;
   out.frozenTicks = from.frozenTicks;
   out.freezeImmuneTicks = from.freezeImmuneTicks;
-  for (let i = 0; i < POISON_SLOTS; i++) {
-    out.poisonTicks[i] = from.poisonTicks[i];
-    out.poisonOwners[i] = from.poisonOwners[i];
-  }
-  out.poisonDealt = from.poisonDealt;
-  out.healBlocked = from.healBlocked;
   out.fireTicks = from.fireTicks;
   out.fireOwner = from.fireOwner;
   out.fireDealt = from.fireDealt;

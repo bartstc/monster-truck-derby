@@ -74,7 +74,7 @@ its replay and serialization tests also cover the powers.
 
 - [x] Two characters with different powers work in a match against bots. The dev played it.
 - [x] A new character with an existing power needs only data and a model. The registry and the menu stats read `src/data/trucks/*.json`, and `match.json` has the name and text (`new-character.test.ts`).
-- [x] No character wins more than 60% of the matches between bots of equal difficulty. `balance.test.ts`: 48 matches, 6 types, Dracula leads with 15 of 44 decided.
+- [x] No character wins more than 60% of the matches between bots of equal difficulty. `balance.test.ts`: 48 matches, 5 types, Frost leads with 13 of 44 decided.
 - [x] The dev chose the ideas 1–5 of "Truck Detail Ideas" in [characters.md](./characters.md): idea 4 is built on Mammoth. The dev keeps the other ideas for the next trucks.
 
 ## Phase 6 — Determinism

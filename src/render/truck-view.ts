@@ -18,11 +18,6 @@ import { DT } from "@/sim/constants";
 import { type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
-import {
-  CAPE_FRAMES,
-  createDraculaCapeGeometry,
-  createDraculaGlowGeometry,
-} from "./dracula-geometry";
 import { FIN_PIVOT } from "./frost-geometry";
 import { type GroundLight } from "./ground-light";
 import {
@@ -44,17 +39,11 @@ import { MammothRig } from "./mammoth-rig";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import {
   createAntennaFlashGeometry,
-  createFangGlowGeometry,
   createFrostFinGlowGeometry,
   createFrostGlowGeometry,
   createServerLedGeometry,
 } from "./power-glow-geometry";
 import { createThunderGlowGeometry } from "./thunder-geometry";
-import {
-  BEACON_POSITION,
-  createToxicBeaconGeometry,
-  createToxicGlowGeometry,
-} from "./toxic-geometry";
 import {
   createBodyGeometry,
   createBrakeLampGeometry,
@@ -76,16 +65,6 @@ const TICKS_PER_FLAME = 5;
 const STRUT_COUNT = 6;
 /** Thunder: the share of the frames in which the cells and the coil tips are on while idle. */
 const IDLE_GLOW_SHARE = 0.85;
-/** Dracula: the cape shows the next flutter frame after this many ticks. */
-const TICKS_PER_CAPE_FRAME = 8;
-/** Dracula: the throat and the eyes pulse like a slow heart beat. On for this share of each beat. */
-const TICKS_PER_BEAT = 50;
-const BEAT_ON_SHARE = 0.7;
-/** Toxic: the bubbles and the mist change after this many ticks. The beacon turns one eighth in that time. */
-const TICKS_PER_BUBBLE = 10;
-const BUBBLE_ON_SHARE = 0.6;
-/** In Venom Strike the tanks boil, so the glow is on more. */
-const ACTIVE_BUBBLE_ON_SHARE = 0.9;
 /** Thunder: the arcs from each coil tip to the ram, relative to the chassis. In meters, before the scale. */
 const ARC_SEGMENTS = 7;
 const ARC_FROM = [0.55, 1.75, -1.0] as const;
@@ -149,13 +128,6 @@ export class TruckView {
   private readonly thunderGlow?: Mesh;
   private readonly arcs?: LineSegments;
   private readonly arcMaterial?: LineBasicMaterial;
-  /** Dracula only. */
-  private readonly draculaGlow?: Mesh;
-  private readonly cape?: Mesh;
-  private readonly capeFrames: BufferGeometry[] = [];
-  /** Toxic only. */
-  private readonly toxicGlow?: Mesh;
-  private readonly beacon?: Mesh;
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
   /** Cyberpunk: the LEDs of each server unit, and the antenna flash. */
   private readonly leds: Mesh[] = [];
@@ -163,7 +135,7 @@ export class TruckView {
   /** Cyberpunk: the tick of the last EMP release, for the spent phase. */
   private releaseTick = -SPENT_TICKS;
   private wasLoaded = false;
-  /** The glow that shows only while the power is loaded: the Frost gills, the Dracula fangs. */
+  /** The glow that shows only while the power is loaded: the Frost gills. */
   private readonly loadGlow?: Mesh;
   /** Frost only: the bright fin of Cryo Mode, and the tick in which it started to grow or to shrink. */
   private readonly finGlow?: Mesh;
@@ -282,39 +254,6 @@ export class TruckView {
       this.object.add(this.thunderGlow, this.arcs);
     }
 
-    if (type === "dracula") {
-      const glow = createDraculaGlowGeometry(size, ramps, atlas);
-      for (let frame = 0; frame < CAPE_FRAMES; frame++) {
-        this.capeFrames.push(
-          createDraculaCapeGeometry(size, ramps, atlas, frame)
-        );
-      }
-      this.geometries.push(glow, ...this.capeFrames);
-      this.draculaGlow = new Mesh(glow, glowMaterial);
-      this.draculaGlow.layers.set(EFFECT_LAYER);
-      this.cape = new Mesh(this.capeFrames[0], material);
-      this.cape.castShadow = true;
-      this.cape.renderOrder = TRUCK_ORDER;
-      this.painted.push(this.cape);
-      this.object.add(this.draculaGlow, this.cape);
-    }
-
-    if (type === "toxic") {
-      const glow = createToxicGlowGeometry(size, ramps, atlas);
-      const beacon = createToxicBeaconGeometry(size, ramps, atlas);
-      this.geometries.push(glow, beacon);
-      this.toxicGlow = new Mesh(glow, glowMaterial);
-      this.beacon = new Mesh(beacon, glowMaterial);
-      this.beacon.position.set(
-        (BEACON_POSITION[0] * size.halfWidth) / MODEL_HALF_SIZE.x,
-        (BEACON_POSITION[1] * size.halfHeight) / MODEL_HALF_SIZE.y,
-        (BEACON_POSITION[2] * size.halfLength) / MODEL_HALF_SIZE.z
-      );
-      this.toxicGlow.layers.set(EFFECT_LAYER);
-      this.beacon.layers.set(EFFECT_LAYER);
-      this.object.add(this.toxicGlow, this.beacon);
-    }
-
     if (type === "default") {
       for (let unit = 0; unit < SERVER_UNIT_COUNT; unit++) {
         const led = createServerLedGeometry(size, ramps, atlas, unit);
@@ -370,14 +309,7 @@ export class TruckView {
         (FIN_PIVOT[0] * size.halfHeight) / MODEL_HALF_SIZE.y,
         (FIN_PIVOT[1] * size.halfLength) / MODEL_HALF_SIZE.z
       );
-    }
-    const loadGlow =
-      type === "frost"
-        ? createFrostGlowGeometry(size, ramps, atlas)
-        : type === "dracula"
-          ? createFangGlowGeometry(size, ramps, atlas)
-          : undefined;
-    if (loadGlow) {
+      const loadGlow = createFrostGlowGeometry(size, ramps, atlas);
       this.geometries.push(loadGlow);
       this.loadGlow = this.addGlow(loadGlow, glowMaterial);
     }
@@ -450,10 +382,8 @@ export class TruckView {
     const loaded = curr.powerTicks > 0 && !wreck;
     this.updateGroundLight(curr.boostActive && !wreck, loaded, tick);
     this.updateThunder(loaded, wreck);
-    this.updateDracula(wreck, tick);
-    this.updateToxic(wreck, loaded, tick);
     this.updateServer(curr, loaded, wreck, tick);
-    this.updateLoadGlow(curr.type, loaded, tick);
+    this.updateLoadGlow(loaded, tick);
     this.updateFin(loaded, wreck, tick);
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
@@ -539,15 +469,12 @@ export class TruckView {
     }
   }
 
-  /** Frost and Dracula: the loaded glow pulses in steps. Dracula keeps it on. */
-  private updateLoadGlow(type: string, loaded: boolean, tick: number): void {
-    const { loadGlow, draculaGlow } = this;
-    if (draculaGlow && loaded) draculaGlow.visible = true;
+  /** Frost: the loaded glow pulses in steps. */
+  private updateLoadGlow(loaded: boolean, tick: number): void {
+    const { loadGlow } = this;
     if (!loadGlow) return;
     loadGlow.visible =
-      loaded &&
-      (type === "dracula" ||
-        (tick % TICKS_PER_PULSE) / TICKS_PER_PULSE < PULSE_ON_SHARE);
+      loaded && (tick % TICKS_PER_PULSE) / TICKS_PER_PULSE < PULSE_ON_SHARE;
   }
 
   /** Frost: the bright fin grows out of the ice fin at the start of Cryo Mode, and goes back at the end. */
@@ -650,35 +577,6 @@ export class TruckView {
       }
     }
     position.needsUpdate = true;
-  }
-
-  /** Idle: the cape flutters in steps, and the throat and the eyes pulse. A wreck keeps the cape still and dark. */
-  private updateDracula(wreck: boolean, tick: number): void {
-    const { draculaGlow, cape, capeFrames } = this;
-    if (!draculaGlow || !cape) return;
-    draculaGlow.visible =
-      !wreck && (tick % TICKS_PER_BEAT) / TICKS_PER_BEAT < BEAT_ON_SHARE;
-    const frame = wreck
-      ? 0
-      : Math.floor(tick / TICKS_PER_CAPE_FRAME) % capeFrames.length;
-    cape.geometry = capeFrames[frame];
-  }
-
-  /**
-   * Idle: the bubbles and the mist come and go in steps, and the beacon turns in steps. A wreck stops both. In Venom
-   * Strike the tanks boil: the glow stays on and flickers off only for short steps.
-   */
-  private updateToxic(wreck: boolean, active: boolean, tick: number): void {
-    const { toxicGlow, beacon } = this;
-    if (!toxicGlow || !beacon) return;
-    const step = Math.floor(tick / TICKS_PER_BUBBLE);
-    // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
-    if (tick % TICKS_PER_BUBBLE === 0) {
-      const share = active ? ACTIVE_BUBBLE_ON_SHARE : BUBBLE_ON_SHARE;
-      toxicGlow.visible = !wreck && Math.random() < share;
-    }
-    beacon.visible = !wreck;
-    beacon.rotation.y = (step % 8) * (Math.PI / 4);
   }
 
   private updateStruts(): void {

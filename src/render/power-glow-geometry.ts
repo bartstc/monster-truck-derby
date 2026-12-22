@@ -72,20 +72,3 @@ export const createFrostFinGlowGeometry = (
   addFrostFin(mesh, ramps.chrome[1], ramps.cyan[2], ramps.chrome[1], 0.03);
   return mesh.build();
 };
-
-/** Dracula with Drain loaded: crimson fangs. */
-export const createFangGlowGeometry = (
-  size: BodySize,
-  ramps: Ramps,
-  atlas: PaintAtlas
-): BufferGeometry => {
-  const mesh = createScaledBuilder(atlas, size);
-  mesh.mirrored({
-    x: [0.53, 0.59],
-    y: [-0.17, 0.34],
-    z: [2.82, 2.94],
-    topX: [0.55, 0.57],
-    tones: flat(ramps.blood[2]),
-  });
-  return mesh.build();
-};

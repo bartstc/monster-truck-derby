@@ -1,7 +1,6 @@
 import { type ArenaData } from "../arena";
 import { type CombatTuning } from "../combat/damage";
 import { DT } from "../constants";
-import { heal, poisonOwnerOf } from "../powers/update-powers";
 import { nextRandom, type RngState } from "../rng";
 import {
   type PadState,
@@ -58,11 +57,7 @@ export const collectPowerups = (
       if (pad.kind === "boost") truck.boostMeter = 1;
       if (pad.kind === "repair") {
         truck.fireTicks = 0;
-        // Poison stops the heal, but the truck takes the repair.
-        const blocked = heal(truck, tuning.repairHp);
-        if (blocked > 0) {
-          state.trucks[poisonOwnerOf(truck) - 1].healBlocked += blocked;
-        }
+        truck.hp = Math.min(truck.maxHp, truck.hp + tuning.repairHp);
       }
       if (pad.kind === "shield")
         truck.shieldTicks = ticks(tuning.shieldSeconds);

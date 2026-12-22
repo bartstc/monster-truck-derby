@@ -6,7 +6,7 @@ export interface PowerSoundBenchPanel {
   loopSeconds: number;
   /** False when the strike has no crash (EMP). */
   crash: boolean;
-  /** False when the strike plays only the normal crash (Cryo, Toxic). */
+  /** False when the strike plays only the normal crash (Cryo). */
   layer: boolean;
   engineOn: boolean;
   onLoop: () => void;

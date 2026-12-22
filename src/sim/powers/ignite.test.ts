@@ -355,23 +355,18 @@ describe("Ignite in the sim", () => {
     expect((await run()).state).toEqual(first.state);
   });
 
-  it.each([0, seconds(3)])(
-    "ends the fire at a repair, also with %i ticks of poison",
-    async (poisonTicks) => {
-      const sim = await createSim(20, [{ x: 0, z: 20 }]);
-      const [, rival] = sim.curr.trucks;
-      sim.curr.pads[0].kind = "repair";
-      rival.fireTicks = BURN;
-      rival.fireOwner = HADES;
-      rival.poisonTicks[0] = poisonTicks;
-      rival.poisonOwners[0] = HADES;
+  it("ends the fire at a repair", async () => {
+    const sim = await createSim(20, [{ x: 0, z: 20 }]);
+    const [, rival] = sim.curr.trucks;
+    sim.curr.pads[0].kind = "repair";
+    rival.fireTicks = BURN;
+    rival.fireOwner = HADES;
 
-      sim.step([]);
-      sim.dispose();
+    sim.step([]);
+    sim.dispose();
 
-      expect(rival.fireTicks).toBe(0);
-    }
-  );
+    expect(rival.fireTicks).toBe(0);
+  });
 
   it("loses the power to an EMP, but the fire stays", async () => {
     const { emp } = cyberpunkTruck;
