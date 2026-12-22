@@ -17,12 +17,10 @@ import {
 } from "three";
 
 import truckPaint from "@/data/truck-paint/default.json";
-import draculaPaint from "@/data/truck-paint/dracula.json";
 import frostPaint from "@/data/truck-paint/frost.json";
 import hadesPaint from "@/data/truck-paint/hades.json";
 import mammothPaint from "@/data/truck-paint/mammoth.json";
 import thunderPaint from "@/data/truck-paint/thunder.json";
-import toxicPaint from "@/data/truck-paint/toxic.json";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import {
@@ -371,14 +369,6 @@ export class Renderer {
       legend: { ...truckPaint.legend, ...frostPaint.legend },
       maps: { ...truckPaint.maps, ...frostPaint.maps },
     };
-    const dracula = {
-      ...truckPaint,
-      legend: { ...truckPaint.legend, ...draculaPaint.legend },
-    };
-    const toxic = {
-      ...truckPaint,
-      legend: { ...truckPaint.legend, ...toxicPaint.legend },
-    };
     const mammoth = {
       ...truckPaint,
       legend: { ...truckPaint.legend, ...mammothPaint.legend },
@@ -393,8 +383,6 @@ export class Renderer {
       default: this.createPaint(this.paintAtlas),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
       frost: this.createPaint(composePaintAtlas(frost, ramps)),
-      dracula: this.createPaint(composePaintAtlas(dracula, ramps)),
-      toxic: this.createPaint(composePaintAtlas(toxic, ramps)),
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
       hades: this.createPaint(composePaintAtlas(hades, ramps)),
     };
@@ -711,12 +699,6 @@ export class Renderer {
     if (!view) return;
     view.mammoth?.hit(tick);
     this.powerParticles.chunks(view, pos, tick * DT);
-  }
-
-  /** The blood splash and the blood puddles at the target of a Dracula bite. */
-  bite(pos: Readonly<Vec3>, tick: number): void {
-    this.powerView.bite(pos, tick * DT);
-    this.powerParticles.bite(pos, tick * DT);
   }
 
   /** Sparks at the contact. A strong hit also throws fire and panels, like a blast. */

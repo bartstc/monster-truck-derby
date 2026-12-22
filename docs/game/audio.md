@@ -98,7 +98,7 @@ The randomness here uses `Math.random`, never the generator of the sim.
 - **Power sounds (D070, D071):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
-  (`thunder-sound.ts`, `emp-sound.ts`, `cryo-sound.ts`, `drain-sound.ts`, `toxic-sound.ts`, `stampede-sound.ts`,
+  (`thunder-sound.ts`, `emp-sound.ts`, `cryo-sound.ts`, `stampede-sound.ts`,
   `ignite-sound.ts`).
   The values are in `thunder-sound.json` and `power-sounds.json`.
   - **Loops:** each loop starts loud and grows only some 3 dB, so the engine does not hide it. The last 1 s has more
@@ -109,9 +109,9 @@ The randomness here uses `Math.random`, never the generator of the sim.
   - **Thunder strike:** the normal crash of the `hit` event, plus 2 s of bolts (zaps of 60–160 ms at 4–8 kHz over a
     crackle bed). The bolts play for each `power` event of Thunder, quieter with the distance (`hearingMeters`,
     `farLoudness`). The engine ducks 5 dB for 0.5 s when the player strikes or is in the radius.
-  - **The other powers (D071):** they play in the match with the same rules as Thunder. EMP has no crash. Cryo and
-    Toxic have no strike layer, so their `power` events play no layer and do not duck the engine. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
-    Toxic loop does not stop at a punch. The Stampede layer has `strikeDb` +6 dB, so it is louder than the other layers.
+  - **The other powers (D071):** they play in the match with the same rules as Thunder. EMP has no crash. Cryo
+    has no strike layer, so its `power` event plays no layer and does not duck the engine. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
+    Stampede layer has `strikeDb` +6 dB, so it is louder than the other layers.
   - **Ignite (Hades, D075):** the loop is a burner: a roar, a jet, a crackle and a hiss. It plays only in the active
     time, so the telegraph is silent, and a punch does not stop it. The strike layer is a whoomph, a thump and a
     crackle. It plays only at a new fire from a punch, not when a crash passes the fire on.

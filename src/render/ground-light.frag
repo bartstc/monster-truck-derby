@@ -66,15 +66,6 @@ float bolt(vec2 p) {
   return float((BOLT >> (c.y * 5 + c.x)) & 1);
 }
 
-// A bat of 7 x 4 cells in the middle of the Dracula pool: wing tips, ears, body and a scalloped lower edge.
-float bat(vec2 p) {
-  const int BAT = 138280874;
-  float cell = uRadius * 0.16;
-  ivec2 c = ivec2(floor(p / cell + vec2(3.5, 2.0)));
-  if (c.x < 0 || c.x > 6 || c.y < 0 || c.y > 3) return 0.0;
-  return float((BAT >> (c.y * 7 + c.x)) & 1);
-}
-
 // Two cones that start at the nose and become wider and weaker.
 float beam() {
   float reach = vLocal.y - uHalfLength;
@@ -119,21 +110,6 @@ void main() {
     flake = max(flake, step(abs(barb.x - barb.y), 0.07) * step(barb.y, inner * 0.18));
     magenta = max(magenta, max(spike, flake));
   } else if (uSymbol == 3) {
-    // A dim pool with an edge, stepped rings that move slowly out, and a bat that always points to the front.
-    float pool = step(radius, uRadius);
-    float ripple = fract(radius / (uRadius * 0.34) - uTurnRad * 0.5);
-    magenta = max(line(radius - uRadius), pool * 0.22);
-    magenta = max(magenta, step(0.88, ripple) * pool * 0.55);
-    magenta = max(magenta, bat(vLocal) * 0.7);
-  } else if (uSymbol == 4) {
-    // A hex ring, and a trefoil inside: three circles on thirds of the circle around a small center ring.
-    magenta = line(hexagon(p) - uRadius * 0.8660254);
-    magenta = max(magenta, line(hexagon(p) - (uRadius - 0.25) * 0.8660254));
-    float third = angle - (2.0 * PI / 3.0) * floor(angle / (2.0 * PI / 3.0) + 0.5);
-    vec2 lobe = vec2(cos(third), sin(third)) * radius - vec2(inner * 0.42, 0.0);
-    magenta = max(magenta, line(length(lobe) - inner * 0.3));
-    magenta = max(magenta, line(radius - inner * 0.12));
-  } else if (uSymbol == 5) {
     // A ring with eight gaps. In each gap a crack goes in to the center and becomes narrow, with one bend.
     float eighth = angle - (PI / 4.0) * floor(angle / (PI / 4.0) + 0.5);
     vec2 crack = vec2(cos(eighth), sin(eighth)) * radius;
@@ -148,7 +124,7 @@ void main() {
   float wave = line(radius - uRadius - uWave * GLOW_WIDTH) * (1.0 - uWave);
   float cyan = line(radius - inner);
   // Mammoth: the full circle shows only during the power.
-  bool dim = uSymbol == 6 && uLoad == 0.0;
+  bool dim = uSymbol == 4 && uLoad == 0.0;
   if (dim) {
     magenta = line(radius - uRadius) * IDLE_RING;
     cyan = 0.0;

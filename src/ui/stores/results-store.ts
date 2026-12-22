@@ -7,7 +7,7 @@ export interface ResultRow {
   place: number;
   kos: number;
   crushes: number;
-  /** All the damage that the truck gave: the punches, the Venom Strike poison and the Ignite fire. */
+  /** All the damage that the truck gave: the punches and the Ignite fire. */
   damage: number;
 }
 

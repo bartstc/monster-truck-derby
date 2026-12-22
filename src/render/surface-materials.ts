@@ -86,7 +86,7 @@ export class SurfaceMaterials {
   };
 
   constructor(
-    { cyan, magenta, acid, volt, blood, toxic, hazard }: Ramps,
+    { cyan, magenta, acid, volt, blood, hazard }: Ramps,
     private readonly clouds: CloudTuning,
     private readonly ground: GroundTuning
   ) {
@@ -100,8 +100,6 @@ export class SurfaceMaterials {
       volt[1],
       blood[1],
       blood[2],
-      toxic[1],
-      toxic[2],
       hazard[1],
     ].map((hex) => new Color(hex));
   }

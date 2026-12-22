@@ -18,8 +18,7 @@ export type PartId = "bumper" | "hood" | "door" | "wheel";
 export type PowerupKind = "boost" | "repair" | "shield";
 
 /** The active power of a truck type. */
-export type PowerId =
-  "thunder" | "emp" | "cryo" | "drain" | "toxic" | "stampede" | "ignite";
+export type PowerId = "thunder" | "emp" | "cryo" | "stampede" | "ignite";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {
@@ -131,14 +130,6 @@ export interface TruckState {
   frozenTicks: number;
   /** Ticks until a new freeze can start. It includes the current freeze. */
   freezeImmuneTicks: number;
-  /** Ticks until each Venom Strike poison stack ends. 0 is a free slot. A truck with a stack cannot heal. */
-  poisonTicks: number[];
-  /** The truck that applied each stack, with the same index as `poisonTicks`. It gets the poison damage. */
-  poisonOwners: EntityId[];
-  /** The poison damage that this truck gave to other trucks in the match. */
-  poisonDealt: number;
-  /** The heal that the poison of this truck stopped on other trucks in the match. */
-  healBlocked: number;
   /** Ticks until the fire of Ignite ends. 0 when the truck does not burn. */
   fireTicks: number;
   /** The truck that gets the damage of the fire. It has no meaning when `fireTicks` is 0. */
@@ -147,7 +138,7 @@ export interface TruckState {
   fireDealt: number;
 }
 
-/** A segment of a frost trail or a toxic trail on the floor. `ticks` is 0 for a free slot. */
+/** A segment of a frost trail on the floor. `ticks` is 0 for a free slot. */
 export interface TrailState {
   /** The truck that made the segment. Its own trail has no effect on it. */
   owner: EntityId;

@@ -1,6 +1,5 @@
 import { Group, Vector3 } from "three";
 
-import { poisonOwnerOf } from "@/sim/powers/update-powers";
 import {
   type PowerId,
   type TrailState,
@@ -24,12 +23,6 @@ export interface ParticleTuning {
 }
 
 export interface PowerParticlesTuning {
-  /** Dracula: drops that fall straight down from the body, and a flat splatter on the floor at the heal. */
-  blood: ParticleTuning;
-  /** Toxic: small bubbles that rise from the floor and pop, and a low gas wave at the start. */
-  acid: ParticleTuning;
-  /** The acid of a Venom Strike punch and the blood of a Dracula bite. Larger drops than `acid`, so that the splash shows. */
-  splash: ParticleTuning;
   /** Frost: large slow vapor that creeps along the floor, and a low cold wave at the start. */
   vapor: ParticleTuning;
   /** Cyberpunk: cyan data that streams from the server slats, and glitch pixels that jump off after the pulse. */
@@ -53,8 +46,6 @@ export interface PowerParticlesTuning {
 /** The first ids of the trail emitters, so that they do not share a timer with a truck. */
 const TRAIL_ID = 1000;
 const FROZEN_ID = 500;
-/** The bubbles of a poisoned truck. */
-const POISON_ID = 1500;
 /** The second and third emitters of a loaded truck. */
 const JET_ID = 2000;
 const SMOKE_ID = 2500;
@@ -62,11 +53,9 @@ const SMOKE_ID = 2500;
 const FIRE_ID = 3000;
 /** The size of the puff at the end of a fire, in m. */
 const PUFF_SIZE = 0.6;
-/** Model points, in meters before the scale. Cyberpunk server slats, Dracula fangs, Toxic barrel lid, Frost fin top
+/** Model points, in meters before the scale. Cyberpunk server slats, Frost fin top
  * and mouth, Mammoth pipe ends, wheels (x and z) and nostrils, Hades spout and molten metal. */
 const SLATS = [0.31, 0.77, -1.64] as const;
-const FANG = [0.56, -0.17, 2.88] as const;
-const LID = [0, 1.32, -1.55] as const;
 const FIN = [0, 2.0, -1.9] as const;
 const MOUTH = [0.7, 0.2, 2.9] as const;
 const PIPE = [1.24, -0.23, -0.76] as const;
@@ -80,17 +69,12 @@ const LAVA_BURST_SHARE = 0.45;
 const LAVA_BOIL_SPEED = 0.45;
 /** The share of the truck speed that the lava keeps, so that the column stays above a fast truck. */
 const LAVA_CARRY = 0.85;
-/** Toxic: the acid jets come in bursts. The share of each burst cycle with jets. */
 /** Mammoth: the dust of a stomp starts at this distance from the wheel center, out of the tire. In m. */
 const STOMP_RADIUS = 0.7;
 /** Mammoth: the dirt chunks fly in this angle on each side of the direction, in rad. */
 const DIRT_SPREAD = 0.7;
-const JET_CYCLE_SECONDS = 0.9;
-const JET_ON_SHARE = 0.4;
 /** The share of the trail segments that emit in one frame. */
 const TRAIL_SHARE = 0.5;
-/** The half size of the area around a truck where a block starts, in m. */
-const SPREAD_X = 1.2;
 
 const fireTuning = ({
   lifeSeconds,
@@ -106,14 +90,12 @@ const fireTuning = ({
 });
 
 /**
- * Particles of the powers. Each kind has its own movement: blood falls, acid bubbles rise and pop, vapor creeps along
- * the floor. Three draw calls.
+ * Particles of the powers. Each kind has its own movement: sparks fall, embers rise, vapor creeps along
+ * the floor. One draw call for each `WreckFire`.
  * AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
  */
 export class PowerParticles {
   readonly object = new Group();
-  private readonly blood: WreckFire;
-  private readonly acid: WreckFire;
   private readonly vapor: WreckFire;
   private readonly dust: WreckFire;
   private readonly glitch: WreckFire;
@@ -132,16 +114,7 @@ export class PowerParticles {
     ramps: Ramps,
     private readonly tuning: PowerParticlesTuning
   ) {
-    // Blood and vapor have no glow, so that they do not look like neon.
-    this.blood = new WreckFire(
-      [ramps.blood[1], ramps.blood[0], ramps.ink[0]],
-      fireTuning(tuning.blood),
-      false
-    );
-    this.acid = new WreckFire(
-      [ramps.toxic[2], ramps.toxic[1], ramps.hazard[1]],
-      fireTuning(tuning.acid)
-    );
+    // Vapor has no glow, so that it does not look like neon.
     this.vapor = new WreckFire(
       [ramps.chrome[1], ramps.cyan[2], ramps.blue[2]],
       fireTuning(tuning.vapor),
@@ -175,8 +148,6 @@ export class PowerParticles {
       this.fire.object,
       this.glitch.object,
       this.heat.object,
-      this.blood.object,
-      this.acid.object,
       this.vapor.object,
       this.dust.object
     );
@@ -200,8 +171,6 @@ export class PowerParticles {
     } else if (this.burning.delete(truck.id)) this.fireEnd(view, seconds);
     if (truck.frozenTicks > 0)
       this.creep(FROZEN_ID + truck.id, position, seconds);
-    if (poisonOwnerOf(truck) > 0)
-      this.bubble(POISON_ID + truck.id, position, SPREAD_X, seconds);
     if (view.erupting) this.erupt(truck, view, seconds);
     else this.erupting.delete(truck.id);
     if (view.mammoth) {
@@ -216,11 +185,6 @@ export class PowerParticles {
     if (truck.powerTicks === 0) return;
     if (truck.type === "default") this.stream(truck.id, view, seconds);
     if (truck.type === "hades") this.pour(truck.id, view, seconds);
-    if (truck.type === "dracula") this.drip(truck.id, view, seconds);
-    if (truck.type === "toxic") {
-      this.bubble(truck.id, position, SPREAD_X, seconds);
-      this.jet(JET_ID + truck.id, view, seconds);
-    }
     if (truck.type === "frost") {
       this.creep(truck.id, position, seconds);
       this.shard(JET_ID + truck.id, view, seconds);
@@ -239,43 +203,23 @@ export class PowerParticles {
     }
   }
 
-  /** Blood jumps up from the target of a Dracula bite and falls. */
-  bite(pos: Readonly<Vec3>, seconds: number): void {
-    const { splash } = this.tuning;
-    this.ring(this.blood, splash, pos, 0.8, 4, true, seconds);
-    this.ring(this.blood, splash, pos, 0.2, 0.3, true, seconds);
-  }
-
-  /** A low ring at the release or the start of a power. A Venom Strike punch (a radius above 0) splashes acid. */
+  /** A low ring at the release or the start of a power. */
   release(
     power: PowerId,
     pos: Readonly<Vec3>,
     radius: number,
     seconds: number
   ): void {
-    if (power === "toxic" && radius > 0) {
-      // Drops jump up and fall, and a fast wave of acid runs out on the floor.
-      const { splash } = this.tuning;
-      this.ring(this.acid, splash, pos, 0.8, 4, true, seconds);
-      this.ring(this.acid, splash, pos, 0.2, 0.3, true, seconds);
-      return;
-    }
     if (power === "emp")
       this.ring(this.glitch, this.tuning.glitch, pos, 1.2, 3, true, seconds);
     if (power === "ignite")
       this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
     if (power === "stampede") this.pushRing(pos, radius, seconds);
-    if (power === "drain")
-      this.ring(this.blood, this.tuning.blood, pos, 0.4, 2, true, seconds);
-    if (power === "toxic")
-      this.ring(this.acid, this.tuning.acid, pos, 0.2, 0.5, false, seconds);
     if (power === "cryo")
       this.ring(this.vapor, this.tuning.vapor, pos, 0.3, 0.2, false, seconds);
   }
 
   update(seconds: number): void {
-    this.blood.update(seconds);
-    this.acid.update(seconds);
     this.vapor.update(seconds);
     this.dust.update(seconds);
     this.glitch.update(seconds);
@@ -286,8 +230,6 @@ export class PowerParticles {
 
   clear(): void {
     this.nextAt.clear();
-    this.blood.clear();
-    this.acid.clear();
     this.vapor.clear();
     this.dust.clear();
     this.glitch.clear();
@@ -299,8 +241,6 @@ export class PowerParticles {
   }
 
   dispose(): void {
-    this.blood.dispose();
-    this.acid.dispose();
     this.vapor.dispose();
     this.dust.dispose();
     this.glitch.dispose();
@@ -321,22 +261,6 @@ export class PowerParticles {
     return Math.random() < 0.5 ? 1 : -1;
   }
 
-  /** A drop of blood from the tip of a fang that falls straight down. */
-  private drip(id: number, view: Readonly<TruckView>, seconds: number): void {
-    const t = this.tuning.blood;
-    if (!this.ready(id, t.intervalSeconds, seconds)) return;
-    view.toWorld(FANG[0] * this.side(), FANG[1], FANG[2], this.point);
-    this.velocity.set(0, -t.speed * 0.2, 0);
-    this.blood.spawn(
-      this.point,
-      this.velocity,
-      t.lifeSeconds,
-      t.blockSize,
-      true,
-      seconds
-    );
-  }
-
   /** Cyberpunk: cyan data that streams back from the server slats while the EMP charges. */
   private stream(id: number, view: Readonly<TruckView>, seconds: number): void {
     const t = this.tuning.glitch;
@@ -354,29 +278,6 @@ export class PowerParticles {
       t.lifeSeconds,
       t.blockSize,
       false,
-      seconds
-    );
-  }
-
-  /** Toxic: acid that shoots up from the barrel lid in bursts and falls around the truck. */
-  private jet(id: number, view: Readonly<TruckView>, seconds: number): void {
-    if ((seconds / JET_CYCLE_SECONDS) % 1 > JET_ON_SHARE) return;
-    const t = this.tuning.splash;
-    if (!this.ready(id, t.intervalSeconds, seconds)) return;
-    view.toWorld(LID[0], LID[1], LID[2], this.point);
-    const angle = Math.random() * Math.PI * 2;
-    const out = t.speed * 0.4 * Math.random();
-    this.velocity.set(
-      Math.cos(angle) * out,
-      t.speed * 2,
-      Math.sin(angle) * out
-    );
-    this.acid.spawn(
-      this.point,
-      this.velocity,
-      t.lifeSeconds,
-      t.blockSize * 0.6,
-      true,
       seconds
     );
   }
@@ -648,32 +549,6 @@ export class PowerParticles {
         seconds
       );
     }
-  }
-
-  /** A small bubble from the floor that rises a little and pops. */
-  private bubble(
-    id: number,
-    pos: Readonly<Vector3>,
-    spread: number,
-    seconds: number
-  ): void {
-    const t = this.tuning.acid;
-    if (!this.ready(id, t.intervalSeconds, seconds)) return;
-    this.point.set(
-      pos.x + (Math.random() * 2 - 1) * spread * 1.5,
-      0.1,
-      pos.z + (Math.random() * 2 - 1) * spread * 2
-    );
-    this.velocity.set(0, t.speed * (0.5 + Math.random() * 0.5), 0);
-    const size = t.blockSize * (0.5 + Math.random() * 0.5);
-    this.acid.spawn(
-      this.point,
-      this.velocity,
-      t.lifeSeconds,
-      size,
-      false,
-      seconds
-    );
   }
 
   /** A large slow cloud that creeps out along the floor. */

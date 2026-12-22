@@ -35,18 +35,6 @@
       "powerText": "For 6 s: a frost trail that slows. A punch chills, a second punch freezes."
     },
     {
-      "type": "dracula",
-      "name": "Dracula",
-      "power": "Blood Drain",
-      "powerText": "The next hit in 4 s heals 20% of your max HP."
-    },
-    {
-      "type": "toxic",
-      "name": "Toxic",
-      "power": "Venom Strike",
-      "powerText": "For 5 s: each punch poisons the target and splashes poison to the trucks near it. Poison stops the heal."
-    },
-    {
       "type": "mammoth",
       "name": "Mammoth",
       "power": "Stampede",

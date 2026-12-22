@@ -1,7 +1,6 @@
 import { type BufferGeometry, MathUtils, Matrix4 } from "three";
 
 import { addCyberFront, addCyberRig } from "./cyber-geometry";
-import { addDraculaBody, addDraculaTail } from "./dracula-geometry";
 import {
   addClosedBed,
   addFrostCrystals,
@@ -27,7 +26,6 @@ import {
   addThunderRig,
   addThunderTail,
 } from "./thunder-geometry";
-import { addToxicBody, addToxicTail } from "./toxic-geometry";
 import { createTones, type TruckTones } from "./truck-tones";
 
 const TREAD_BLOCKS = 7;
@@ -37,8 +35,6 @@ const BRAKE_Z = [-2.45, -2.43] as const;
 /** Types with their own roof parts in place of the roof lamps. */
 const ROOF_LAMPLESS = {
   thunder: true,
-  dracula: true,
-  toxic: true,
   hades: true,
 };
 /** The tail lights of a type. Cyberpunk has none, because its rear paint map and spoiler have them. */
@@ -48,22 +44,10 @@ const TAILS: Record<
 > = {
   thunder: addThunderTail,
   frost: addFrostTail,
-  dracula: addDraculaTail,
-  toxic: addToxicTail,
   mammoth: addMammothTail,
   hades: addHadesTail,
 };
 const SPOKES = 5;
-/** Toxic: acid marks on the tire. A share of the turn, the inner and outer radius, and the half width, by radius. */
-const SPLASHES = [
-  [0.04, 0.64, 0.8, 0.06],
-  [0.09, 0.7, 0.76, 0.12],
-  [0.31, 0.66, 0.74, 0.05],
-  [0.36, 0.6, 0.82, 0.03],
-  [0.58, 0.68, 0.8, 0.08],
-  [0.79, 0.62, 0.72, 0.04],
-  [0.83, 0.72, 0.8, 0.1],
-] as const;
 
 const { z: HALF } = MODEL_HALF_SIZE;
 const COWL_Z = 0.95;
@@ -457,10 +441,6 @@ export const createBodyGeometry = (
   } else if (type === "frost") {
     addFrostJaw(mesh, tones);
     addFrostCrystals(mesh, tones);
-  } else if (type === "dracula") {
-    addDraculaBody(mesh, tones);
-  } else if (type === "toxic") {
-    addToxicBody(mesh, tones);
   } else if (type === "mammoth") {
     addClosedBed(mesh, tones);
     addMammothBody(mesh, tones);
@@ -483,8 +463,6 @@ interface WheelStyle {
   treadBlocks: number;
   /** Ice studs on the tread blocks. */
   studs?: Tones;
-  /** Acid splashes on both sides of the tire. */
-  splashes?: Tones;
   /** The side and the tread of the tire, if they are not the usual blue-gray. */
   wall?: string;
   tread?: string;
@@ -500,8 +478,6 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
     volt,
     blue,
     blood,
-    teal,
-    toxic,
     brown,
     bone,
     hazard,
@@ -525,25 +501,6 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         spokes: 6,
         treadBlocks: TREAD_BLOCKS,
         studs: [cyan[1], cyan[2], cyan[2]],
-      };
-    // Dracula: crimson rim rings, a dark rim with four spokes like a cross, and more tread blocks
-    case "dracula":
-      return {
-        hub: blood[2],
-        ring: blood[1],
-        spoke: [ink[0], blood[0], ink[0]],
-        spokes: 4,
-        treadBlocks: 8,
-      };
-    // Toxic: a lime hub, an acid-green ring and a teal rim with three spokes like a trefoil
-    case "toxic":
-      return {
-        hub: toxic[2],
-        ring: toxic[1],
-        spoke: [teal[0], teal[2], teal[0]],
-        spokes: 3,
-        treadBlocks: 6,
-        splashes: [toxic[0], toxic[1], toxic[1]],
       };
     // Mammoth: a bone hub, an amber ring and a brown rim with four thick spokes, and few large tread blocks
     case "mammoth":
@@ -640,18 +597,6 @@ export const createWheelGeometry = (
       tones: style.spoke,
     });
   }
-  // Irregular acid marks on the sidewall: a share of the turn, the inner and outer radius, and the half width
-  if (style.splashes) {
-    for (const [turn, from, to, half] of SPLASHES) {
-      mesh.transform.makeRotationX(turn * Math.PI * 2);
-      mesh.mirrored({
-        x: [halfWidth - 0.02, halfWidth + 0.015],
-        y: [radius * from, radius * to],
-        z: [-radius * half, radius * half],
-        tones: style.splashes,
-      });
-    }
-  }
   mesh.transform.identity();
   return mesh.build();
 };
@@ -698,7 +643,7 @@ export const createBrakeLampGeometry = (
   atlas: PaintAtlas,
   type: string
 ): BufferGeometry => {
-  const { magenta, volt, cyan, blood, hazard } = ramps;
+  const { magenta, volt, cyan, hazard } = ramps;
   const mesh = new MeshBuilder(atlas);
   mesh.transform.makeScale(
     size.halfWidth / MODEL_HALF_SIZE.x,
@@ -710,8 +655,6 @@ export const createBrakeLampGeometry = (
     const colors: Record<string, string> = {
       thunder: volt[1],
       frost: cyan[2],
-      dracula: blood[2],
-      toxic: hazard[1],
       mammoth: hazard[1],
       hades: hazard[1],
     };

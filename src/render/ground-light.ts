@@ -69,8 +69,6 @@ export class GroundLight {
   ) {
     const thunder = type === "thunder";
     const frost = type === "frost";
-    const dracula = type === "dracula";
-    const toxic = type === "toxic";
     const mammoth = type === "mammoth";
     const hades = type === "hades";
     const radius = halfLength * FOOTPRINT_FACTOR;
@@ -90,26 +88,14 @@ export class GroundLight {
             ? ramps.volt[1]
             : frost
               ? ramps.chrome[1]
-              : dracula
-                ? ramps.blood[2]
-                : toxic
-                  ? ramps.toxic[1]
-                  : mammoth || hades
-                    ? ramps.hazard[1]
-                    : ramps.magenta[1]
+              : mammoth || hades
+                ? ramps.hazard[1]
+                : ramps.magenta[1]
         ),
       },
       uRingColor: {
         value: new Color(
-          dracula
-            ? ramps.blood[3]
-            : toxic
-              ? ramps.toxic[2]
-              : mammoth
-                ? ramps.bone[0]
-                : hades
-                  ? ramps.blood[1]
-                  : ramps.cyan[2]
+          mammoth ? ramps.bone[0] : hades ? ramps.blood[1] : ramps.cyan[2]
         ),
       },
       uGlowColor: {
@@ -118,13 +104,9 @@ export class GroundLight {
             ? ramps.volt[0]
             : frost
               ? ramps.cyan[0]
-              : dracula
-                ? ramps.blood[0]
-                : toxic
-                  ? ramps.toxic[0]
-                  : mammoth || hades
-                    ? ramps.hazard[0]
-                    : ramps.magenta[0]
+              : mammoth || hades
+                ? ramps.hazard[0]
+                : ramps.magenta[0]
         ),
       },
       uOuterColor: {
@@ -133,34 +115,17 @@ export class GroundLight {
             ? ramps.blue[0]
             : frost
               ? ramps.navy[1]
-              : dracula
-                ? ramps.blood[0]
-                : toxic
-                  ? ramps.teal[0]
-                  : mammoth
-                    ? ramps.brown[1]
-                    : hades
-                      ? ramps.hazard[0]
-                      : ramps.violet[1]
+              : mammoth
+                ? ramps.brown[1]
+                : hades
+                  ? ramps.hazard[0]
+                  : ramps.violet[1]
         ),
       },
       // 0: the rune circle. 1: the Thunder hex ring with a bolt. 2: the Frost crystal hexagon with a snowflake.
-      // 3: the Dracula blood pool with ripples and a bat. 4: the Toxic hex ring with a trefoil.
-      // 5: the Hades ring, broken by eight cracks. 6: the rune circle, but one dim ring while Mammoth is idle.
+      // 3: the Hades ring, broken by eight cracks. 4: the rune circle, but one dim ring while Mammoth is idle.
       uSymbol: {
-        value: thunder
-          ? 1
-          : frost
-            ? 2
-            : dracula
-              ? 3
-              : toxic
-                ? 4
-                : hades
-                  ? 5
-                  : mammoth
-                    ? 6
-                    : 0,
+        value: thunder ? 1 : frost ? 2 : hades ? 3 : mammoth ? 4 : 0,
       },
       uLoad: { value: 0 },
       uBeamColor: { value: new Color(ramps.cyan[1]) },
