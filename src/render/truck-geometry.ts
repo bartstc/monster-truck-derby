@@ -370,7 +370,8 @@ export const createBodyGeometry = (
   addCabin(mesh, zones.cabin, shoulder(zones.cabin), type);
   addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ);
   addBumpers(mesh, tones);
-  if (!hades) addExhausts(mesh, tones);
+  // The other types have their own pipes.
+  if (!hades && type !== "mammoth") addExhausts(mesh, tones);
   if (type === "thunder") {
     addThunderRam(mesh, tones);
     addThunderRig(mesh, tones);

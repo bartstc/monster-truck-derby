@@ -938,3 +938,19 @@ truck.
   nitro layers are files too. We rejected a new synthetic sound, because it can miss the character of the nitro.
 - The nozzle and the tilt of the body show the charge. The glow around the truck is gone too, because it was the rest of
   the neon look. The beams of the lamps stay.
+
+## D083 — The ground symbols of the trucks are hidden
+
+2026-12-22 · Accepted
+
+**Why:** the circles were always on, had no meaning for the player, and looked like the pads of the power-ups.
+
+- `SHOW_SYMBOLS` in `src/render/ground-light.ts` is off for all types, in the garage and in the match. The boost wave and
+  the glow around the truck are hidden too.
+- The same switch hides the crackling hex ring around a truck with an active power, and the release rings of the powers
+  (`power-view.ts`). Only the shock ring of Thunder stays, because it shows the area of the strike.
+- The beams of the lamps stay.
+- We did not remove the code, because the dev wants to find a use for the symbols later.
+- This hides the symbols of D033 and of the later truck decisions.
+
+**Look at it again when:** an event needs a mark on the ground, for example a loaded power.
