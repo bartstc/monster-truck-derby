@@ -1,6 +1,6 @@
 {
   "mix": {
-    "volume": 0.52,
+    "volume": 1.04,
     "idleRpm": 850,
     "redlineRpm": 6000,
     "throttleRpm": 500,

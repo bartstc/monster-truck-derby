@@ -22,7 +22,8 @@ the range, like a gear change. The range is 850–6000 rpm.
 - [engine-sound.ts](../../src/audio/engine-sound.ts) sends the rpm and the load (the throttle) to the worklet each
   frame. The output goes through the limiter of the lab (−2 dB, 20:1) to the destination.
 - The values are in `src/data/engine-sound.json`: `mix` (the rpm range, the gears and `volume`) and `params` (the
-  Big block engine). `volume` 0.52 is the trim of the lab (−17 LUFS at 4000 rpm) with the −1 dB of the dev. The
+  Big block engine). `volume` 1.04 is the trim of the lab (−17 LUFS at 4000 rpm) with +5 dB, because the dev wants the engine
+  noticeably louder than the other sounds. The
   tuning panel changes `mix` live.
 - A hidden tab stops the sound, because the frame loop stops there too.
 
