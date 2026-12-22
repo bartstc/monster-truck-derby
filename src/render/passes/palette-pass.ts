@@ -1,35 +1,49 @@
 import { Data3DTexture, type Texture } from "three";
 
-import { type Ramps } from "../paint-map";
 import { createPaletteLookup, LOOKUP_SIZE } from "../palette-lookup";
 
 import { FullScreenPass } from "./full-screen-pass";
 import fragmentShader from "./palette.frag?raw";
 
+const createLookupTexture = (colors: readonly string[]): Data3DTexture => {
+  const texture = new Data3DTexture(
+    createPaletteLookup(colors),
+    LOOKUP_SIZE,
+    LOOKUP_SIZE,
+    LOOKUP_SIZE
+  );
+  texture.needsUpdate = true;
+  return texture;
+};
+
 // AIDEV-NOTE: No pass after this one can make a new color. Its target has 8 bits and sRGB values, so that the colors
 // stay exact up to the canvas.
 /** Adds the bloom, and changes each pixel to the nearest color of the palette. */
 export class PalettePass extends FullScreenPass {
-  private readonly lookup: Data3DTexture;
+  private readonly lookups: readonly Data3DTexture[];
   private readonly uniforms;
 
-  constructor(scene: Texture, bloom: Texture, ramps: Ramps) {
-    const lookup = new Data3DTexture(
-      createPaletteLookup(ramps),
-      LOOKUP_SIZE,
-      LOOKUP_SIZE,
-      LOOKUP_SIZE
-    );
-    lookup.needsUpdate = true;
+  /** Trucks can only have the `main` colors. The ground, the arena and the props also have the `environment` colors. */
+  constructor(
+    scene: Texture,
+    bloom: Texture,
+    surface: Texture,
+    main: readonly string[],
+    environment: readonly string[]
+  ) {
+    const lookup = createLookupTexture(main);
+    const arenaLookup = createLookupTexture([...environment, ...main]);
     const uniforms = {
       uScene: { value: scene },
       uBloom: { value: bloom },
+      uSurface: { value: surface },
       uLookup: { value: lookup },
+      uArenaLookup: { value: arenaLookup },
       uBloomStrength: { value: 0 },
       uExposure: { value: 1 },
     };
     super(fragmentShader, uniforms);
-    this.lookup = lookup;
+    this.lookups = [lookup, arenaLookup];
     this.uniforms = uniforms;
   }
 
@@ -40,6 +54,6 @@ export class PalettePass extends FullScreenPass {
 
   override dispose(): void {
     super.dispose();
-    this.lookup.dispose();
+    for (const lookup of this.lookups) lookup.dispose();
   }
 }

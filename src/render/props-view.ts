@@ -8,6 +8,7 @@ import {
   Vector3,
 } from "three";
 
+import { type FloorTuning } from "./ground";
 import { type LightSource } from "./light-budget";
 import { type Ramps } from "./paint-map";
 import {
@@ -25,10 +26,6 @@ const LAMP_HEIGHT = 0.75;
 
 /** The data in `src/data/arena-props/`. The sim does not know it. */
 export interface PropsData {
-  /** The distance of the fence from the center of the arena. */
-  fence: { offset: number; segmentLength: number };
-  /** One cable along X for each z that has a lamp. */
-  cables: { height: number; halfLength: number };
   lamps: readonly { x: number; z: number }[];
   props: readonly {
     /** A key of `PROP_SHAPES`. */
@@ -39,8 +36,13 @@ export interface PropsData {
     /** The height of the floor of the prop, for a pile. The default is 0. */
     y?: number;
   }[];
-  /** The look of the floor: "dirt" or the default tiles. */
-  floor?: string;
+  floor: FloorTuning;
+  /** The distance of the fence from the center of the arena. */
+  fence?: { offset: number; segmentLength: number };
+  /** One cable along X for each z that has a lamp. Without it, each lamp has its own post. */
+  cables?: { height: number; halfLength: number };
+  /** The height of the posts, if there are no cables. In meters. */
+  lampHeight?: number;
 }
 
 /** All objects that a truck cannot touch. One instanced mesh for each shape. */
@@ -51,8 +53,14 @@ export class PropsView {
   private readonly geometries: BufferGeometry[] = [];
   private readonly meshes: InstancedMesh[] = [];
 
-  constructor(data: PropsData, ramps: Ramps, surfaces: SurfaceMaterials) {
+  constructor(
+    data: PropsData,
+    ramps: Ramps,
+    environment: Ramps,
+    surfaces: SurfaceMaterials
+  ) {
     const { fence, cables, props } = data;
+    const colors = { ...ramps, ...environment };
     const material = surfaces.create({
       id: SURFACE_ID.prop,
       vertexColors: true,
@@ -68,16 +76,20 @@ export class PropsView {
         .map(({ x, y = 0, z, yawRad }) =>
           new Matrix4().makeRotationY(yawRad).setPosition(x, y, z)
         );
-      this.add(createShape(ramps), material, places);
+      // The palette of another arena does not have the ramps that the other shapes need.
+      if (places.length > 0) this.add(createShape(colors), material, places);
     }
 
-    this.add(
-      createFenceGeometry(ramps, fence.segmentLength),
-      material,
-      this.fencePlaces(fence)
-    );
+    if (fence) {
+      this.add(
+        createFenceGeometry(ramps, fence.segmentLength),
+        material,
+        this.fencePlaces(fence)
+      );
+    }
 
-    const lampY = cables.height - LAMP_HEIGHT;
+    const postHeight = cables?.height ?? data.lampHeight ?? 0;
+    const lampY = postHeight - LAMP_HEIGHT;
     this.lamps = data.lamps.map(({ x, z }) => ({
       position: new Vector3(x, lampY, z),
       intensity: 1,
@@ -85,6 +97,7 @@ export class PropsView {
     const lampPlaces = this.lamps.map(({ position: { x, y, z } }) =>
       new Matrix4().makeTranslation(x, y, z)
     );
+    if (lampPlaces.length === 0) return;
     this.add(createLampShadeGeometry(ramps), material, lampPlaces);
     this.add(
       new BoxGeometry(0.8, 0.16, 0.8).translate(0, -0.08, 0),
@@ -92,6 +105,14 @@ export class PropsView {
       lampPlaces
     );
 
+    if (!cables) {
+      this.add(
+        createPostGeometry(ramps, postHeight),
+        material,
+        data.lamps.map(({ x, z }) => new Matrix4().makeTranslation(x, 0, z))
+      );
+      return;
+    }
     const cableZ = [...new Set(data.lamps.map(({ z }) => z))];
     this.add(
       createPostGeometry(ramps, cables.height),
@@ -116,7 +137,10 @@ export class PropsView {
     for (const mesh of this.meshes) mesh.dispose();
   }
 
-  private fencePlaces({ offset, segmentLength }: PropsData["fence"]) {
+  private fencePlaces({
+    offset,
+    segmentLength,
+  }: NonNullable<PropsData["fence"]>) {
     const count = Math.ceil((offset * 2) / segmentLength);
     return [0, 1, 2, 3].flatMap((side) => {
       const turn = new Matrix4().makeRotationY((side * Math.PI) / 2);

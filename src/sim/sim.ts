@@ -1,12 +1,20 @@
 import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
 
 import { type ArenaData, createArena } from "./arena";
-import { TRUCK_GROUPS } from "./collision-groups";
+import { WHEEL_RAY_GROUPS } from "./collision-groups";
 import { burnTrucks } from "./combat/burn-trucks";
 import { type CombatTuning } from "./combat/damage";
 import { detectLandings } from "./combat/detect-landings";
 import { resolveHits } from "./combat/resolve-hits";
 import { DT } from "./constants";
+import { updateCrusher } from "./obstacles/crusher";
+import {
+  copyMovables,
+  createMovable,
+  createMovableStates,
+  type Movable,
+  updateMovables,
+} from "./obstacles/movables";
 import {
   copyTrails,
   createTrails,
@@ -78,6 +86,7 @@ export class Sim {
   private readonly combat: CombatTuning;
   /** The walls, the ramps and the blocks. */
   private obstacles: readonly Collider[];
+  private movables: readonly Movable[];
   private readonly startTick: number;
   private disposed = false;
 
@@ -116,6 +125,7 @@ export class Sim {
       trucks: trucks.map((t, i) => createTruckState(i + 1, t, trucks.length)),
       pads: structuredClone(pads),
       trails: createTrails(),
+      movables: createMovableStates(arena),
     };
     this.curr = {
       tick: 0,
@@ -123,9 +133,13 @@ export class Sim {
       trucks: trucks.map((t, i) => createTruckState(i + 1, t, trucks.length)),
       pads,
       trails: createTrails(),
+      movables: createMovableStates(arena),
     };
     this.trucks = trucks.map(({ tuning }, i) =>
       createTruck(this.world, this.curr.trucks[i], tuning)
+    );
+    this.movables = this.curr.movables.map((state) =>
+      createMovable(this.world, state)
     );
   }
 
@@ -150,7 +164,7 @@ export class Sim {
       if (state.hp > 0) applyAssists(truck, command, tuning);
       const righting = state.selfRightPhase === "righting";
       driveTruck(truck, righting ? NEUTRAL : command, tuning);
-      truck.vehicle.updateVehicle(DT, undefined, TRUCK_GROUPS);
+      truck.vehicle.updateVehicle(DT, undefined, WHEEL_RAY_GROUPS);
     }
     this.world.step();
     for (const truck of this.trucks) readTruck(truck);
@@ -162,6 +176,24 @@ export class Sim {
       this.combat,
       this.events
     );
+    updateMovables(
+      this.world,
+      this.movables,
+      this.trucks,
+      this.prev,
+      this.combat,
+      this.events
+    );
+    if (this.arena.crusher) {
+      updateCrusher(
+        this.curr.tick,
+        this.arena.crusher,
+        this.trucks,
+        this.movables,
+        this.combat.powerups.shieldDamageShare,
+        this.events
+      );
+    }
     updatePowers(this.trucks, this.curr.trails, this.combat, this.events);
     burnTrucks(this.trucks, this.combat, this.events);
     detectLandings(this.prev, this.curr, this.combat.landing, this.events);
@@ -225,6 +257,7 @@ export class Sim {
     }
     copyPads(this.curr.pads, this.prev.pads);
     copyTrails(this.curr.trails, this.prev.trails);
+    copyMovables(this.curr.movables, this.prev.movables);
   }
 
   /** Replaces the world with the saved one, builds the vehicle controllers again and loads the match state. */
@@ -246,6 +279,11 @@ export class Sim {
         state,
       };
     });
+    this.movables = this.movables.map(({ tuning, body, state }) => ({
+      tuning,
+      body: restored.getRigidBody(body.handle),
+      state,
+    }));
     this.world.free();
     this.world = restored;
     deserializeGameState(saved.subarray(4 + worldLength), this.curr);

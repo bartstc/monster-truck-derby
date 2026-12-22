@@ -14,7 +14,7 @@ uniform float uLoad;
 uniform float uWave;
 uniform float uRadius;
 uniform float uHalfLength;
-uniform float uArenaHalfSize;
+uniform vec2 uArenaHalf;
 uniform vec2 uGridCell;
 varying vec2 vLocal;
 varying vec2 vGround;
@@ -85,7 +85,7 @@ float beam() {
 
 void main() {
   // The light stops at the walls.
-  if (max(abs(vGround.x), abs(vGround.y)) > uArenaHalfSize) discard;
+  if (any(greaterThan(abs(vGround), uArenaHalf))) discard;
 
   float c = cos(uTurnRad);
   float s = sin(uTurnRad);

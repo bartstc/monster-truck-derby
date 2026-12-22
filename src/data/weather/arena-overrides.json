@@ -1,0 +1,47 @@
+{
+  "junkyard": {
+    "sunny": {},
+    "rain": {
+      "ground": {
+        "toneShift": -2,
+        "obstacleBrightness": 1
+      }
+    }
+  },
+  "stadium": {
+    "sunny": {},
+    "rain": {
+      "light": {
+        "sunCyanShare": 0
+      },
+      "clouds": {
+        "darkness": 0.1
+      },
+      "ground": {
+        "obstacleBrightness": 0.6
+      },
+      "wetFloor": {
+        "reflectionStrength": 0.25,
+        "puddleShare": 0.36,
+        "puddleSize": 5
+      }
+    }
+  },
+  "parking": {
+    "sunny": {},
+    "rain": {
+      "light": {
+        "sunCyanShare": 0
+      },
+      "clouds": {
+        "darkness": 0.1
+      },
+      "ground": {
+        "obstacleBrightness": 0.65
+      },
+      "wetFloor": {
+        "puddleShare": 0.42
+      }
+    }
+  }
+}

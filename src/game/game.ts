@@ -65,7 +65,10 @@ export class Game {
   private readonly combatTuning = structuredClone(combatData);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
-  private readonly weather = createWeather(DEFAULT_WEATHER);
+  private readonly weather = createWeather(
+    DEFAULT_WEATHER,
+    useSetupStore.getState().arenaId
+  );
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly impactTuning = structuredClone(impactSoundData);
   private readonly truckSoundsTuning = structuredClone(truckSoundsData);
@@ -227,12 +230,14 @@ export class Game {
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,
+        floor: this.scene.props.floor,
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
         truckSounds: this.truckSoundsTuning,
         ai: this.aiTuning,
       },
       weather: this.weather,
+      arenaId: useSetupStore.getState().arenaId,
       arena: this.arena,
       onRespawn: () => {
         this.respawn().catch(console.error);
@@ -456,6 +461,11 @@ export class Game {
       if (event.e === PLAYER_ID) this.truckSounds.contact(event.impulse);
       const distance = this.playerDistance(event.pos);
       this.impactSound.wallHit(-1 - event.e, event.impulse, distance, muted);
+      // Only the crusher gives a truck this much damage without another truck.
+      if (event.dmg >= this.cameraTuning.largeHitDamage) {
+        this.renderer.hit(event.pos, event.dmg, tick);
+        if (event.e === PLAYER_ID) this.renderer.impact(1);
+      }
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);

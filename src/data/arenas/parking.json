@@ -1,6 +1,7 @@
 {
   "gravityScale": 1.6,
-  "halfSize": 50,
+  "halfSize": 70.8,
+  "halfLength": 44.45,
   "wall": {
     "thickness": 4,
     "visibleHeight": 1.2,
@@ -13,105 +14,434 @@
       "yawRad": 3.14159265,
       "width": 8,
       "length": 9,
-      "height": 1.8
+      "height": 1.8,
+      "look": "transporter"
+    },
+    {
+      "x": 11.1,
+      "z": 24.75,
+      "yawRad": 1.57079633,
+      "width": 8,
+      "length": 9,
+      "height": 1.8,
+      "look": "concrete"
+    },
+    {
+      "x": 32.1,
+      "z": 24.75,
+      "yawRad": -1.57079633,
+      "width": 8,
+      "length": 9,
+      "height": 1.8,
+      "look": "concrete"
+    },
+    {
+      "x": -32.1,
+      "z": -24.75,
+      "yawRad": 1.57079633,
+      "width": 8,
+      "length": 9,
+      "height": 1.8,
+      "look": "concrete"
+    },
+    {
+      "x": -11.1,
+      "z": -24.75,
+      "yawRad": -1.57079633,
+      "width": 8,
+      "length": 9,
+      "height": 1.8,
+      "look": "concrete"
     }
   ],
   "blocks": [
     {
-      "x": 14,
-      "z": -14,
-      "halfWidth": 3,
-      "halfHeight": 1.4,
-      "halfLength": 1.5
+      "x": -32.4,
+      "z": -8.25,
+      "halfWidth": 0.9,
+      "halfHeight": 0.6,
+      "halfLength": 0.9,
+      "look": "lampBase"
     },
     {
-      "x": -14,
-      "z": 14,
-      "halfWidth": 1.5,
-      "halfHeight": 1.4,
-      "halfLength": 3
+      "x": -32.4,
+      "z": 8.25,
+      "halfWidth": 0.9,
+      "halfHeight": 0.6,
+      "halfLength": 0.9,
+      "look": "lampBase"
     },
     {
-      "x": 14,
-      "z": 14,
-      "halfWidth": 2,
-      "halfHeight": 1.4,
-      "halfLength": 2
+      "x": 32.4,
+      "z": -8.25,
+      "halfWidth": 0.9,
+      "halfHeight": 0.6,
+      "halfLength": 0.9,
+      "look": "lampBase"
     },
     {
-      "x": -14,
-      "z": -14,
-      "halfWidth": 2,
-      "halfHeight": 1.4,
-      "halfLength": 2
+      "x": 32.4,
+      "z": 8.25,
+      "halfWidth": 0.9,
+      "halfHeight": 0.6,
+      "halfLength": 0.9,
+      "look": "lampBase"
+    },
+    {
+      "x": 21.6,
+      "z": 24.75,
+      "halfWidth": 6,
+      "halfHeight": 0.9,
+      "halfLength": 4.5,
+      "look": "deck"
+    },
+    {
+      "x": -21.6,
+      "z": -24.75,
+      "halfWidth": 6,
+      "halfHeight": 0.9,
+      "halfLength": 4.5,
+      "look": "deck"
+    },
+    {
+      "x": -56.1,
+      "z": -24.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": -56.1,
+      "z": -8.25,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": -56.1,
+      "z": 8.25,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": -56.1,
+      "z": 24.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": 56.1,
+      "z": -24.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": 56.1,
+      "z": -8.25,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": 56.1,
+      "z": 8.25,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": 56.1,
+      "z": 24.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 5,
+      "look": "island"
+    },
+    {
+      "x": -56.1,
+      "z": -38.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 2.5,
+      "look": "island"
+    },
+    {
+      "x": -56.1,
+      "z": 38.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 2.5,
+      "look": "island"
+    },
+    {
+      "x": 56.1,
+      "z": -38.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 2.5,
+      "look": "island"
+    },
+    {
+      "x": 56.1,
+      "z": 38.75,
+      "halfWidth": 2.1,
+      "halfHeight": 0.1,
+      "halfLength": 2.5,
+      "look": "island"
     }
   ],
   "spawns": [
     {
-      "x": 0.0,
+      "x": 0,
       "y": 1.6,
-      "z": 36.0,
-      "yawRad": -3.14159265
+      "z": 33,
+      "yawRad": 3.14159265
     },
     {
-      "x": 25.46,
+      "x": 43.2,
       "y": 1.6,
-      "z": 25.46,
-      "yawRad": -2.35619449
+      "z": 31,
+      "yawRad": -2.19323208
     },
     {
-      "x": 36.0,
+      "x": 62.4,
       "y": 1.6,
-      "z": 0.0,
+      "z": 0,
       "yawRad": -1.57079633
     },
     {
-      "x": 25.46,
+      "x": 43.2,
       "y": 1.6,
-      "z": -25.46,
-      "yawRad": -0.78539816
+      "z": -31,
+      "yawRad": -0.94836057
     },
     {
-      "x": 0.0,
+      "x": 0,
       "y": 1.6,
-      "z": -36.0,
-      "yawRad": -0.0
+      "z": -33,
+      "yawRad": 0.0
     },
     {
-      "x": -25.46,
+      "x": -43.2,
       "y": 1.6,
-      "z": -25.46,
-      "yawRad": 0.78539816
+      "z": -31,
+      "yawRad": 0.94836057
     },
     {
-      "x": -36.0,
+      "x": -62.4,
       "y": 1.6,
-      "z": -0.0,
+      "z": 0,
       "yawRad": 1.57079633
     },
     {
-      "x": -25.46,
+      "x": -43.2,
       "y": 1.6,
-      "z": 25.46,
-      "yawRad": 2.35619449
+      "z": 31,
+      "yawRad": 2.19323208
     }
   ],
   "pads": [
     {
-      "x": 8.42,
-      "z": 20.33
+      "x": 24,
+      "z": 16.5
     },
     {
-      "x": 20.33,
-      "z": -8.42
+      "x": 24,
+      "z": -16.5
     },
     {
-      "x": -8.42,
-      "z": -20.33
+      "x": -24,
+      "z": -16.5
     },
     {
-      "x": -20.33,
-      "z": 8.42
+      "x": -24,
+      "z": 16.5
+    }
+  ],
+  "movables": [
+    {
+      "type": "car",
+      "x": 12.15,
+      "z": 10.65,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": 20.25,
+      "z": 5.85,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": 41.85,
+      "z": 10.65,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": -14.85,
+      "z": 5.85,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": -41.85,
+      "z": 10.65,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": 17.55,
+      "z": -10.65,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": 44.55,
+      "z": -5.85,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": -20.25,
+      "z": -5.85,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": -17.55,
+      "z": -5.85,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": -44.55,
+      "z": -10.65,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": -17.55,
+      "z": 22.35,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": -33.75,
+      "z": 27.15,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": 17.55,
+      "z": -22.35,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": 31.05,
+      "z": -27.15,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": -25.65,
+      "z": 38.85,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": 14.85,
+      "z": 38.85,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "car",
+      "x": -14.85,
+      "z": -38.85,
+      "yawRad": 0
+    },
+    {
+      "type": "car",
+      "x": 25.65,
+      "z": -38.85,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 9.44,
+      "z": 14.5,
+      "yawRad": 0.3
+    },
+    {
+      "type": "cart",
+      "x": 11.09,
+      "z": 14.2,
+      "yawRad": 1.4
+    },
+    {
+      "type": "cart",
+      "x": 11.92,
+      "z": 15.4,
+      "yawRad": 2.1
+    },
+    {
+      "type": "cart",
+      "x": -35.4,
+      "z": 17,
+      "yawRad": 0.8
+    },
+    {
+      "type": "cart",
+      "x": -36.58,
+      "z": -14.6,
+      "yawRad": 2.5
+    },
+    {
+      "type": "cart",
+      "x": -9.44,
+      "z": -15,
+      "yawRad": 1
+    },
+    {
+      "type": "cart",
+      "x": 29.5,
+      "z": -15.2,
+      "yawRad": 0.2
+    },
+    {
+      "type": "cart",
+      "x": 56.64,
+      "z": 14.6,
+      "yawRad": 1.9
+    },
+    {
+      "type": "barrel",
+      "x": 3.5,
+      "z": -6.5,
+      "yawRad": 0
+    },
+    {
+      "type": "barrel",
+      "x": -3.5,
+      "z": -6.5,
+      "yawRad": 0
+    },
+    {
+      "type": "barrel",
+      "x": 0,
+      "z": -7.2,
+      "yawRad": 0
     }
   ]
 }

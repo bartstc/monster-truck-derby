@@ -3,6 +3,7 @@ import {
   type ColorRepresentation,
   DataTexture,
   type IUniform,
+  type Light,
   type Material,
   MeshToonMaterial,
   type MeshToonMaterialParameters,
@@ -36,15 +37,12 @@ export interface CloudTuning {
   speedZ: number;
 }
 
-/** The `ground` values of a weather. The first two are for the floor, the tracks and the land behind the walls. */
+/** The `ground` values of a weather. */
 export interface GroundTuning {
-  /** Multiplies the color. */
-  brightness: number;
-  /** 0 keeps the color. 1 gives the hue of the light `chrome`, because a bright navy looks violet. */
-  paleness: number;
-  /** The same for the ramps, the blocks, the walls and the props. */
+  /** Moves the floor along its ramps, in whole tones. -1 is one tone darker, for wet ground. */
+  toneShift: number;
+  /** Multiplies the color of the ramps, the blocks, the walls and the props. 1 is the color of the palette. */
   obstacleBrightness: number;
-  obstaclePaleness: number;
 }
 
 /** Adds GLSL to a surface material. `name` must be different for different GLSL. */
@@ -83,17 +81,15 @@ export class SurfaceMaterials {
     uCloudSize: { value: 1 },
     uCloudShare: { value: 0 },
     uCloudOffset: { value: new Vector2() },
-    uPaleColor: { value: new Color() },
-    uGroundTone: { value: new Vector2(1, 0) },
-    uObstacleTone: { value: new Vector2(1, 0) },
+    uFullLight: { value: new Color(1, 1, 1) },
+    uObstacleBrightness: { value: 1 },
   };
 
   constructor(
-    { cyan, magenta, acid, chrome, volt, blood, toxic, hazard }: Ramps,
+    { cyan, magenta, acid, volt, blood, toxic, hazard }: Ramps,
     private readonly clouds: CloudTuning,
     private readonly ground: GroundTuning
   ) {
-    this.uniforms.uPaleColor.value.set(chrome[0]);
     this.neonColors = [
       cyan[1],
       cyan[2],
@@ -139,20 +135,23 @@ export class SurfaceMaterials {
           vWorld = (modelMatrix * surfacePoint).xyz;`
         );
       shader.fragmentShader =
-        `#define NEON_COLORS ${this.neonColors.length}\n${noise}\n${surface}\n${shader.fragmentShader}`
-          .replace(
-            "#include <color_fragment>",
-            "#include <color_fragment>\ndiffuseColor.rgb = weatherColor(diffuseColor.rgb);"
-          )
-          .replace(
-            "#include <opaque_fragment>",
-            `float neon = emission(diffuseColor.rgb);
+        `#define NEON_COLORS ${this.neonColors.length}\n${noise}\n${surface}\n${shader.fragmentShader}`.replace(
+          "#include <opaque_fragment>",
+          `float neon = emission(diffuseColor.rgb);
           outgoingLight *= cloudLight(vWorld.xz);
+          #ifdef GROUND_LOOK
+            // The light from the side is only for the shapes of the trucks and the obstacles.
+            outgoingLight -= getGradientIrradiance(normal, directionalLights[1].direction)
+              * directionalLights[1].color * RECIPROCAL_PI * cloudLight(vWorld.xz);
+            outgoingLight = groundColor(outgoingLight / uFullLight);
+          #else
+            if (uSurfaceId != 3.0) outgoingLight *= uObstacleBrightness / uFullLight;
+          #endif
           outgoingLight = mix(outgoingLight, diffuseColor.rgb * uNeonBrightness, neon);
           #include <opaque_fragment>
           gl_FragColor.a = neon;
           gSurface = vec4(normal.xy, uSurfaceId, vViewPosition.z);`
-          );
+        );
       extension?.extend(shader);
     };
     // AIDEV-NOTE: Three.js compares the source text of `onBeforeCompile`, and it is equal for all surface materials.
@@ -161,13 +160,24 @@ export class SurfaceMaterials {
     return material;
   }
 
+  /**
+   * The light of the sun and the ambient light. The arena divides its light by it, so a floor in the sun has exactly the
+   * color of the palette in each weather.
+   */
+  setFullLight(sun: Light, ambient: Light): void {
+    const { value } = this.uniforms.uFullLight;
+    const a = sun.intensity / Math.PI;
+    const b = ambient.intensity / Math.PI;
+    value.setRGB(
+      Math.max(0.001, sun.color.r * a + ambient.color.r * b),
+      Math.max(0.001, sun.color.g * a + ambient.color.g * b),
+      Math.max(0.001, sun.color.b * a + ambient.color.b * b)
+    );
+  }
+
   update(seconds: number, neonBrightness: number): void {
     const { uniforms, clouds, ground } = this;
-    uniforms.uGroundTone.value.set(ground.brightness, ground.paleness);
-    uniforms.uObstacleTone.value.set(
-      ground.obstacleBrightness,
-      ground.obstaclePaleness
-    );
+    uniforms.uObstacleBrightness.value = ground.obstacleBrightness;
     uniforms.uNeonBrightness.value = neonBrightness;
     uniforms.uCloudDarkness.value = clouds.darkness;
     uniforms.uCloudSize.value = clouds.size;

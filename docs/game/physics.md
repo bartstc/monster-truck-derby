@@ -195,10 +195,13 @@ ram damages both trucks, and each truck gets its share of the closing speed. The
 
 ### Props
 
-- Junk cars are heavy dynamic bodies. The limit is 40 active debris bodies.
-- A crushable car changes to a flat mesh and a collider with half the height.
-- Barrels and tires are light. An explosive barrel gives a radial impulse.
-- The static arena has its own collision group. Debris almost does not push trucks.
+The arena data lists the obstacles, and `src/data/obstacles.json` has their values (D073).
+
+- Cars, barrels, tires and shopping carts are dynamic bodies. The limit is 40 in one arena, and the arenas have 20 to 26.
+- A car is crushed when a wheel or the lower side of a truck is on it. Its collider gets lower (`crush.heightShare`).
+- The wheel rays go through the light objects, so a truck pushes them away.
+- The crusher gives damage and a push down one time per period to each truck below the plate. The shield reduces it.
+- Not done yet: explosive barrels, and debris as bodies.
 
 ## Visual Physics
 

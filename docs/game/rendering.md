@@ -111,7 +111,11 @@ from the opposite side. Its direction is horizontal, so it lights the trucks and
 
 ## Floor
 
-`FloorEffects` patches the material of the floor. Its values are in `src/data/weather/`.
+`Ground` (`ground.ts`, `ground.frag`) patches the material of the floor (D072). The shader selects a tone of an `environment`
+ramp for each pixel. The noise is in world space, so nothing repeats. The grains are on a grid of 18/270 m that agrees with
+the camera grid. The look and its sizes are in `floor` in `src/data/arena-props/`: `dirt` (ruts, mounds, lanes, the painted
+bank), `asphalt` (bays, arrows, letters, patches, cracks, islands, sidewalk) and `scrap` (dirt, rust, oil, metal). Light below
+0.85 moves the tone down by one, and below 0.35 by two. Lamps add light on top. The puddles are in `src/data/weather/`.
 
 - **Puddles** (`wetFloor`). Noise in world space selects the wet areas, which are a little darker. They show the
   reflection picture. Each pair of pixel rows moves to the side by whole pixels, and short dashes are missing. The
@@ -124,8 +128,9 @@ A strength, darkness or intensity of 0 removes an effect. This is also correct f
 Each weather is one file in `src/data/weather/`: `sunny.json` (the default) and `rain.json` (D043). It has the values for
 light, exposure, bloom, fog, rain, lamps, shafts, clouds, puddles, the light of the trucks on the floor, and the tone of the
 ground. All files have the same groups, so a change of the weather replaces all of them. `src/render/weather.ts` does it in
-place, because the renderer keeps the groups. `ground` makes the floor, the ramps and the walls brighter and paler, because
-a bright navy maps to violet. The trucks and the neon keep their color.
+place, because the renderer keeps the groups. `ground.toneShift` moves the tones of the ground, and
+`ground.obstacleBrightness` changes the walls, the ramps and the props. `arena-overrides.json` changes single values for one
+arena.
 
 To add a weather, add a file and its name in `weather.ts`. The folder "weather" of the tuning panel then shows it.
 A change of the weather there removes the changes that you made with the sliders.
@@ -150,15 +155,21 @@ drive. Some lamps hang on cables high above the arena, because the camera does n
 center (D042). `prop-geometry.ts` makes the shapes, and `PropsView` draws one instanced mesh for each type.
 
 The menu selects the arena (D067). The Stadium has `stadium.json` in `src/data/arenas/` and in `src/data/arena-props/`
-(`"floor": "dirt"`, rows of cones, barrels and tires outside the wall), and it uses the palette `dirt-day.json`. The dirt
-floor is a 128×128 texture of grains from the first three `navy` tones, and it repeats every 16 m. `src/game/arenas.ts` gives
+(stands, a big screen
+and four light towers behind the wall), and it uses the palette `dirt-day.json`. `src/game/arenas.ts` gives
 the three data files and the palette for an arena id. The renderer gets them as an `ArenaScene`.
 
-The Parking arena uses `"floor": "asphalt"`: an 80×80 texture that repeats every 10 m, with a row of bays, a lane and a dashed yellow line (`createAsphaltTexture`). The palette `asphalt-day.json` has grey `navy` tones, and its `violet[0]` and `chrome[0]` are grey too, because the palette pass maps the lit floor to the nearest palette color.
+The Parking is a rectangle of 141.6×88.9 m (`halfLength`). It has a mall behind the two far walls, trees, hedges and parked cars.
+Its lamps stand on posts (`lampHeight`), and the sim has a small block at each foot. The Junkyard has scrap piles, two cranes
+and a car press behind the fence. `fence` and `cables` are optional in the prop data.
+
+The obstacles inside the arenas are in `src/data/arenas/` (D073). `obstacle-geometry.ts` makes their shapes from the `look`
+of each ramp and block, and `ArenaView` merges the static ones. `MovablesView` draws the cars, the light objects and the
+plate of the crusher as instanced meshes. A crushed car uses a second mesh.
 
 The Stadium is round (`round` in `ArenaData`). `roundArenaProfile` and `revolveProfile` in `src/lib/round-arena.ts` make a
-height profile (valley, flat ring, parabolic bank, wall) and revolve it. `ArenaView.createRound()` builds the ground,
-the bank and the outer wall from it. The sim builds its collider from the same profile (`src/sim/arena.ts`).
+height profile (valley, flat ring, parabolic bank, wall) and revolve it. `ArenaView` makes one mesh for the
+ground, the bank and the wall from it, and `GroundLight` follows the same profile. The sim builds its collider from the same profile (`src/sim/arena.ts`).
 
 ## Palette
 
@@ -168,13 +179,15 @@ the bank and the outer wall from it. The sim builds its collider from the same p
   `magenta` are the neon colors, and `acid` is a small green accent. `volt` (amber and strong yellow) is the Thunder accent, and it glows. `blue` is the Thunder body (D058). `blood` (four red tones) is the Dracula accent, and its two middle tones glow. `bone` is for the fangs (D059). `teal` is the Toxic body, `toxic` (teal, acid green, lime) is its glow, and `hazard` (two oranges) is its warning accent. The two light `toxic` tones and the light `hazard` tone glow (D060). `brown` is the Mammoth body, and it does not glow (D062). `chrome`
   is for metal and light.
 - The palette has no warm ramp. Phase 3 needs colors for fire and sparks.
-- The palette pass uses a 3D lookup texture of 32³. `createPaletteLookup` makes it at the start, and it maps each color to
-  the nearest palette color in OKLab.
+- The palette pass uses two 3D lookup textures of 32³ (D072): one with `ramps` for the trucks, and one that also has
+  `environment` for the ground, the arena and the props. `createPaletteLookup` makes them at the start. Each cell has the
+  nearest palette color in OKLab, and each palette color has its own cell.
 - The dither is in the shaders of the effects that have a gradient: fog, light shafts and light on the floor (D033). The
   palette pass has no dither, because a dither of the full scene is noisy at this resolution. The UI has no dither.
 - The theme is an arcane cyberpunk arena. A different theme is mostly a different lookup texture.
 - Each arena has its own palette file (D067). `dirt-day.json` keeps all ramp names, so the code does not change. It
   recolors `ink`, `navy`, the darkest `violet` and `chrome`. The UI always uses `neon-night`.
+  Each file also has `environment` (ramps from dark to light), `structure` (wall, cap, obstacle) and `rim` (the side light).
 
 ## Shimmer Checklist
 

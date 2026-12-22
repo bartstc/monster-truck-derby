@@ -1,15 +1,32 @@
 import { describe, expect, it } from "vitest";
 
+import asphaltDay from "@/data/palettes/asphalt-day.json";
+import dirtDay from "@/data/palettes/dirt-day.json";
 import neonNight from "@/data/palettes/neon-night.json";
 
 import { createPaletteLookup, LOOKUP_SIZE } from "./palette-lookup";
 
-const colors = Object.values(neonNight.ramps).flat();
+interface Palette {
+  name: string;
+  ramps: Record<string, string[]>;
+  environment: Record<string, string[]>;
+}
+
+/** The two lookups of each palette. The arenas also have the environment colors. */
+const files: Palette[] = [neonNight, dirtDay, asphaltDay];
+const palettes = files.flatMap(({ name, ramps, environment }) => {
+  const main = Object.values(ramps).flat();
+  const all = [...Object.values(environment).flat(), ...main];
+  return [
+    { name: `${name}, trucks`, colors: [...new Set(main)] },
+    { name: `${name}, arena`, colors: [...new Set(all)] },
+  ];
+});
 const toHex = (bytes: Uint8Array): string =>
   `#${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 
-describe("createPaletteLookup", () => {
-  const lookup = createPaletteLookup(neonNight.ramps);
+describe.each(palettes)("createPaletteLookup: $name", ({ colors }) => {
+  const lookup = createPaletteLookup(colors);
 
   it("contains only palette colors", () => {
     const found = new Set<string>();

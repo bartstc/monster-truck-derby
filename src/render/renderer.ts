@@ -33,11 +33,11 @@ import {
 } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
-import { ArenaView } from "./arena-view";
+import { ArenaView, type StructureColors } from "./arena-view";
 import { ART_H, ART_W, integerScale } from "./art-resolution";
 import { ExhaustSmoke, type SmokeTuning } from "./exhaust-smoke";
-import { FloorEffects, type WetFloorTuning } from "./floor-effects";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
+import { Ground, type WetFloorTuning } from "./ground";
 import { GroundLight, type GroundLightTuning } from "./ground-light";
 import { HiddenMaterial } from "./hidden-material";
 import { HpBar } from "./hp-bar";
@@ -48,6 +48,7 @@ import {
   type LightSource,
 } from "./light-budget";
 import { LightShafts, type ShaftTuning } from "./light-shafts";
+import { MovablesView } from "./movables-view";
 import {
   composePaintAtlas,
   createPaintTexture,
@@ -86,14 +87,25 @@ const BLAST_DAMAGE = 60;
 const FROZEN_WHITE = 0.8;
 const CHILLED_WHITE = 0.35;
 
-/** The data in `src/data/render.json` and in one file of `src/data/weather/`. */
+/** The data in `src/data/palettes/`. */
+export interface ArenaPalette {
+  /** All colors that the trucks, the effects and the HUD can have. */
+  ramps: Ramps;
+  /** More colors, only for the ground, the arena and the props (D072). Each ramp goes from dark to light. */
+  environment: Ramps;
+  structure: StructureColors;
+  /** The color of the light from the side. */
+  rim: string;
+}
+
 /** What the renderer needs to show one arena. The palette is the palette of this arena (D067). */
 export interface ArenaScene {
   arena: ArenaData;
   props: PropsData;
-  palette: { ramps: Ramps };
+  palette: ArenaPalette;
 }
 
+/** The data in `src/data/render.json` and in one file of `src/data/weather/`. */
 export interface RenderTuning {
   palette: {
     /** Multiplies all light before the palette step. */
@@ -173,6 +185,7 @@ export class Renderer {
   private readonly surfaces: SurfaceMaterials;
   private readonly arenaView: ArenaView;
   private readonly propsView: PropsView;
+  private readonly movablesView: MovablesView;
   private readonly shafts: LightShafts;
   private readonly powerups: PowerupView;
   private readonly powerView: PowerView;
@@ -190,7 +203,7 @@ export class Renderer {
   /** The palette of the arena. */
   private readonly ramps: Ramps;
   private readonly sunDistance: number;
-  private readonly arenaHalfSize: number;
+  private readonly arena: ArenaData;
   private readonly trucks = new Map<EntityId, TruckEntry>();
   private readonly tracks: TireTracks;
   private readonly smoke: ExhaustSmoke;
@@ -219,7 +232,7 @@ export class Renderer {
   /** These objects do not reflect. */
   private readonly notReflected: Object3D[] = [];
   private readonly reflectionPass = new ReflectionPass(this.notReflected);
-  private readonly floorEffects: FloorEffects;
+  private readonly ground: Ground;
   private readonly scenePass = new ScenePass();
   private readonly outlineTarget = createPixelTarget();
   private readonly outlinePass: OutlinePass;
@@ -238,28 +251,38 @@ export class Renderer {
     camera: CameraTuning,
     private readonly tuning: RenderTuning
   ) {
-    const { ramps } = palette;
+    const { ramps, environment } = palette;
     this.ramps = ramps;
     this.sunWhite = new Color(ramps.chrome[1]);
     this.sunCyan = new Color(ramps.cyan[2]);
-    this.rim = new DirectionalLight(ramps.magenta[1]);
+    this.rim = new DirectionalLight(palette.rim);
     this.ambient = new AmbientLight(ramps.chrome[0]);
     this.followCamera = new FollowCamera(camera);
     const { gridCell } = this.followCamera;
     this.surfaces = new SurfaceMaterials(ramps, tuning.clouds, tuning.ground);
-    this.floorEffects = new FloorEffects(
+    this.ground = new Ground(
+      arena,
+      props.floor,
+      environment,
       gridCell,
       this.reflectionPass.texture,
-      tuning.wetFloor
+      tuning.wetFloor,
+      tuning.ground
     );
     this.arenaView = new ArenaView(
       arena,
-      ramps,
-      props.floor,
+      palette.structure,
+      environment.ground[1],
       this.surfaces,
-      this.floorEffects
+      this.ground,
+      { ...ramps, ...environment }
     );
-    this.propsView = new PropsView(props, ramps, this.surfaces);
+    this.movablesView = new MovablesView(
+      arena,
+      { ...ramps, ...environment },
+      this.surfaces
+    );
+    this.propsView = new PropsView(props, ramps, environment, this.surfaces);
     this.shafts = new LightShafts(
       this.propsView.lamps,
       ramps.chrome[0],
@@ -270,13 +293,13 @@ export class Renderer {
     this.powerups = new PowerupView(arena, ramps);
     this.powerView = new PowerView(ramps);
     this.lightBudget = new LightBudget(ramps.chrome[1], ramps.magenta[1]);
-    this.arenaHalfSize = arena.halfSize;
+    this.arena = arena;
     this.sunDistance = arena.halfSize * 1.5;
     this.addLight();
 
     this.tracks = new TireTracks(
       this.surfaces,
-      ramps.ink[0],
+      environment.ground[0],
       tuning.tracks,
       gridCell
     );
@@ -318,6 +341,7 @@ export class Renderer {
       this.wreckFire.object,
       this.arenaView.object,
       this.propsView.object,
+      this.movablesView.object,
       this.lightBudget.object,
       this.tracks.object,
       this.groundLights,
@@ -385,7 +409,9 @@ export class Renderer {
     this.palettePass = new PalettePass(
       litTarget.texture,
       this.bloomPass.texture,
-      ramps
+      surface,
+      Object.values(ramps).flat(),
+      Object.values(environment).flat()
     );
     this.upscalePass = new UpscalePass(this.paletteTarget.texture);
 
@@ -448,7 +474,7 @@ export class Renderer {
     const groundLight = new GroundLight(
       size,
       this.ramps,
-      this.arenaHalfSize,
+      this.arena,
       this.followCamera.gridCell,
       this.tuning.groundLight,
       type
@@ -523,6 +549,7 @@ export class Renderer {
         );
       }
     }
+    this.movablesView.update(prev, curr, alpha, seconds);
     this.updateHpBars(curr);
     this.powerups.update(curr, seconds);
     this.powerView.update(seconds);
@@ -536,7 +563,7 @@ export class Renderer {
     this.panels.update(seconds);
     this.applyTuning();
     this.surfaces.update(seconds, this.tuning.bloom.neonBrightness);
-    this.floorEffects.update(this.pixelPipeline);
+    this.ground.update(this.pixelPipeline);
     this.shafts.update();
     this.rain.update(this.focus, seconds);
     this.lightBudget.update(
@@ -555,6 +582,7 @@ export class Renderer {
     for (const id of [...this.trucks.keys()]) this.removeTruck(id);
     this.arenaView.dispose();
     this.propsView.dispose();
+    this.movablesView.dispose();
     this.shafts.dispose();
     this.rain.dispose();
     this.powerups.dispose();
@@ -638,6 +666,7 @@ export class Renderer {
     this.rim.intensity = light.rimIntensity;
     this.rim.position.set(light.rimX, light.rimY, light.rimZ);
     this.ambient.intensity = light.ambientIntensity;
+    this.surfaces.setFullLight(this.sun, this.ambient);
   }
 
   /** The zoom and the shake of a large hit. `strength` is 0..1. */

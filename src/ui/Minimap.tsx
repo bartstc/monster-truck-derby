@@ -6,10 +6,10 @@ import styles from "./Minimap.module.css";
 import { MAP_FIELDS, useMapStore } from "./stores/map-store";
 import { useSetupStore } from "./stores/setup-store";
 
-// AIDEV-NOTE: One scale fits both arenas: the Junkyard half diagonal is 70.7 m, and the Stadium radius is 70 m. A bigger arena needs a scale for each arena.
 interface MapArena {
   halfSize: number;
   blocks: { x: number; z: number; halfWidth: number; halfLength: number }[];
+  halfLength?: number;
   round?: { radius: number };
 }
 const ARENAS: Record<string, MapArena> = { junkyard, parking, stadium };
@@ -18,8 +18,8 @@ const CENTER = SIZE / 2;
 /** The bezel, the ticks and the glass around the radar. */
 const BEZEL = 10;
 const RADAR = CENTER - BEZEL;
-/** Map pixels for each meter. The square arena fits in the radar. */
-const SCALE = RADAR / (junkyard.halfSize * Math.SQRT2);
+/** Map pixels for each meter. The largest arena fits in the radar: the half diagonal of the Junkyard is 84.9 m. */
+const SCALE = RADAR / Math.hypot(junkyard.halfSize, junkyard.halfSize);
 const RIM_TICKS = 24;
 
 const COS_45 = Math.SQRT1_2;
@@ -39,6 +39,7 @@ export const Minimap = () => {
   const arenaId = useSetupStore((state) => state.arenaId);
   const arena = ARENAS[arenaId] ?? junkyard;
   const half = arena.halfSize;
+  const halfZ = arena.halfLength ?? half;
   const dots = [];
   for (let i = 0; i + MAP_FIELDS <= trucks.length; i += MAP_FIELDS) {
     const [x, y] = toMap(trucks[i], trucks[i + 1]);
@@ -86,9 +87,9 @@ export const Minimap = () => {
           <rect
             className={styles.arena}
             x={-half}
-            y={-half}
+            y={-halfZ}
             width={half * 2}
-            height={half * 2}
+            height={halfZ * 2}
           />
         )}
         {arena.blocks.map((b) => (

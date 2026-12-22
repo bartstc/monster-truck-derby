@@ -63,10 +63,8 @@
     "speedZ": 0.5
   },
   "ground": {
-    "brightness": 4,
-    "paleness": 0.2,
-    "obstacleBrightness": 1.2,
-    "obstaclePaleness": 0.9
+    "toneShift": 0,
+    "obstacleBrightness": 1
   },
   "groundLight": {
     "lineStrength": 0.9,
