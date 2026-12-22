@@ -27,6 +27,18 @@
     "m": {
       "ramp": "hazard",
       "step": 0
+    },
+    "x": {
+      "ramp": "hazard",
+      "step": 0
+    },
+    "y": {
+      "ramp": "hazard",
+      "step": 1
+    },
+    "Y": {
+      "ramp": "bone",
+      "step": 0
     }
   }
 }

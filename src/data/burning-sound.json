@@ -1,0 +1,9 @@
+{
+  "seconds": 6,
+  "rate": 8,
+  "minHz": 2000,
+  "maxHz": 6000,
+  "peakDb": -14,
+  "hearingMeters": 30,
+  "smoothingSeconds": 0.05
+}

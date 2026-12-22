@@ -36,8 +36,18 @@ export interface PowerParticlesTuning {
   glitch: ParticleTuning;
   /** Mammoth: hot puffs from the side pipes. */
   heat: ParticleTuning;
+  /** Hades: sparks from the spout in Ignite and from a new fire, and embers that rise from a burning truck. */
+  fire: ParticleTuning;
+  /** Hades: lava that shoots up from the ladle in Ignite. `releaseCount` is the first eruption. */
+  lava: ParticleTuning;
   /** Mammoth: a low ring of dust that goes out from the target at the push. */
   dust: ParticleTuning;
+  /** Mammoth: a low ring of dust from each wheel at a stomp. `releaseCount` is for one wheel. */
+  stomp: ParticleTuning;
+  /** Mammoth: dirt chunks that fly in the direction of the thrown target. */
+  dirt: ParticleTuning;
+  /** Mammoth: steam from the front at the start and at a miss. `releaseCount` is for one burst. */
+  steam: ParticleTuning;
 }
 
 /** The first ids of the trail emitters, so that they do not share a timer with a truck. */
@@ -48,17 +58,33 @@ const POISON_ID = 1500;
 /** The second and third emitters of a loaded truck. */
 const JET_ID = 2000;
 const SMOKE_ID = 2500;
-/** Model points, in meters before the scale. Cyberpunk server slats, Dracula fangs, Toxic barrel lid, Frost fin top,
- * Mammoth pipe ends and rear wheels. */
+/** The embers of a burning truck. */
+const FIRE_ID = 3000;
+/** The size of the puff at the end of a fire, in m. */
+const PUFF_SIZE = 0.6;
+/** Model points, in meters before the scale. Cyberpunk server slats, Dracula fangs, Toxic barrel lid, Frost fin top
+ * and mouth, Mammoth pipe ends, wheels (x and z) and nostrils, Hades spout and molten metal. */
 const SLATS = [0.31, 0.77, -1.64] as const;
 const FANG = [0.56, -0.17, 2.88] as const;
 const LID = [0, 1.32, -1.55] as const;
 const FIN = [0, 2.0, -1.9] as const;
+const MOUTH = [0.7, 0.2, 2.9] as const;
 const PIPE = [1.24, -0.23, -0.76] as const;
-const WHEEL = [1.1, -0.9, -1.5] as const;
+const WHEEL = [1.4, 1.7] as const;
+const NOSTRIL = [0.4, 0.1, 2.8] as const;
+const SPOUT = [0, 0.95, -2.6] as const;
+const LADLE = [0, 1.25, -1.6] as const;
+/** Hades: the lava comes in bursts. Between the bursts it only boils, with this share of the speed. */
+const LAVA_CYCLE_SECONDS = 0.8;
+const LAVA_BURST_SHARE = 0.45;
+const LAVA_BOIL_SPEED = 0.45;
+/** The share of the truck speed that the lava keeps, so that the column stays above a fast truck. */
+const LAVA_CARRY = 0.85;
 /** Toxic: the acid jets come in bursts. The share of each burst cycle with jets. */
-/** Mammoth: the time between two dust kicks. The dust tuning has a long interval for the push ring. */
-const KICK_SECONDS = 0.1;
+/** Mammoth: the dust of a stomp starts at this distance from the wheel center, out of the tire. In m. */
+const STOMP_RADIUS = 0.7;
+/** Mammoth: the dirt chunks fly in this angle on each side of the direction, in rad. */
+const DIRT_SPREAD = 0.7;
 const JET_CYCLE_SECONDS = 0.9;
 const JET_ON_SHARE = 0.4;
 /** The share of the trail segments that emit in one frame. */
@@ -92,6 +118,12 @@ export class PowerParticles {
   private readonly dust: WreckFire;
   private readonly glitch: WreckFire;
   private readonly heat: WreckFire;
+  private readonly fire: WreckFire;
+  private readonly steam: WreckFire;
+  /** The trucks that burned in the last frame. */
+  private readonly burning = new Set<number>();
+  /** The Hades trucks that erupted in the last frame. */
+  private readonly erupting = new Set<number>();
   private readonly nextAt = new Map<number, number>();
   private readonly point = new Vector3();
   private readonly velocity = new Vector3();
@@ -129,7 +161,18 @@ export class PowerParticles {
       fireTuning(tuning.heat),
       false
     );
+    this.fire = new WreckFire(
+      [ramps.volt[1], ramps.hazard[1], ramps.hazard[0]],
+      fireTuning(tuning.fire)
+    );
+    this.steam = new WreckFire(
+      [ramps.chrome[1], ramps.chrome[1], ramps.chrome[0]],
+      fireTuning(tuning.steam),
+      false
+    );
     this.object.add(
+      this.steam.object,
+      this.fire.object,
       this.glitch.object,
       this.heat.object,
       this.blood.object,
@@ -145,14 +188,34 @@ export class PowerParticles {
     truck: Readonly<TruckState>,
     seconds: number
   ): void {
-    if (truck.hp === 0) return;
+    if (truck.hp === 0) {
+      this.burning.delete(truck.id);
+      this.erupting.delete(truck.id);
+      return;
+    }
     const position = view.object.position;
+    if (truck.fireTicks > 0) {
+      this.burning.add(truck.id);
+      this.ember(FIRE_ID + truck.id, view, seconds);
+    } else if (this.burning.delete(truck.id)) this.fireEnd(view, seconds);
     if (truck.frozenTicks > 0)
       this.creep(FROZEN_ID + truck.id, position, seconds);
     if (poisonOwnerOf(truck) > 0)
       this.bubble(POISON_ID + truck.id, position, SPREAD_X, seconds);
+    if (view.erupting) this.erupt(truck, view, seconds);
+    else this.erupting.delete(truck.id);
+    if (view.mammoth) {
+      const { started, stomped, missed } = view.mammoth;
+      if (started) {
+        this.burst(view, NOSTRIL[0], seconds);
+        this.burst(view, -NOSTRIL[0], seconds);
+      }
+      if (stomped) this.stomp(view, seconds);
+      if (missed) this.burst(view, 0, seconds);
+    }
     if (truck.powerTicks === 0) return;
     if (truck.type === "default") this.stream(truck.id, view, seconds);
+    if (truck.type === "hades") this.pour(truck.id, view, seconds);
     if (truck.type === "dracula") this.drip(truck.id, view, seconds);
     if (truck.type === "toxic") {
       this.bubble(truck.id, position, SPREAD_X, seconds);
@@ -161,12 +224,9 @@ export class PowerParticles {
     if (truck.type === "frost") {
       this.creep(truck.id, position, seconds);
       this.shard(JET_ID + truck.id, view, seconds);
-      this.frostSmoke(SMOKE_ID + truck.id, view, seconds);
+      this.mouthMist(SMOKE_ID + truck.id, view, seconds);
     }
-    if (truck.type === "mammoth") {
-      this.puff(truck.id, view, seconds);
-      this.kick(SMOKE_ID + truck.id, view, seconds);
-    }
+    if (truck.type === "mammoth") this.puff(truck.id, view, seconds);
   }
 
   /** Vapor on some frost trail segments in each frame. */
@@ -202,8 +262,9 @@ export class PowerParticles {
     }
     if (power === "emp")
       this.ring(this.glitch, this.tuning.glitch, pos, 1.2, 3, true, seconds);
-    if (power === "stampede")
-      this.ring(this.dust, this.tuning.dust, pos, 0.3, 1.2, true, seconds);
+    if (power === "ignite")
+      this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
+    if (power === "stampede") this.pushRing(pos, radius, seconds);
     if (power === "drain")
       this.ring(this.blood, this.tuning.blood, pos, 0.4, 2, true, seconds);
     if (power === "toxic")
@@ -219,6 +280,8 @@ export class PowerParticles {
     this.dust.update(seconds);
     this.glitch.update(seconds);
     this.heat.update(seconds);
+    this.fire.update(seconds);
+    this.steam.update(seconds);
   }
 
   clear(): void {
@@ -229,6 +292,10 @@ export class PowerParticles {
     this.dust.clear();
     this.glitch.clear();
     this.heat.clear();
+    this.fire.clear();
+    this.steam.clear();
+    this.burning.clear();
+    this.erupting.clear();
   }
 
   dispose(): void {
@@ -238,6 +305,8 @@ export class PowerParticles {
     this.dust.dispose();
     this.glitch.dispose();
     this.heat.dispose();
+    this.fire.dispose();
+    this.steam.dispose();
   }
 
   /** True when the emitter `id` may add a block now. */
@@ -337,22 +406,128 @@ export class PowerParticles {
     );
   }
 
-  /** Frost: white frost smoke from the exhaust. */
-  private frostSmoke(
+  /** Frost: cold mist that comes out of the mouth and falls to the floor. */
+  private mouthMist(
     id: number,
     view: Readonly<TruckView>,
     seconds: number
   ): void {
     const t = this.tuning.vapor;
     if (!this.ready(id, t.intervalSeconds, seconds)) return;
-    const { exhaust } = view;
-    view.toWorld(exhaust.x, exhaust.y, exhaust.z, this.point);
-    view.toWorldDirection(0, 0.6, -t.speed * 2, this.velocity);
+    const side = Math.random() * 2 - 1;
+    view.toWorld(side * MOUTH[0], MOUTH[1], MOUTH[2], this.point);
+    view.toWorldDirection(side, -0.4, t.speed * 2, this.velocity);
     this.vapor.spawn(
       this.point,
       this.velocity,
       t.lifeSeconds,
       t.blockSize * 0.6,
+      false,
+      seconds
+    );
+  }
+
+  /** Hades: a spark that falls from the spout. */
+  private pour(id: number, view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.fire;
+    if (!this.ready(id, t.intervalSeconds, seconds)) return;
+    view.toWorld(SPOUT[0], SPOUT[1], SPOUT[2], this.point);
+    view.toWorldDirection(
+      (Math.random() * 2 - 1) * t.speed * 0.4,
+      t.speed * 0.5,
+      -t.speed * (0.3 + Math.random() * 0.4),
+      this.velocity
+    );
+    this.fire.spawn(
+      this.point,
+      this.velocity,
+      t.lifeSeconds,
+      t.blockSize,
+      true,
+      seconds
+    );
+  }
+
+  /** Hades: a large first eruption from the ladle, and then bursts of lava that fall around the truck. */
+  private erupt(
+    truck: Readonly<TruckState>,
+    view: Readonly<TruckView>,
+    seconds: number
+  ): void {
+    const { id, vel } = truck;
+    const t = this.tuning.lava;
+    if (!this.erupting.has(id)) {
+      this.erupting.add(id);
+      for (let i = 0; i < t.releaseCount; i++)
+        this.lava(view, vel, 1.2, seconds);
+    }
+    if (!this.ready(JET_ID + id, t.intervalSeconds, seconds)) return;
+    const burst = (seconds / LAVA_CYCLE_SECONDS) % 1 < LAVA_BURST_SHARE;
+    this.lava(view, vel, burst ? 1 : LAVA_BOIL_SPEED, seconds);
+  }
+
+  /** One block of lava. `power` multiplies its speed. */
+  private lava(
+    view: Readonly<TruckView>,
+    vel: Readonly<Vec3>,
+    power: number,
+    seconds: number
+  ): void {
+    const t = this.tuning.lava;
+    view.toWorld(
+      LADLE[0] + (Math.random() * 2 - 1) * 0.25,
+      LADLE[1],
+      LADLE[2] + (Math.random() * 2 - 1) * 0.25,
+      this.point
+    );
+    const angle = Math.random() * Math.PI * 2;
+    const out = t.speed * 0.35 * Math.random() * power;
+    this.velocity.set(
+      Math.cos(angle) * out + vel.x * LAVA_CARRY,
+      t.speed * (0.75 + Math.random() * 0.25) * power,
+      Math.sin(angle) * out + vel.z * LAVA_CARRY
+    );
+    this.fire.spawn(
+      this.point,
+      this.velocity,
+      t.lifeSeconds,
+      t.blockSize * (0.6 + Math.random() * 0.4),
+      true,
+      seconds
+    );
+  }
+
+  /** An ember that rises from a burning truck. */
+  private ember(id: number, view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.fire;
+    if (!this.ready(id, t.intervalSeconds, seconds)) return;
+    view.toWorld(
+      (Math.random() * 2 - 1) * 0.8,
+      0.2,
+      (Math.random() * 2 - 1) * 2,
+      this.point
+    );
+    this.velocity.set(0, t.speed * (0.8 + Math.random() * 0.4), 0);
+    this.fire.spawn(
+      this.point,
+      this.velocity,
+      t.lifeSeconds * 1.5,
+      t.blockSize,
+      false,
+      seconds
+    );
+  }
+
+  /** One slow puff of smoke at the end of a fire. */
+  private fireEnd(view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.dust;
+    view.toWorld(0, 0.6, 0, this.point);
+    this.velocity.set(0, 1.5, 0);
+    this.dust.spawn(
+      this.point,
+      this.velocity,
+      t.lifeSeconds,
+      PUFF_SIZE,
       false,
       seconds
     );
@@ -374,25 +549,105 @@ export class PowerParticles {
     );
   }
 
-  /** Mammoth: dust that the rear wheels kick up and back. */
-  private kick(id: number, view: Readonly<TruckView>, seconds: number): void {
+  /** Mammoth: a low ring of dust from each wheel. */
+  private stomp(view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.stomp;
+    for (let wheel = 0; wheel < 4; wheel++) {
+      const x = wheel % 2 === 0 ? WHEEL[0] : -WHEEL[0];
+      const z = wheel < 2 ? WHEEL[1] : -WHEEL[1];
+      view.toWorld(x, 0, z, this.point);
+      const { x: centerX, z: centerZ } = this.point;
+      for (let i = 0; i < t.releaseCount; i++) {
+        const angle = (i / t.releaseCount) * Math.PI * 2;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        this.point.set(
+          centerX + cos * STOMP_RADIUS,
+          0.2,
+          centerZ + sin * STOMP_RADIUS
+        );
+        this.velocity.set(cos * t.speed, 0.3, sin * t.speed);
+        this.dust.spawn(
+          this.point,
+          this.velocity,
+          t.lifeSeconds,
+          t.blockSize,
+          false,
+          seconds
+        );
+      }
+    }
+  }
+
+  /** Mammoth: one burst of steam from the front, at the side `x`. */
+  private burst(view: Readonly<TruckView>, x: number, seconds: number): void {
+    const t = this.tuning.steam;
+    for (let i = 0; i < t.releaseCount; i++) {
+      view.toWorld(x, NOSTRIL[1], NOSTRIL[2], this.point);
+      const speed = t.speed * (0.4 + Math.random() * 0.6);
+      view.toWorldDirection(
+        Math.sign(x) * speed * 0.5 + (Math.random() * 2 - 1) * 0.6,
+        speed * 0.4,
+        speed,
+        this.velocity
+      );
+      this.steam.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize * (0.6 + Math.random() * 0.4),
+        false,
+        seconds
+      );
+    }
+  }
+
+  /** Mammoth: dirt that flies from the thrown target at `pos`, away from the attacker. */
+  chunks(
+    attacker: Readonly<TruckView>,
+    pos: Readonly<Vec3>,
+    seconds: number
+  ): void {
+    const t = this.tuning.dirt;
+    const { x, z } = attacker.object.position;
+    const heading = Math.atan2(pos.z - z, pos.x - x);
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = heading + (Math.random() * 2 - 1) * DIRT_SPREAD;
+      const speed = t.speed * (0.6 + Math.random() * 0.4);
+      this.point.set(pos.x, 0.3, pos.z);
+      this.velocity.set(
+        Math.cos(angle) * speed,
+        speed * (0.25 + Math.random() * 0.2),
+        Math.sin(angle) * speed
+      );
+      this.dust.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize * (0.7 + Math.random() * 0.3),
+        true,
+        seconds
+      );
+    }
+  }
+
+  /** Mammoth: blocks of dust that reach `radius` at the end of their life. */
+  private pushRing(pos: Readonly<Vec3>, radius: number, seconds: number): void {
     const t = this.tuning.dust;
-    if (!this.ready(id, KICK_SECONDS, seconds)) return;
-    view.toWorld(WHEEL[0] * this.side(), WHEEL[1], WHEEL[2], this.point);
-    view.toWorldDirection(
-      (Math.random() * 2 - 1) * 0.5,
-      t.speed * 0.3,
-      -t.speed,
-      this.velocity
-    );
-    this.dust.spawn(
-      this.point,
-      this.velocity,
-      t.lifeSeconds,
-      t.blockSize,
-      false,
-      seconds
-    );
+    const speed = radius / t.lifeSeconds;
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = (i / t.releaseCount) * Math.PI * 2;
+      this.point.set(pos.x, 0.2, pos.z);
+      this.velocity.set(Math.cos(angle) * speed, 0.3, Math.sin(angle) * speed);
+      this.dust.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize,
+        false,
+        seconds
+      );
+    }
   }
 
   /** A small bubble from the floor that rises a little and pops. */

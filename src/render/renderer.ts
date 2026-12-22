@@ -19,6 +19,7 @@ import {
 import truckPaint from "@/data/truck-paint/default.json";
 import draculaPaint from "@/data/truck-paint/dracula.json";
 import frostPaint from "@/data/truck-paint/frost.json";
+import hadesPaint from "@/data/truck-paint/hades.json";
 import mammothPaint from "@/data/truck-paint/mammoth.json";
 import thunderPaint from "@/data/truck-paint/thunder.json";
 import toxicPaint from "@/data/truck-paint/toxic.json";
@@ -367,8 +368,8 @@ export class Renderer {
       legend: { ...truckPaint.legend, ...thunderPaint.legend },
     };
     const frost = {
-      ...truckPaint,
       legend: { ...truckPaint.legend, ...frostPaint.legend },
+      maps: { ...truckPaint.maps, ...frostPaint.maps },
     };
     const dracula = {
       ...truckPaint,
@@ -382,6 +383,12 @@ export class Renderer {
       ...truckPaint,
       legend: { ...truckPaint.legend, ...mammothPaint.legend },
     };
+    // AIDEV-NOTE: Frost and Hades have their own maps. They must have the sizes and the order of the default maps, because all
+    // geometries take their paint areas from `paintAtlas`.
+    const hades = {
+      legend: { ...truckPaint.legend, ...hadesPaint.legend },
+      maps: { ...truckPaint.maps, ...hadesPaint.maps },
+    };
     this.paints = {
       default: this.createPaint(this.paintAtlas),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
@@ -389,6 +396,7 @@ export class Renderer {
       dracula: this.createPaint(composePaintAtlas(dracula, ramps)),
       toxic: this.createPaint(composePaintAtlas(toxic, ramps)),
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
+      hades: this.createPaint(composePaintAtlas(hades, ramps)),
     };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
@@ -467,8 +475,16 @@ export class Renderer {
     };
   }
 
-  /** Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a transition. */
-  spawnTruck(id: EntityId, size: TruckTuning["body"], type: string): void {
+  /**
+   * Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a
+   * transition. `activeTicks` is the active time of Ignite or the load time of Stampede, or 0.
+   */
+  spawnTruck(
+    id: EntityId,
+    size: TruckTuning["body"],
+    type: string,
+    activeTicks: number
+  ): void {
     this.removeTruck(id);
     const paint = this.paints[type] ?? this.paints.default;
     const groundLight = new GroundLight(
@@ -491,7 +507,8 @@ export class Renderer {
       this.ramps,
       this.tuning.rearGlow,
       groundLight,
-      type
+      type,
+      activeTicks
     );
     const { ramps } = this;
     const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
@@ -536,7 +553,7 @@ export class Renderer {
         i > 0 && truck.hp > 0,
         seconds
       );
-      this.powerView.updateTruck(i, view.object.position, truck, seconds);
+      this.powerView.updateTruck(i, view.object, truck, seconds);
       this.powerParticles.updateTruck(view, truck, seconds);
       // The first truck is the player.
       if (i === 0) {
@@ -679,8 +696,9 @@ export class Renderer {
     this.powerups.pickup(id - 1, kind, tick * DT);
   }
 
-  /** The release or the start of a power: a ring, and for Thunder a flash and a bolt. */
+  /** The release or the start of a power of `owner`: a ring, and for Thunder a flash and a bolt. */
   power(
+    owner: EntityId,
     power: PowerId,
     pos: Readonly<Vec3>,
     radius: number,
@@ -688,6 +706,11 @@ export class Renderer {
   ): void {
     this.powerView.strike(power, pos, radius, tick * DT);
     this.powerParticles.release(power, pos, radius, tick * DT);
+    if (power !== "stampede") return;
+    const view = this.trucks.get(owner)?.view;
+    if (!view) return;
+    view.mammoth?.hit(tick);
+    this.powerParticles.chunks(view, pos, tick * DT);
   }
 
   /** The blood splash and the blood puddles at the target of a Dracula bite. */

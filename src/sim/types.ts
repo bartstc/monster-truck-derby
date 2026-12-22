@@ -19,7 +19,7 @@ export type PowerupKind = "boost" | "repair" | "shield";
 
 /** The active power of a truck type. */
 export type PowerId =
-  "thunder" | "emp" | "cryo" | "drain" | "toxic" | "stampede";
+  "thunder" | "emp" | "cryo" | "drain" | "toxic" | "stampede" | "ignite";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {
@@ -139,6 +139,12 @@ export interface TruckState {
   poisonDealt: number;
   /** The heal that the poison of this truck stopped on other trucks in the match. */
   healBlocked: number;
+  /** Ticks until the fire of Ignite ends. 0 when the truck does not burn. */
+  fireTicks: number;
+  /** The truck that gets the damage of the fire. It has no meaning when `fireTicks` is 0. */
+  fireOwner: EntityId;
+  /** The fire damage that this truck gave to other trucks in the match. */
+  fireDealt: number;
 }
 
 /** A segment of a frost trail or a toxic trail on the floor. `ticks` is 0 for a free slot. */

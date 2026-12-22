@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   CircleGeometry,
+  Color,
   DataTexture,
   Float32BufferAttribute,
   Group,
@@ -9,9 +10,11 @@ import {
   Mesh,
   MeshBasicMaterial,
   NearestFilter,
+  type Object3D,
   RingGeometry,
   Sprite,
   SpriteMaterial,
+  SRGBColorSpace,
   Vector3,
 } from "three";
 
@@ -69,7 +72,7 @@ const BAT_RADIUS = 1.8;
 const BAT_HEIGHT = 2.8;
 const BAT_STEPS_PER_SECOND = 8;
 const BAT_STEPS_PER_TURN = 16;
-/** Toxic in Venom Strike: the time between two small volcano puddles, and their radius. */
+/** Toxic in Venom Strike and Hades in Ignite: the time between two small volcano puddles, and their radius. */
 const DROP_SECONDS = 0.45;
 const DROP_RADIUS = 0.45;
 /** Acid puddles of a Venom Strike punch: one large puddle at the target and small ones around it. */
@@ -100,18 +103,6 @@ const TRUNK_SEGMENTS = 6;
 const BRANCH_SEGMENTS = 3;
 const BOLT_STEP = 0.5;
 
-/** The snowflake above a frozen, chilled or slowed truck. */
-const SNOWFLAKE = [
-  "10011001",
-  "01011010",
-  "00111100",
-  "11111111",
-  "11111111",
-  "00111100",
-  "01011010",
-  "10011001",
-] as const;
-
 /** The acid flask above a poisoned truck: a neck with a lip, and a round body. */
 const FLASK = [
   "00111100",
@@ -123,6 +114,103 @@ const FLASK = [
   "11111111",
   "01111110",
 ] as const;
+
+/** The flame above a burning truck. */
+const FLAME = [
+  "00010000",
+  "00011000",
+  "00111010",
+  "01111110",
+  "11111111",
+  "11101111",
+  "11000110",
+  "01100100",
+] as const;
+
+/** The flames on a burning truck: 3 pictures. "1" is the red edge, "2" is orange and "3" is the yellow center. */
+const FIRE_FRAMES = [
+  [
+    "00010000",
+    "00011000",
+    "01012000",
+    "01122010",
+    "11223110",
+    "12233211",
+    "12333221",
+    "01233210",
+  ],
+  [
+    "00001000",
+    "00010000",
+    "00112001",
+    "10122110",
+    "11232211",
+    "12233221",
+    "12333321",
+    "01233210",
+  ],
+  [
+    "00000100",
+    "00100000",
+    "00110100",
+    "00121100",
+    "01223210",
+    "11233211",
+    "12233321",
+    "01233210",
+  ],
+] as const;
+const FIRE_STEPS_PER_SECOND = 8;
+/** The size of a flame in m. */
+const FIRE_WIDTH = 1;
+const FIRE_HEIGHT = 1.4;
+/** The feet of the flames on the hood, the roof and the bed, relative to the truck. In m. */
+const FIRE_POINTS = [
+  [0.35, 0.65, 1.5],
+  [-0.25, 1.35, -0.1],
+  [0.3, 0.7, -1.6],
+] as const;
+const FIRE_ICON_SIZE = 1;
+/** The icon is above the HP bar and the roof flame. In m. */
+const FIRE_ICON_RAISE = 1.2;
+/** Ignite: the disc at the target of a new fire. */
+const DISC = [
+  "00111100",
+  "01111110",
+  "11111111",
+  "11111111",
+  "11111111",
+  "11111111",
+  "01111110",
+  "00111100",
+] as const;
+const DISC_SIZE = 2.4;
+const DISC_SECONDS = 0.1;
+
+/** A picture of 8×8 pixels. Each digit above 0 is a color of `colors`, from 1. */
+const createPicture = (
+  rows: readonly string[],
+  colors: readonly string[]
+): DataTexture => {
+  const data = new Uint8Array(BOLT_PIXELS * BOLT_PIXELS * 4);
+  const rgb = colors.map((color) => new Color(color).getHex());
+  for (let y = 0; y < BOLT_PIXELS; y++) {
+    for (let x = 0; x < BOLT_PIXELS; x++) {
+      const digit = Number(rows[y][x]);
+      if (digit === 0) continue;
+      const hex = rgb[digit - 1];
+      const i = ((BOLT_PIXELS - 1 - y) * BOLT_PIXELS + x) * 4;
+      data[i] = hex >> 16;
+      data[i + 1] = (hex >> 8) & 255;
+      data[i + 2] = hex & 255;
+      data[i + 3] = 255;
+    }
+  }
+  const texture = new DataTexture(data, BOLT_PIXELS, BOLT_PIXELS);
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+};
 
 /** An 8×8 icon from rows of "1" (on) and "0" (off). */
 const createIcon = (rows: readonly string[]): DataTexture => {
@@ -150,7 +238,7 @@ const onEffectLayer = <T extends Mesh | Sprite>(object: T): T => {
 interface TruckMarks {
   /** The hex ring of a loaded or active power. It crackles. */
   load: Mesh;
-  /** The icon above a stunned, frozen or locked truck. */
+  /** The icon above a stunned or locked truck. */
   stun: Sprite;
   /** Small bolts that jump around a stunned truck. */
   sparks: Sprite[];
@@ -158,9 +246,12 @@ interface TruckMarks {
   sparkOffsets: Vector3[];
   /** One acid-green flask above the truck for each Venom Strike poison stack. */
   poison: Sprite[];
+  /** The flames on a burning truck, and the flame icon above it. */
+  fire: Sprite[];
+  fireIcon: Sprite;
   /** Dracula: the bats that circle while Drain is loaded. */
   bats: Sprite[];
-  /** Toxic: the time of the next volcano puddle, in seconds. */
+  /** Toxic and Hades: the time of the next volcano puddle, in seconds. */
   nextDrop: number;
 }
 
@@ -174,7 +265,8 @@ interface PowerColors {
  * The look of the powers. Each type has a crackling hex ring while its power is loaded, charged or on. Thunder: a white
  * flash, a branching bolt and a shock ring at the release. EMP: a cyan shock ring. Drain and Cryo: a short ring at the
  * truck. Venom Strike: a ring at the start, and a ring that grows to the splash radius at each poison punch. A drop for
- * each poison stack shows above a truck. The vapor and the acid of the trails are in `PowerParticles`. An icon shows above a stunned, frozen or locked truck.
+ * each poison stack shows above a truck. Ignite: a disc and a ring at each new fire, and flames on a burning truck. The vapor and the acid of the trails are in `PowerParticles`. An icon
+ * shows above a stunned or locked truck. A frozen, chilled or slowed truck has no icon, because its paint shows the state.
  */
 export class PowerView {
   readonly object = new Group();
@@ -191,10 +283,15 @@ export class PowerView {
   ).rotateX(-Math.PI / 2);
   private readonly bolt = createIcon(BOLT);
   private readonly flask = createIcon(FLASK);
-  private readonly snowflake = createIcon(SNOWFLAKE);
   private readonly bat = createIcon(BAT);
+  private readonly flame = createIcon(FLAME);
+  private readonly disc = createIcon(DISC);
+  private readonly fireMaterials: SpriteMaterial[];
+  private readonly fireIconMaterial: SpriteMaterial;
+  private readonly discMaterial: SpriteMaterial;
+  private readonly fireDisc: Sprite;
+  private fireDiscOn = false;
   private readonly batMaterial: SpriteMaterial;
-  private readonly chillMaterial: SpriteMaterial;
   private readonly sparkMaterial: SpriteMaterial;
   private sparkStep = -1;
   /** True in a frame where the sparks jump to new places. */
@@ -211,7 +308,6 @@ export class PowerView {
   private readonly strikeBolt: LineSegments;
   private readonly marks: TruckMarks[] = [];
   private readonly colors: PowerColors;
-  private readonly freezeMaterial: SpriteMaterial;
   private readonly lockMaterial: SpriteMaterial;
   private readonly poisonMaterial: SpriteMaterial;
   /** The ring of a Venom Strike punch. It is solid, so that it shows well on the floor. */
@@ -222,6 +318,7 @@ export class PowerView {
   );
   private readonly puddleMaterial: MeshBasicMaterial;
   private readonly bloodMaterial: MeshBasicMaterial;
+  private readonly lavaMaterial: MeshBasicMaterial;
   private readonly puddles: Mesh[] = [];
   /** The start time of each puddle, in seconds. A negative value is a free slot. */
   private readonly puddleStarts: number[] = [];
@@ -250,6 +347,7 @@ export class PowerView {
     const bloodRing = basic(ramps.blood[2]);
     const toxicRing = subtle(ramps.toxic[2]);
     const stampedeRing = basic(ramps.hazard[1]);
+    const igniteRing = basic(ramps.hazard[0]);
     this.colors = {
       load: {
         thunder: [this.white, this.cyan],
@@ -258,6 +356,7 @@ export class PowerView {
         dracula: [bloodRing, basic(ramps.ink[0])],
         toxic: [toxicRing, subtle(ramps.hazard[1])],
         mammoth: [stampedeRing, basic(ramps.brown[2])],
+        hades: [igniteRing, basic(ramps.blood[1])],
       },
       ring: {
         thunder: this.ringMaterial,
@@ -266,6 +365,7 @@ export class PowerView {
         drain: bloodRing,
         toxic: toxicRing,
         stampede: stampedeRing,
+        ignite: igniteRing,
       },
     };
     this.boltMaterial = new LineBasicMaterial({ color: ramps.volt[1] });
@@ -286,16 +386,6 @@ export class PowerView {
       alphaTest: 0.5,
     });
     this.flashMaterial = new SpriteMaterial({ color: ramps.chrome[1] });
-    this.freezeMaterial = new SpriteMaterial({
-      map: this.snowflake,
-      color: ramps.chrome[1],
-      alphaTest: 0.5,
-    });
-    this.chillMaterial = new SpriteMaterial({
-      map: this.snowflake,
-      color: ramps.cyan[1],
-      alphaTest: 0.5,
-    });
     this.sparkMaterial = new SpriteMaterial({
       map: this.bolt,
       color: ramps.volt[1],
@@ -316,6 +406,32 @@ export class PowerView {
       color: ramps.toxic[1],
       alphaTest: 0.5,
     });
+    this.fireMaterials = FIRE_FRAMES.map(
+      (rows) =>
+        new SpriteMaterial({
+          map: createPicture(rows, [
+            ramps.hazard[0],
+            ramps.hazard[1],
+            ramps.volt[1],
+          ]),
+          alphaTest: 0.5,
+        })
+    );
+    this.fireIconMaterial = new SpriteMaterial({
+      map: this.flame,
+      color: ramps.hazard[1],
+      alphaTest: 0.5,
+    });
+    this.discMaterial = new SpriteMaterial({
+      map: this.disc,
+      color: ramps.volt[1],
+      alphaTest: 0.5,
+      // The flash shows through the truck.
+      depthTest: false,
+    });
+    this.fireDisc = onEffectLayer(new Sprite(this.discMaterial));
+    this.fireDisc.scale.setScalar(DISC_SIZE);
+    this.fireDisc.visible = false;
     this.splashMaterial = basic(ramps.toxic[1]);
     this.puddleMaterial = new MeshBasicMaterial({
       color: ramps.toxic[1],
@@ -325,6 +441,8 @@ export class PowerView {
     });
     this.bloodMaterial = this.puddleMaterial.clone();
     this.bloodMaterial.color.set(ramps.blood[1]);
+    this.lavaMaterial = this.puddleMaterial.clone();
+    this.lavaMaterial.color.set(ramps.hazard[1]);
     for (let i = 0; i < PUDDLE_SLOTS; i++) {
       const puddle = onEffectLayer(
         new Mesh(this.puddleGeometry, this.puddleMaterial)
@@ -340,7 +458,7 @@ export class PowerView {
     this.flash.scale.setScalar(FLASH_SIZE);
     this.ring.visible = false;
     this.flash.visible = false;
-    this.object.add(this.ring, this.flash, this.strikeBolt);
+    this.object.add(this.ring, this.flash, this.fireDisc, this.strikeBolt);
   }
 
   /** `seconds` is the time of the release. A power without a radius gets a short ring at the truck. */
@@ -353,6 +471,8 @@ export class PowerView {
     this.strikeStart = seconds;
     this.strikeRadius = radius > 0 ? radius : LOAD_RADIUS;
     this.strikeBoltOn = power === "thunder";
+    this.fireDiscOn = power === "ignite";
+    this.fireDisc.position.set(pos.x, pos.y + 0.8, pos.z);
     this.ring.material =
       power === "toxic" && radius > 0
         ? this.splashMaterial
@@ -421,6 +541,7 @@ export class PowerView {
     const active = this.strikeStart >= 0 && age >= 0;
     this.flash.visible = this.strikeBoltOn && active && age < FLASH_SECONDS;
     this.strikeBolt.visible = this.strikeBoltOn && active && age < BOLT_SECONDS;
+    this.fireDisc.visible = this.fireDiscOn && active && age < DISC_SECONDS;
     this.ring.visible = active && age < RING_SECONDS;
     if (!this.ring.visible) return;
     // Whole steps of the radius, so that the ring grows in stepped jumps.
@@ -431,10 +552,11 @@ export class PowerView {
   /** `index` is the index in `SimState.trucks`. */
   updateTruck(
     index: number,
-    position: Readonly<Vector3>,
+    object: Readonly<Object3D>,
     truck: Readonly<TruckState>,
     seconds: number
   ): void {
+    const { position } = object;
     const marks = this.marksOf(index);
     const { load, stun, poison, sparks, sparkOffsets } = marks;
     const loaded = truck.powerTicks > 0 && truck.hp > 0;
@@ -455,32 +577,66 @@ export class PowerView {
       load.material = pair[Math.random() < 0.5 ? 0 : 1];
     }
     load.position.set(position.x, 0.12, position.z);
-    const chilled = truck.chillTicks > 0 || truck.slowTicks > 0;
-    if (truck.frozenTicks > 0) stun.material = this.freezeMaterial;
-    else if (truck.stunTicks > 0) stun.material = this.stunMaterial;
-    else if (truck.powerLockTicks > 0) stun.material = this.lockMaterial;
-    else stun.material = this.chillMaterial;
+    stun.material = truck.stunTicks > 0 ? this.stunMaterial : this.lockMaterial;
     const status =
-      truck.stunTicks > 0 ||
-      truck.frozenTicks > 0 ||
-      truck.powerLockTicks > 0 ||
-      chilled;
+      truck.frozenTicks === 0 &&
+      (truck.stunTicks > 0 || truck.powerLockTicks > 0);
     this.updateSparks(sparks, sparkOffsets, position, truck);
     stun.visible =
       status && truck.hp > 0 && Math.floor(seconds * BLINK_SPEED) % 2 === 0;
     stun.position.set(position.x, position.y + STUN_ICON_HEIGHT, position.z);
     const height = POISON_ICON_HEIGHT + (status ? POISON_ICON_RAISE : 0);
     this.updatePoison(poison, position, height, truck, seconds);
+    const poisoned = poison[0].visible;
+    this.updateFire(
+      marks,
+      object,
+      height + (poisoned ? POISON_ICON_RAISE : 0),
+      truck.fireTicks > 0 && truck.hp > 0,
+      seconds
+    );
     this.updateBats(
       marks.bats,
       position,
       loaded && truck.type === "dracula",
       seconds
     );
-    if (loaded && truck.type === "toxic" && seconds >= marks.nextDrop) {
+    const lava = truck.type === "hades";
+    if (
+      loaded &&
+      (lava || truck.type === "toxic") &&
+      seconds >= marks.nextDrop
+    ) {
       marks.nextDrop = seconds + DROP_SECONDS;
-      this.drop(position, seconds);
+      const material = lava ? this.lavaMaterial : this.puddleMaterial;
+      this.drop(position, material, seconds);
     }
+  }
+
+  /** Flames on the hood, the roof and the bed, each with a different picture, and the icon above the truck. */
+  private updateFire(
+    { fire, fireIcon }: TruckMarks,
+    { position, quaternion }: Readonly<Object3D>,
+    height: number,
+    on: boolean,
+    seconds: number
+  ): void {
+    const { fireMaterials } = this;
+    const step = Math.floor(seconds * FIRE_STEPS_PER_SECOND);
+    for (let i = 0; i < fire.length; i++) {
+      const flame = fire[i];
+      flame.visible = on;
+      if (!on) continue;
+      const [x, y, z] = FIRE_POINTS[i];
+      flame.material = fireMaterials[(step + i) % fireMaterials.length];
+      flame.position.set(x, y, z).applyQuaternion(quaternion).add(position);
+    }
+    fireIcon.visible = on;
+    fireIcon.position.set(
+      position.x,
+      position.y + height + FIRE_ICON_RAISE,
+      position.z
+    );
   }
 
   /** Bats that circle above the truck in steps, each at its own height. */
@@ -507,14 +663,18 @@ export class PowerView {
     }
   }
 
-  /** Toxic: one small acid puddle where a volcano drop lands near the truck. Visual randomness only. */
-  private drop(pos: Readonly<Vector3>, seconds: number): void {
+  /** Toxic and Hades: one small puddle where a volcano drop lands near the truck. Visual randomness only. */
+  private drop(
+    pos: Readonly<Vector3>,
+    material: MeshBasicMaterial,
+    seconds: number
+  ): void {
     const slot = this.nextPuddle;
     this.nextPuddle = (slot + 1) % PUDDLE_SLOTS;
     const angle = Math.random() * Math.PI * 2;
     const away = PUDDLE_SPREAD * (0.8 + Math.random() * 0.6);
     const puddle = this.puddles[slot];
-    puddle.material = this.puddleMaterial;
+    puddle.material = material;
     puddle.position.set(
       pos.x + Math.cos(angle) * away,
       0.06,
@@ -578,10 +738,16 @@ export class PowerView {
     this.ringGeometry.dispose();
     this.bolt.dispose();
     this.flask.dispose();
-    this.snowflake.dispose();
     this.bat.dispose();
+    this.flame.dispose();
+    this.disc.dispose();
+    for (const material of this.fireMaterials) {
+      material.map?.dispose();
+      material.dispose();
+    }
+    this.fireIconMaterial.dispose();
+    this.discMaterial.dispose();
     this.batMaterial.dispose();
-    this.chillMaterial.dispose();
     this.sparkMaterial.dispose();
     this.white.dispose();
     this.cyan.dispose();
@@ -590,13 +756,13 @@ export class PowerView {
     this.flashMaterial.dispose();
     this.boltGeometry.dispose();
     this.boltMaterial.dispose();
-    this.freezeMaterial.dispose();
     this.lockMaterial.dispose();
     this.poisonMaterial.dispose();
     this.splashMaterial.dispose();
     this.puddleGeometry.dispose();
     this.puddleMaterial.dispose();
     this.bloodMaterial.dispose();
+    this.lavaMaterial.dispose();
     const own = new Set<MeshBasicMaterial>(Object.values(this.colors.ring));
     for (const pair of Object.values(this.colors.load)) {
       for (const material of pair) own.add(material);
@@ -655,6 +821,14 @@ export class PowerView {
         drop.scale.setScalar(POISON_ICON_SIZE);
         return drop;
       });
+      const fire = FIRE_POINTS.map(() => {
+        const flame = onEffectLayer(new Sprite(this.fireMaterials[0]));
+        flame.scale.set(FIRE_WIDTH, FIRE_HEIGHT, 1);
+        flame.center.set(0.5, 0);
+        return flame;
+      });
+      const fireIcon = onEffectLayer(new Sprite(this.fireIconMaterial));
+      fireIcon.scale.setScalar(FIRE_ICON_SIZE);
       const sparks = Array.from({ length: SPARK_COUNT }, () => {
         const spark = onEffectLayer(new Sprite(this.sparkMaterial));
         spark.scale.setScalar(SPARK_SIZE);
@@ -672,12 +846,15 @@ export class PowerView {
         load,
         stun,
         poison,
+        fire,
+        fireIcon,
         sparks,
         sparkOffsets,
         bats,
         nextDrop: 0,
       });
       this.object.add(load, stun, ...poison, ...sparks, ...bats);
+      this.object.add(...fire, fireIcon);
     }
     return this.marks[index];
   }

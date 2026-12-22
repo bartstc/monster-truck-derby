@@ -21,6 +21,8 @@ varying vec2 vGround;
 
 const float PI = 3.14159265;
 const float GLOW_WIDTH = 1.5;
+const float IDLE_RING = 0.45;
+const float IDLE_GLOW = 0.3;
 
 // Flat levels, with a dither between them.
 float steps(float share, float levels) {
@@ -131,16 +133,31 @@ void main() {
     vec2 lobe = vec2(cos(third), sin(third)) * radius - vec2(inner * 0.42, 0.0);
     magenta = max(magenta, line(length(lobe) - inner * 0.3));
     magenta = max(magenta, line(radius - inner * 0.12));
+  } else if (uSymbol == 5) {
+    // A ring with eight gaps. In each gap a crack goes in to the center and becomes narrow, with one bend.
+    float eighth = angle - (PI / 4.0) * floor(angle / (PI / 4.0) + 0.5);
+    vec2 crack = vec2(cos(eighth), sin(eighth)) * radius;
+    float share = clamp((crack.x - inner * 0.35) / (uRadius - inner * 0.35), 0.0, 1.0);
+    float bend = 0.16 * (1.0 - abs(share * 2.0 - 1.0));
+    float inCrack = step(abs(crack.y - bend), 0.15 * share) * step(0.01, share) * step(radius, uRadius);
+    magenta = max(line(radius - uRadius) * step(0.3, abs(crack.y)), inCrack * 0.8);
   } else {
     magenta = max(line(radius - uRadius), max(tick, runes(p)));
     magenta = max(magenta, line(hexagon(p) - inner * 0.8660254));
   }
   float wave = line(radius - uRadius - uWave * GLOW_WIDTH) * (1.0 - uWave);
   float cyan = line(radius - inner);
+  // Mammoth: the full circle shows only during the power.
+  bool dim = uSymbol == 6 && uLoad == 0.0;
+  if (dim) {
+    magenta = line(radius - uRadius) * IDLE_RING;
+    cyan = 0.0;
+  }
 
   float outside = max(radius - uRadius, 0.0) / GLOW_WIDTH;
   float inside = smoothstep(inner - 1.2, uRadius, radius);
   float glow = steps((1.0 - smoothstep(0.0, 1.0, outside)) * mix(0.35, 1.0, inside), 3.0);
+  if (dim) glow *= IDLE_GLOW;
   vec3 glowColor = mix(uGlowColor, uOuterColor, smoothstep(0.1, 0.7, outside));
 
   vec3 light = (uLineColor * (magenta + wave) + uRingColor * cyan) * uLineStrength;

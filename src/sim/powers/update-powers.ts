@@ -5,12 +5,15 @@ import {
   type InputCommand,
   type PowerId,
   type SimEvent,
+  type SimState,
   type TrailState,
   type EntityId,
   type TruckState,
   type Vec3,
 } from "../types";
 import { POISON_SLOTS, type Truck, type TruckTuning } from "../vehicle/truck";
+
+import { applyFire, igniteTrucks } from "./ignite";
 
 const ticks = (seconds: number): number => Math.round(seconds / DT);
 
@@ -49,6 +52,7 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.drain) return "drain";
   if (tuning.toxic) return "toxic";
   if (tuning.stampede) return "stampede";
+  if (tuning.ignite) return "ignite";
   return undefined;
 };
 
@@ -60,7 +64,8 @@ export const cooldownOf = (tuning: TruckTuning): number =>
     tuning.cryo ??
     tuning.drain ??
     tuning.toxic ??
-    tuning.stampede
+    tuning.stampede ??
+    tuning.ignite
   )?.cooldownSeconds ?? 0;
 
 /** The time from the press to the end of a load, a charge or an active time, in seconds. */
@@ -71,7 +76,9 @@ export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.drain?.loadSeconds ??
   tuning.toxic?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
-  0;
+  (tuning.ignite
+    ? tuning.ignite.telegraphSeconds + tuning.ignite.activeSeconds
+    : 0);
 
 const pushPower = (
   state: Readonly<TruckState>,
@@ -263,6 +270,7 @@ const cryoPunch = (attacker: Truck, target: Truck): void => {
       cryo.freezeSeconds + cryo.freezeImmuneSeconds
     );
     state.chillTicks = 0;
+    state.fireTicks = 0;
     state.boostActive = false;
     return;
   }
@@ -418,12 +426,14 @@ const countDown = (state: TruckState): void => {
 
 /**
  * Releases the powers after the hits of this tick, applies the trails, and counts down the timers. Run it directly
- * after `resolveHits`. `trucks` is in ascending `EntityId` order, and the id of a truck is its index + 1.
+ * after `resolveHits`. `prev` is the state before this tick. `trucks` is in ascending `EntityId` order, and the id of a truck is its index + 1.
  */
 // AIDEV-NOTE: A loaded power (Thunder, Drain, Stampede) ends at a hit or at the end of the load. EMP releases at the end of
 // its charge. Cryo drops trail segments while it is active. Toxic poisons with each punch while it is active. The Thunder stun does not end a power.
+// Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (
   trucks: readonly Truck[],
+  prev: Readonly<SimState>,
   trails: TrailState[],
   combat: CombatTuning,
   events: SimEvent[]
@@ -453,10 +463,12 @@ export const updatePowers = (
       venomPunch(trucks, attacker, trucks[event.b - 1], events);
     }
   }
+  igniteTrucks(trucks, prev, count, events);
 
   for (const trail of trails) if (trail.ticks > 0) trail.ticks -= 1;
   applyTrails(trucks, trails);
   applyPoison(trucks, combat, events);
+  applyFire(trucks, combat, events);
 
   for (const truck of trucks) {
     const { state, tuning } = truck;

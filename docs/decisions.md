@@ -858,3 +858,40 @@ the arenas in the earlier decisions.
 - The Parking grows in steps of its bays: 4 more bays along X, and a single row of bays at each long wall.
 
 **Look at it again when:** the dev plays the arenas and the matches feel slow or empty.
+
+## D075 — Hades sets trucks on fire, and the fire spreads
+
+2026-12-22 · Accepted
+
+**Why:** no other power goes from truck to truck without its owner. The dev approved the plan and the new `PowerId`
+`ignite`, which is also in the `power` event. The code comes in phases, and the dev checks each phase.
+
+- A telegraph of 0.4 s, then 5 s in which each punch of at least 20 damage ignites the target. The cooldown is 14 s.
+- The fire burns for 5 s and takes 9% of the maximum HP in total, the same as one Venom Strike stack. It has no stacks. A
+  new punch only moves the end of the fire to 5 s from then.
+- A hit between a burning truck and a different truck gives the fire to the second truck, for the time that remains. It
+  does not spread below 1 s, and never to the Hades that owns the fire.
+- A repair, a freeze or the time ends the fire. An EMP ends the power, but not the fires. A shield halves the damage.
+- Hades gets the side pipes that bend up (idea 4 of "Truck Detail Ideas"). The pipes of Mammoth are horizontal.
+
+**Rejected:** a burn of 7.5% of the maximum HP. The dev selected 9%.
+
+**Look at it again when:** the dev plays Hades, or `balance.test.ts` shows that it wins too much.
+
+## D076 — Frost is a clear ice shark, Mammoth moves in Stampede, and the snowflake icons are gone
+
+2026-12-22 · Accepted
+
+**Why:** the dev asked for these looks. The paint must show the power and the state of a truck, without more icons.
+
+- Frost gets a pale blue back, white lower sides, a dark mouth with thick teeth and a faceted fin. It stays paler than
+  Thunder. The gills, the fin and the mouth show Cryo Mode.
+- Mammoth has one dim ground ring while idle, so that the bright circle shows the power.
+- The Mammoth trunk, tusks, ridge and eyes are separate meshes (`MammothRig`). They read only the power ticks and the
+  `power` event, so the sim and the golden hash do not change.
+- A frozen truck shows only its ice-white paint, and a chilled or slowed truck shows only its pale paint. The icons for
+  stun and lock stay.
+
+**Rejected:** a medium light blue back for Frost. The dev selected the very pale one.
+
+**Look at it again when:** a player does not see that a truck is frozen or chilled.

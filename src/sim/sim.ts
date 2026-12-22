@@ -194,7 +194,13 @@ export class Sim {
         this.events
       );
     }
-    updatePowers(this.trucks, this.curr.trails, this.combat, this.events);
+    updatePowers(
+      this.trucks,
+      this.prev,
+      this.curr.trails,
+      this.combat,
+      this.events
+    );
     burnTrucks(this.trucks, this.combat, this.events);
     detectLandings(this.prev, this.curr, this.combat.landing, this.events);
     collectPowerups(this.curr, this.arena, this.combat.powerups, this.events);

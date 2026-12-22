@@ -72,6 +72,7 @@ export class GroundLight {
     const dracula = type === "dracula";
     const toxic = type === "toxic";
     const mammoth = type === "mammoth";
+    const hades = type === "hades";
     const radius = halfLength * FOOTPRINT_FACTOR;
     const back = radius + GLOW_REACH;
     const front = halfLength + BEAM_REACH;
@@ -93,7 +94,7 @@ export class GroundLight {
                 ? ramps.blood[2]
                 : toxic
                   ? ramps.toxic[1]
-                  : mammoth
+                  : mammoth || hades
                     ? ramps.hazard[1]
                     : ramps.magenta[1]
         ),
@@ -106,7 +107,9 @@ export class GroundLight {
               ? ramps.toxic[2]
               : mammoth
                 ? ramps.bone[0]
-                : ramps.cyan[2]
+                : hades
+                  ? ramps.blood[1]
+                  : ramps.cyan[2]
         ),
       },
       uGlowColor: {
@@ -119,7 +122,7 @@ export class GroundLight {
                 ? ramps.blood[0]
                 : toxic
                   ? ramps.toxic[0]
-                  : mammoth
+                  : mammoth || hades
                     ? ramps.hazard[0]
                     : ramps.magenta[0]
         ),
@@ -136,13 +139,28 @@ export class GroundLight {
                   ? ramps.teal[0]
                   : mammoth
                     ? ramps.brown[1]
-                    : ramps.violet[1]
+                    : hades
+                      ? ramps.hazard[0]
+                      : ramps.violet[1]
         ),
       },
       // 0: the rune circle. 1: the Thunder hex ring with a bolt. 2: the Frost crystal hexagon with a snowflake.
       // 3: the Dracula blood pool with ripples and a bat. 4: the Toxic hex ring with a trefoil.
+      // 5: the Hades ring, broken by eight cracks. 6: the rune circle, but one dim ring while Mammoth is idle.
       uSymbol: {
-        value: thunder ? 1 : frost ? 2 : dracula ? 3 : toxic ? 4 : 0,
+        value: thunder
+          ? 1
+          : frost
+            ? 2
+            : dracula
+              ? 3
+              : toxic
+                ? 4
+                : hades
+                  ? 5
+                  : mammoth
+                    ? 6
+                    : 0,
       },
       uLoad: { value: 0 },
       uBeamColor: { value: new Color(ramps.cyan[1]) },

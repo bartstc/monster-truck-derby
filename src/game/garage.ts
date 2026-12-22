@@ -6,7 +6,11 @@ import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { createMovableStates } from "@/sim/obstacles/movables";
-import { createTrails, powerOf } from "@/sim/powers/update-powers";
+import {
+  activeSecondsOf,
+  createTrails,
+  powerOf,
+} from "@/sim/powers/update-powers";
 import { type PadState, type SimState } from "@/sim/types";
 import { createTruckState, type TruckTuning } from "@/sim/vehicle/truck";
 import { useSetupStore } from "@/ui/stores/setup-store";
@@ -122,7 +126,14 @@ export class Garage {
       for (const wheel of truck.wheels) wheel.contact = true;
       state.trucks = [truck];
     }
-    this.renderer.spawnTruck(TRUCK_ID, structuredClone(tuning.body), type);
+    this.renderer.spawnTruck(
+      TRUCK_ID,
+      structuredClone(tuning.body),
+      type,
+      Math.round(
+        (tuning.ignite?.activeSeconds ?? tuning.stampede?.loadSeconds ?? 0) / DT
+      )
+    );
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
@@ -182,19 +193,25 @@ export class Garage {
     const power = powerOf(tuning);
     if (!power) return;
     const {
-      demoSeconds,
-      loadSeconds,
+      demoSeconds: baseSeconds,
+      loadSeconds: baseLoad,
       trailSegments,
       trailRadius,
       trailSpacing,
     } = garageData.demo;
     const { yaw } = this;
+    // Ignite and Stampede have steps in their look, so they run for their real time.
+    const real = tuning.ignite ?? tuning.stampede;
+    const loadSeconds = real ? activeSecondsOf(tuning) : baseLoad;
+    const demoSeconds = baseSeconds - baseLoad + loadSeconds;
     const phase = seconds % demoSeconds;
     const loaded = phase < loadSeconds;
     const trail = power === "cryo";
     const truck = this.curr.trucks[0];
     for (const state of [this.prev, this.curr]) {
-      state.trucks[0].powerTicks = loaded ? 1 : 0;
+      state.trucks[0].powerTicks = loaded
+        ? Math.ceil((loadSeconds - phase) / DT)
+        : 0;
       for (let i = 0; i < state.trails.length; i++) {
         const segment = state.trails[i];
         const on = trail && loaded && i < trailSegments;
@@ -210,11 +227,13 @@ export class Garage {
     const demo = Math.floor(seconds / demoSeconds);
     if (loaded || demo === this.demo) return;
     this.demo = demo;
+    // Ignite has no release: its ring is at the target of a punch.
+    if (tuning.ignite) return;
     const radius =
       tuning.thunder?.radius ??
       tuning.emp?.radius ??
       tuning.stampede?.radius ??
       0;
-    this.renderer.power(power, truck.pos, radius, tick);
+    this.renderer.power(TRUCK_ID, power, truck.pos, radius, tick);
   }
 }

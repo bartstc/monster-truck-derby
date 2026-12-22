@@ -126,6 +126,7 @@ export interface TruckTuning {
   drain?: DrainTuning;
   toxic?: ToxicTuning;
   stampede?: StampedeTuning;
+  ignite?: IgniteTuning;
 }
 
 /** EMP Pulse: a charge, then a pulse that cancels the powers of the trucks in range and locks them. */
@@ -195,6 +196,25 @@ export interface StampedeTuning {
   areaSpeed: number;
   /** The upward part of a push, as a share of its speed. */
   upShare: number;
+}
+
+/** Ignite: after a telegraph, each punch in the active time sets the target on fire. A crash passes the fire on. */
+export interface IgniteTuning {
+  /** The time from the press to the active time. A punch in this time does not ignite. */
+  telegraphSeconds: number;
+  activeSeconds: number;
+  cooldownSeconds: number;
+  /** A hit with less damage does not ignite and does not pass the fire on. */
+  minDamage: number;
+  burnSeconds: number;
+  /** The share of the maximum HP of the target, each second. */
+  damageShare: number;
+  /** False: only a punch ignites. */
+  spread: boolean;
+  /** A fire with less time than this does not go to a different truck. */
+  spreadMinRemainingSeconds: number;
+  /** The radius of the effect at an ignition. It does not change who burns. In m. */
+  radius: number;
 }
 
 /** Thunder Punch: the next hit in the load time stuns the target and the trucks near it. */
@@ -336,6 +356,9 @@ export const createTruckState = (
     poisonOwners: Array.from({ length: POISON_SLOTS }, () => 0),
     poisonDealt: 0,
     healBlocked: 0,
+    fireTicks: 0,
+    fireOwner: 0,
+    fireDealt: 0,
   };
 };
 
@@ -474,4 +497,7 @@ export const copyTruckState = (
   }
   out.poisonDealt = from.poisonDealt;
   out.healBlocked = from.healBlocked;
+  out.fireTicks = from.fireTicks;
+  out.fireOwner = from.fireOwner;
+  out.fireDealt = from.fireDealt;
 };

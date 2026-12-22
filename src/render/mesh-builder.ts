@@ -339,6 +339,20 @@ export class MeshBuilder {
   }
 }
 
+/** A builder that scales the model chassis to the size of the truck. */
+export const createScaledBuilder = (
+  atlas: PaintAtlas,
+  size: BodySize
+): MeshBuilder => {
+  const mesh = new MeshBuilder(atlas);
+  mesh.transform.makeScale(
+    size.halfWidth / MODEL_HALF_SIZE.x,
+    size.halfHeight / MODEL_HALF_SIZE.y,
+    size.halfLength / MODEL_HALF_SIZE.z
+  );
+  return mesh;
+};
+
 export const range = (from: number, to: number, steps: number): number[] =>
   Array.from({ length: steps + 1 }, (_, i) =>
     MathUtils.lerp(from, to, i / steps)

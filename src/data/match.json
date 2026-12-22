@@ -51,6 +51,12 @@
       "name": "Mammoth",
       "power": "Stampede",
       "powerText": "The next hit in 4 s throws the target away and pushes the trucks near it."
+    },
+    {
+      "type": "hades",
+      "name": "Hades",
+      "power": "Ignite",
+      "powerText": "For 5 s, your hits set trucks on fire. A burning truck passes the fire on in a crash."
     }
   ]
 }

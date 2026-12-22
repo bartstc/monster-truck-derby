@@ -93,5 +93,24 @@
     "loopPeakDb": -4,
     "strikePeakDb": -1,
     "strikeDb": 6
+  },
+  "ignite": {
+    "volume": 0.9,
+    "duck": {
+      "db": 4,
+      "seconds": 0.35
+    },
+    "crash": true,
+    "strikeEndsLoop": false,
+    "takes": {
+      "loop": 2,
+      "strike": 3
+    },
+    "fadeSeconds": 0.3,
+    "hearingMeters": 30,
+    "farLoudness": 0.25,
+    "loopPeakDb": -9,
+    "strikePeakDb": -3,
+    "strikeDb": -4
   }
 }
