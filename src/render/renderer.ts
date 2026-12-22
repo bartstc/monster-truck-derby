@@ -20,6 +20,7 @@ import bunkerPaint from "@/data/truck-paint/bunker.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import frostPaint from "@/data/truck-paint/frost.json";
 import hadesPaint from "@/data/truck-paint/hades.json";
+import hornetPaint from "@/data/truck-paint/hornet.json";
 import junkburnerPaint from "@/data/truck-paint/junkburner.json";
 import mammothPaint from "@/data/truck-paint/mammoth.json";
 import thunderPaint from "@/data/truck-paint/thunder.json";
@@ -399,6 +400,10 @@ export class Renderer {
       legend: { ...truckPaint.legend, ...bunkerPaint.legend },
       maps: { ...truckPaint.maps, ...bunkerPaint.maps },
     };
+    const hornet = {
+      legend: { ...truckPaint.legend, ...hornetPaint.legend },
+      maps: { ...truckPaint.maps, ...hornetPaint.maps },
+    };
     this.paints = {
       junkburner: this.createPaint(composePaintAtlas(junkburner, ramps)),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
@@ -406,6 +411,7 @@ export class Renderer {
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
       hades: this.createPaint(composePaintAtlas(hades, ramps)),
       bunker: this.createPaint(composePaintAtlas(bunker, ramps)),
+      hornet: this.createPaint(composePaintAtlas(hornet, ramps)),
     };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
@@ -487,7 +493,7 @@ export class Renderer {
 
   /**
    * Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a
-   * transition. `activeTicks` is the active time of Ignite or Brace, or the load time of Stampede, or 0.
+   * transition. `activeTicks` is the active time of Ignite or Brace, or the load time of Stampede or Sting, or 0.
    */
   spawnTruck(
     id: EntityId,
@@ -727,6 +733,8 @@ export class Renderer {
     const view = this.trucks.get(owner)?.view;
     if (!view) return;
     view.bunker?.hit(tick);
+    view.hornet?.hit(tick);
+    if (power === "sting") this.powerParticles.vent(view, tick * DT);
     if (power !== "stampede") return;
     view.mammoth?.hit(tick);
     this.powerParticles.chunks(view, pos, tick * DT);

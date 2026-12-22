@@ -126,6 +126,7 @@ export interface TruckTuning {
   stampede?: StampedeTuning;
   ignite?: IgniteTuning;
   brace?: BraceTuning;
+  sting?: StingTuning;
 }
 
 /** Brace: after a telegraph, the armor blocks a part of each ram and gives a part of it back to the attacker. */
@@ -140,6 +141,20 @@ export interface BraceTuning {
   reflectShare: number;
   /** A hit with less damage is also blocked, but it sends no event. */
   minDamage: number;
+}
+
+/** Sting: the next punch at the side or the rear in the load time gives more damage and fills the boost. */
+export interface StingTuning {
+  loadSeconds: number;
+  cooldownSeconds: number;
+  missCooldownShare: number;
+  /** A hit with less damage, before the bonus, does not use the power. */
+  minDamage: number;
+  damageFactor: number;
+  /** The cosine of the angle at the nose of the target. A punch from inside this cone is a front hit. */
+  frontDot: number;
+  /** The share of the full boost that a sting adds. */
+  boostRefill: number;
 }
 
 /** Full Send: a short charge, then a launch in the direction of the nose. */

@@ -27,6 +27,8 @@ import {
   HADES_FLAME_LEAN_RAD,
   HADES_HEAT_STEPS,
 } from "./hades-geometry";
+import { HORNET_EXHAUST, HORNET_FLAME_TURN_RAD } from "./hornet-geometry";
+import { HornetRig } from "./hornet-rig";
 import { JunkburnerRig } from "./junkburner-rig";
 import {
   EFFECT_LAYER,
@@ -136,6 +138,7 @@ export class TruckView {
   readonly mammoth?: MammothRig;
   readonly junkburner?: JunkburnerRig;
   readonly bunker?: BunkerRig;
+  readonly hornet?: HornetRig;
   private readonly dipped: Object3D[] = [];
 
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
@@ -164,7 +167,7 @@ export class TruckView {
     type: string,
     /**
      * Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time.
-     * Bunker: the active time of Brace.
+     * Bunker: the active time of Brace. Hornet: the load time of Sting.
      */
     private readonly activeTicks: number
   ) {
@@ -184,7 +187,13 @@ export class TruckView {
     const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
     this.geometries = [body, ...wheels, strut, flame, lamps];
 
-    const pipeEnd = hades ? HADES_EXHAUST : mammoth ? MAMMOTH_EXHAUST : null;
+    const pipeEnd = hades
+      ? HADES_EXHAUST
+      : mammoth
+        ? MAMMOTH_EXHAUST
+        : type === "hornet"
+          ? HORNET_EXHAUST
+          : null;
     this.exhaust = pipeEnd
       ? new Vector3(
           (pipeEnd[0] * size.halfWidth) / MODEL_HALF_SIZE.x,
@@ -232,6 +241,15 @@ export class TruckView {
         this.jets.push(jet);
         this.flames.add(jet);
       }
+    } else if (type === "hornet") {
+      // The flames go up a little. The group keeps the pitch of the body apart from this angle.
+      this.flames = new Object3D();
+      const jet = new Mesh(flame, glowMaterial);
+      jet.layers.set(EFFECT_LAYER);
+      jet.position.set(0, this.exhaust.y, this.exhaust.z);
+      jet.rotation.x = HORNET_FLAME_TURN_RAD;
+      this.jets.push(jet);
+      this.flames.add(jet);
     } else {
       this.flames = new Mesh(flame, glowMaterial);
       this.flames.position.z = this.exhaust.z;
@@ -332,6 +350,18 @@ export class TruckView {
         rig.object
       );
     }
+    if (type === "hornet") {
+      const rig = new HornetRig(size, ramps, atlas, glowMaterial, activeTicks);
+      this.hornet = rig;
+      this.object.add(rig.object);
+      this.dipped.push(
+        bodyMesh,
+        hiddenBody,
+        this.flames,
+        this.brakeLamps,
+        rig.object
+      );
+    }
     if (type === "frost") {
       const fin = createFrostFinGlowGeometry(size, ramps, atlas);
       this.geometries.push(fin);
@@ -420,6 +450,7 @@ export class TruckView {
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
     this.updateBunker(curr, wreck, tick);
+    this.updateHornet(curr, wreck, tick);
   }
 
   /** The body tilts in the charge and at the launch, and it is longer for a moment. The wheels stay on the floor. */
@@ -447,6 +478,19 @@ export class TruckView {
     if (!bunker) return;
     bunker.update(powerTicks, powerCooldownTicks, wreck, tick);
     for (const part of dipped) part.position.y = bunker.dip;
+  }
+
+  /** The nose is low and the body trembles while Sting is loaded. The nose jumps up at the release. */
+  private updateHornet(
+    { powerTicks, powerCooldownTicks }: Readonly<TruckState>,
+    wreck: boolean,
+    tick: number
+  ): void {
+    const { hornet, dipped } = this;
+    if (!hornet) return;
+    hornet.update(powerTicks, powerCooldownTicks, wreck, tick);
+    for (const part of dipped) part.rotation.x = hornet.pitch;
+    hornet.object.position.y = hornet.lift;
   }
 
   /** The body goes down a little at each stomp. The wheels stay on the floor. */
@@ -526,6 +570,7 @@ export class TruckView {
     this.mammoth?.dispose();
     this.junkburner?.dispose();
     this.bunker?.dispose();
+    this.hornet?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
     this.arcs?.dispose();

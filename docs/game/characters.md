@@ -214,10 +214,32 @@ A rolling block of concrete. Role: defense. It wins when the enemy attacks at th
   bolts of the vault come out and the body goes down. Then amber lock lamps light. A blocked hit makes the plates flash and sends sparks. The lamps blink in the last
   0.75 s, and then the plates close.
 
+## Hornet (`hornet`) — built
+
+A light desert racer with a tube frame. Role: hit and run (D081).
+
+- **Power: Sting.** The next punch in 4 s into the side or the rear does 50% more damage and fills the boost.
+- **Cooldown:** 10 s after a punch, and 50% of it after a load time without a punch.
+- **Limits:** a punch into the front (within 45° of the nose of the target) is normal, but uses the power. A crush gets no bonus.
+- **Weakness:** very light, so a front crash hurts it. A target that turns its nose to it is safe from the bonus.
+- **Tuning:** 2500 kg, 35 m/s and 16500 N for each rear wheel.
+- **Look** (`hornet-geometry.ts`): amber and yellow paint over a dark violet sill, with a thin light line between them. A
+  thick tube frame, a spare wheel at the rear, two air tanks on the bed, a short front spoiler, a low hood scoop and four
+  round roof lamps (idea 3 of "Truck Detail Ideas"). The form is streamlined: a low nose, a low roof, a flat windshield and a long
+  slope from the roof to the tail. Two pale exhaust pipes turn up at the rear, and the nitro flames follow them. A rear spoiler on two end plates, a diagonal brace in the frame, the race number 8 on
+  the doors, violet slashes at the rear and one chevron on the hood. It has no flag, because a thin part flickers.
+  - Idle: a band of light runs along the tanks while Sting is ready. The tanks are dark in the cooldown.
+  - Wheels: a dark violet rim with an amber ring, and 8 narrow paddles.
+  - Tail lights: two high, narrow red lamps.
+  - Ground symbol: three arcs that turn fast, with a thick head and a thin tail. They are brighter while Sting is loaded.
+- **Power look** (`HornetRig`): the roof lamps start one after the other, and then a dark lamp runs from side to side. Three
+  bands of light on each tank show the time that is left. The nose is low and trembles. At the hit, air jets come out at the
+  rear and the nose jumps.
+
 ## Truck Detail Ideas
 
 These are ideas of the dev. Idea 4 is built on Mammoth with horizontal pipes. Hades gets the version with pipes that
-bend up. The dev keeps ideas 1, 2, 3 and 5 for the next trucks.
+bend up. Hornet has idea 3. The dev keeps ideas 1, 2 and 5 for the next trucks.
 
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
@@ -237,10 +259,10 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 
 ## Power Implementation
 
-`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `brace.ts` changes the damage of a hit in `resolve-hits.ts`. The numbers are in the power field of each file in
+`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `brace.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
-- **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge and then the launch (Full Send), or the active
+- **Timers.** `powerTicks` counts the load (Thunder, Stampede, Sting), the charge and then the launch (Full Send), or the active
   time (Cryo, and Ignite and Brace with their telegraph).
 - **Full Send.** `full-send.ts` has the charge, the launch and the overspeed. `launchX` and `launchZ` keep the direction
   from the launch until the truck is at its usual top speed again. The boost gives no start impulse in this time.
@@ -273,7 +295,7 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   paint and no status icon. Small amber bolts jump around a stunned truck, besides the bolt icon. These looks
   are only in `render/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
-  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite and Brace, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Brace and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 

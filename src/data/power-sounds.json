@@ -104,5 +104,24 @@
     "loopPeakDb": -5,
     "strikePeakDb": -1,
     "strikeDb": 3
+  },
+  "sting": {
+    "volume": 0.9,
+    "duck": {
+      "db": 5,
+      "seconds": 0.3
+    },
+    "crash": true,
+    "strikeEndsLoop": true,
+    "takes": {
+      "loop": 2,
+      "strike": 3
+    },
+    "fadeSeconds": 0.1,
+    "hearingMeters": 30,
+    "farLoudness": 0.25,
+    "loopPeakDb": -7,
+    "strikePeakDb": -1,
+    "strikeDb": 3
   }
 }

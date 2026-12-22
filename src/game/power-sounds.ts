@@ -4,6 +4,7 @@ import { fullSendRecipe } from "@/audio/full-send-sound";
 import { igniteRecipe } from "@/audio/ignite-sound";
 import { type PowerRecipe } from "@/audio/power-sound";
 import { stampedeRecipe } from "@/audio/stampede-sound";
+import { stingRecipe } from "@/audio/sting-sound";
 import { thunderRecipe } from "@/audio/thunder-sound";
 import powerSoundsData from "@/data/power-sounds.json";
 import thunderSoundData from "@/data/thunder-sound.json";
@@ -61,5 +62,9 @@ export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
   brace: {
     ...powerSoundsData.brace,
     recipe: (s) => braceRecipe(powerSoundsData.brace, s),
+  },
+  sting: {
+    ...powerSoundsData.sting,
+    recipe: (s) => stingRecipe(powerSoundsData.sting, s),
   },
 };
