@@ -1,4 +1,3 @@
-import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
 import garageData from "@/data/garage.json";
 import renderData from "@/data/render.json";
@@ -11,6 +10,7 @@ import { type PadState, type SimState } from "@/sim/types";
 import { createTruckState, type TruckTuning } from "@/sim/vehicle/truck";
 import { useSetupStore } from "@/ui/stores/setup-store";
 
+import { createArenaScene } from "./arenas";
 import { TRUCK_TYPES } from "./truck-types";
 
 const TRUCK_ID = 1;
@@ -25,7 +25,7 @@ const restY = ({ body, suspension }: TruckTuning): number =>
  */
 // AIDEV-NOTE: Only presentation. The state is not a sim state, so `Math.sin` is correct here.
 export class Garage {
-  private readonly arena: ArenaData = structuredClone(junkyard);
+  private readonly arena: ArenaData;
   private readonly renderer: Renderer;
   private readonly prev: SimState;
   private readonly curr: SimState;
@@ -44,11 +44,13 @@ export class Garage {
   private dragMoved = false;
   private spinning = true;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, arenaId: string) {
     const { viewHeight } = garageData;
+    const scene = createArenaScene(arenaId);
+    this.arena = scene.arena;
     this.renderer = new Renderer(
       container,
-      this.arena,
+      scene,
       { ...cameraData, viewHeight, fastViewHeight: viewHeight },
       { ...structuredClone(renderData), ...createWeather(DEFAULT_WEATHER) }
     );

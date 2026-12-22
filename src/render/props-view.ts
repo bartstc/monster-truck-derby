@@ -39,6 +39,8 @@ export interface PropsData {
     /** The height of the floor of the prop, for a pile. The default is 0. */
     y?: number;
   }[];
+  /** The look of the floor: "dirt" or the default tiles. */
+  floor?: string;
 }
 
 /** All objects that a truck cannot touch. One instanced mesh for each shape. */

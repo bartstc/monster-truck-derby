@@ -1,8 +1,18 @@
 import junkyard from "@/data/arenas/junkyard.json";
+import parking from "@/data/arenas/parking.json";
+import stadium from "@/data/arenas/stadium.json";
 
 import styles from "./Minimap.module.css";
 import { MAP_FIELDS, useMapStore } from "./stores/map-store";
+import { useSetupStore } from "./stores/setup-store";
 
+// AIDEV-NOTE: One scale fits both arenas: the Junkyard half diagonal is 70.7 m, and the Stadium radius is 70 m. A bigger arena needs a scale for each arena.
+interface MapArena {
+  halfSize: number;
+  blocks: { x: number; z: number; halfWidth: number; halfLength: number }[];
+  round?: { radius: number };
+}
+const ARENAS: Record<string, MapArena> = { junkyard, parking, stadium };
 const SIZE = 144;
 const CENTER = SIZE / 2;
 /** The bezel, the ticks and the glass around the radar. */
@@ -26,7 +36,9 @@ const toMap = (x: number, z: number): [number, number] => [
 export const Minimap = () => {
   useMapStore((state) => state.version);
   const { trucks } = useMapStore.getState();
-  const half = junkyard.halfSize;
+  const arenaId = useSetupStore((state) => state.arenaId);
+  const arena = ARENAS[arenaId] ?? junkyard;
+  const half = arena.halfSize;
   const dots = [];
   for (let i = 0; i + MAP_FIELDS <= trucks.length; i += MAP_FIELDS) {
     const [x, y] = toMap(trucks[i], trucks[i + 1]);
@@ -68,14 +80,18 @@ export const Minimap = () => {
       ))}
       <circle className={styles.screen} cx={CENTER} cy={CENTER} r={RADAR} />
       <g transform={ARENA_TRANSFORM} shapeRendering="crispEdges">
-        <rect
-          className={styles.arena}
-          x={-half}
-          y={-half}
-          width={half * 2}
-          height={half * 2}
-        />
-        {junkyard.blocks.map((b) => (
+        {arena.round ? (
+          <circle className={styles.arena} r={arena.round.radius} />
+        ) : (
+          <rect
+            className={styles.arena}
+            x={-half}
+            y={-half}
+            width={half * 2}
+            height={half * 2}
+          />
+        )}
+        {arena.blocks.map((b) => (
           <rect
             key={`${b.x},${b.z}`}
             className={styles.block}

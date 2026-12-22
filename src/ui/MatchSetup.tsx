@@ -7,6 +7,7 @@ import { type Difficulty, useSetupStore } from "./stores/setup-store";
 
 const MAX_BOTS = 7;
 const TRUCK_NAMES = matchData.trucks.map((t) => t.name);
+const ARENA_NAMES = matchData.arenas.map((a) => a.name);
 const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
 
 interface TruckFile {
@@ -111,14 +112,18 @@ export const MatchSetup = () => {
     bots,
     truckType,
     difficulty,
+    arenaId,
     maxHp,
     setBots,
     setTruckType,
     setDifficulty,
+    setArenaId,
     setMaxHp,
   } = useSetupStore();
   const truckName =
     matchData.trucks.find((t) => t.type === truckType)?.name ?? TRUCK_NAMES[0];
+  const arenaName =
+    matchData.arenas.find((a) => a.id === arenaId)?.name ?? ARENA_NAMES[0];
   const [open, setOpen] = useState(true);
 
   return (
@@ -143,6 +148,15 @@ export const MatchSetup = () => {
             }}
           />
           <TruckCard type={truckType} />
+          <Choice
+            label="Arena"
+            values={ARENA_NAMES}
+            value={arenaName}
+            onChange={(name) => {
+              const arena = matchData.arenas.find((a) => a.name === name);
+              if (arena) setArenaId(arena.id);
+            }}
+          />
           <Choice
             label="Bots"
             values={Array.from({ length: MAX_BOTS }, (_, i) => i + 1)}

@@ -2,7 +2,6 @@ import { DriveSound } from "@/audio/drive-sound";
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
 import aiData from "@/data/ai.json";
-import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
 import driveSoundData from "@/data/drive-sound.json";
@@ -13,7 +12,7 @@ import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
-import { Renderer } from "@/render/renderer";
+import { type ArenaScene, Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
@@ -35,6 +34,7 @@ import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
 
+import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
 import { TRUCK_TYPES } from "./truck-types";
@@ -48,7 +48,10 @@ const HUD_TICKS = 6;
 /** Connects the layers and owns the frame loop. */
 export class Game {
   // Copies, because the tuning panel changes them.
-  private readonly arena: ArenaData = structuredClone(junkyard);
+  private readonly scene: ArenaScene = createArenaScene(
+    useSetupStore.getState().arenaId
+  );
+  private readonly arena: ArenaData = this.scene.arena;
   /** The tuning of each truck type, by the name of its file. */
   private readonly truckTunings: Record<string, TruckTuning> =
     structuredClone(TRUCK_TYPES);
@@ -99,7 +102,7 @@ export class Game {
   private disposed = false;
 
   constructor(container: HTMLElement) {
-    this.renderer = new Renderer(container, this.arena, this.cameraTuning, {
+    this.renderer = new Renderer(container, this.scene, this.cameraTuning, {
       ...this.renderTuning,
       ...this.weather,
     });

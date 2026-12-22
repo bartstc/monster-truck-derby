@@ -670,3 +670,24 @@ not in the hash material, so the golden hash does not change.
 **Rejected:** a `hit` event with `b = 0` for a wall, because the results count each `hit` as damage of a truck. Audio
 that finds wall hits from the speed change of the truck, because it would guess what the sim already knows. CC-BY files,
 because the project uses only assets without attribution.
+
+## D067 — Each arena has its own palette, and the menu selects the arena
+
+2026-12-21 · Proposed
+
+**Why:** the dev wants a sunny dirt stadium (reference: a demolition game with a sand floor, barrels, tire stacks and
+mounds) and keeps the neon junkyard as the default. D040 stays valid for the junkyard. The arena is a choice in the menu
+(`arenaId` in `setup-store`, `arenas` in `match.json`). `src/game/arenas.ts` gives the arena data, the props and the
+palette for an id. `dirt-day.json` has the same ramp names as `neon-night.json`, so the code that reads `ramps.cyan` or
+`ramps.chrome` needs no change. Only `ink`, `navy`, the darkest `violet` and `chrome` have new colors. The trucks keep
+their neon colors. The UI keeps `neon-night`, because the CSS variables come from it. The Stadium is a new
+`ArenaData` with a round floor: `round` in `ArenaData` gives radius 70, a valley (radius 25, depth 3), a banked ring
+(12 m wide, 6 m high) and a wall. One Rapier `trimesh` and the render meshes come from the same height profile in
+`src/lib/round-arena.ts`. Bots stay off the bank (`blocked()` in `bots.ts`). Wall damage ignores contacts with a
+normal that is not near-vertical, so the bank causes no damage. The Stadium has 8 spawns and 4 pads on a ring. The Parking arena (a mall lot) is a square arena of 100×100 m with the palette `asphalt-day.json`, the floor look `"asphalt"` (parking bays and a dashed yellow line), one ramp and four blocks. A rectangle is not possible, because `halfSize` is one value.
+
+**Rejected:** new ramp names for the dirt colors (`sand`, `dirt`), because each system that reads a ramp by name would need
+a branch. Added ramps in `neon-night.json`, because the junkyard colors could jump to a new nearest color (D041). The dev
+chose separate palettes.
+
+**Look at it again when:** The dev sees the Stadium in the build, or a third arena needs a third palette.
