@@ -1,19 +1,18 @@
-import { DriveSound } from "@/audio/drive-sound";
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
+import { TruckSounds } from "@/audio/truck-sounds";
 import aiData from "@/data/ai.json";
-import junkyard from "@/data/arenas/junkyard.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
-import driveSoundData from "@/data/drive-sound.json";
 import engineSoundData from "@/data/engine-sound.json";
 import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
+import truckSoundsData from "@/data/truck-sounds.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
-import { Renderer } from "@/render/renderer";
+import { type ArenaScene, Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
@@ -35,6 +34,7 @@ import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
 
+import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
 import { TRUCK_TYPES } from "./truck-types";
@@ -48,7 +48,10 @@ const HUD_TICKS = 6;
 /** Connects the layers and owns the frame loop. */
 export class Game {
   // Copies, because the tuning panel changes them.
-  private readonly arena: ArenaData = structuredClone(junkyard);
+  private readonly scene: ArenaScene = createArenaScene(
+    useSetupStore.getState().arenaId
+  );
+  private readonly arena: ArenaData = this.scene.arena;
   /** The tuning of each truck type, by the name of its file. */
   private readonly truckTunings: Record<string, TruckTuning> =
     structuredClone(TRUCK_TYPES);
@@ -58,7 +61,7 @@ export class Game {
   private readonly weather = createWeather(DEFAULT_WEATHER);
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly impactTuning = structuredClone(impactSoundData);
-  private readonly driveTuning = structuredClone(driveSoundData);
+  private readonly truckSoundsTuning = structuredClone(truckSoundsData);
   private readonly aiTuning = structuredClone(aiData);
   private readonly params = readMatchParams(window.location.search);
 
@@ -66,7 +69,7 @@ export class Game {
   private readonly renderer: Renderer;
   private readonly engineSound: EngineSound;
   private readonly impactSound: ImpactSound;
-  private readonly driveSound: DriveSound;
+  private readonly truckSounds: TruckSounds;
   /** The picture stays the same until this time, in ms. */
   private hitstopUntilMs = 0;
   private nowMs = 0;
@@ -99,7 +102,7 @@ export class Game {
   private disposed = false;
 
   constructor(container: HTMLElement) {
-    this.renderer = new Renderer(container, this.arena, this.cameraTuning, {
+    this.renderer = new Renderer(container, this.scene, this.cameraTuning, {
       ...this.renderTuning,
       ...this.weather,
     });
@@ -107,10 +110,13 @@ export class Game {
       this.truckTunings.default,
       this.soundTuning
     );
-    this.impactSound = new ImpactSound(this.impactTuning);
-    this.driveSound = new DriveSound(
+    this.impactSound = new ImpactSound(
       this.engineSound.context,
-      this.driveTuning
+      this.impactTuning
+    );
+    this.truckSounds = new TruckSounds(
+      this.engineSound.context,
+      this.truckSoundsTuning
     );
   }
 
@@ -129,9 +135,8 @@ export class Game {
     cancelAnimationFrame(this.frameId);
     this.keyboard.dispose();
     this.debugTools?.dispose();
-    this.driveSound.dispose();
+    this.truckSounds.dispose();
     this.engineSound.dispose();
-    this.impactSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
   }
@@ -210,13 +215,16 @@ export class Game {
         render: this.renderTuning,
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
-        driveSound: this.driveTuning,
+        truckSounds: this.truckSoundsTuning,
         ai: this.aiTuning,
       },
       weather: this.weather,
       arena: this.arena,
       onRespawn: () => {
         this.respawn().catch(console.error);
+      },
+      onTestCrash: () => {
+        this.impactSound.hit(null, 60000, 0, useSoundStore.getState().muted);
       },
     });
   }
@@ -367,23 +375,31 @@ export class Game {
   private react(event: Readonly<SimEvent>, tick: number): void {
     const { muted } = useSoundStore.getState();
     if (event.t === "landed" && event.e === PLAYER_ID) {
-      this.impactSound.land(event.fallSpeed, muted);
+      this.truckSounds.land(event.fallSpeed, muted);
     }
     if (event.t === "pickup") this.renderer.pickup(event.e, event.kind, tick);
     if (event.t === "power") {
       this.renderer.power(event.power, event.pos, event.radius, tick);
       if (event.power === "drain") this.bite(event.e, tick);
     }
+    if (event.t === "eliminated") {
+      const pos = this.sim?.curr.trucks.find((t) => t.id === event.e)?.pos;
+      if (pos) this.truckSounds.destroyed(this.playerDistance(pos), muted);
+    }
     if (event.t === "wallHit") {
+      if (event.e === PLAYER_ID) this.truckSounds.contact(event.impulse);
       const distance = this.playerDistance(event.pos);
-      this.impactSound.wallHit(event.impulse, distance, muted);
+      this.impactSound.wallHit(-1 - event.e, event.impulse, distance, muted);
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);
+    // AIDEV-NOTE: The sim can send one hit for each truck of a pair, so the key is the same for both orders.
+    const pair = Math.min(event.a, event.b) * 1024 + Math.max(event.a, event.b);
     const distance = this.playerDistance(event.pos);
-    this.impactSound.hit(event.impulse, distance, muted);
+    this.impactSound.hit(pair, event.impulse, distance, muted);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
+    if (player) this.truckSounds.contact(event.impulse);
     if (!player || (event.dmg < largeHitDamage && !event.crush)) return;
     this.renderer.impact(Math.min(1, event.dmg / (largeHitDamage * 2.5)));
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
@@ -403,7 +419,13 @@ export class Game {
     const { muted } = useSoundStore.getState();
     const silent = muted || truck.hp === 0;
     this.engineSound.update(prevTruck, truck, this.command.throttle, silent);
-    this.driveSound.update(truck, this.command.handbrake, muted);
+    this.truckSounds.update(
+      truck,
+      this.command.throttle,
+      this.command.handbrake,
+      this.engineSound.rpmShare,
+      muted
+    );
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();

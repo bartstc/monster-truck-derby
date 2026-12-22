@@ -1,73 +1,24 @@
 {
-  "loop": {
-    "weakBankLoudness": 0.25,
-    "loudnessJitter": 0.4,
-    "timeJitterShare": 0.12,
-    "attackShare": 0.012,
-    "decayShare": 0.3,
-    "ringCycles": 3,
-    "ringShare": 0.6
-  },
   "mix": {
-    "volume": 0.3,
-    "idleLoudness": 0.7,
-    "noiseShare": 0.35,
-    "idleRpm": 800,
-    "redlineRpm": 4600,
+    "volume": 0.52,
+    "idleRpm": 850,
+    "redlineRpm": 6000,
     "throttleRpm": 500,
     "gearShare": 0.3,
     "gearDropShare": 0.4,
     "gearRecoverShare": 0.12,
-    "idleDrive": 2,
-    "throttleDrive": 6,
-    "idleCutoffHz": 1100,
-    "throttleCutoffHz": 5000,
-    "bodyHz": 140,
-    "bodyDb": 8,
-    "growlHz": 420,
-    "growlDb": 5,
-    "rpmSmoothingSeconds": 0.12,
-    "smoothingSeconds": 0.05,
-    "noiseHz": 1800,
-    "subShare": 0.5,
-    "whineShare": 0.02,
-    "whineRatio": 40,
-    "lopeDepth": 0.45,
-    "lopeRatio": 0.25,
-    "crackleShare": 0.5,
-    "rumbleShare": 0.6,
-    "limiterDepth": 0.6,
-    "limiterHz": 16
+    "smoothingSeconds": 0.05
   },
-  "recorded": {
-    "loops": [
-      {
-        "url": "/assets/audio/engine-monster-540/monster-540-800.ogg",
-        "rpm": 800
-      },
-      {
-        "url": "/assets/audio/engine-monster-540/monster-540-1160.ogg",
-        "rpm": 1160
-      },
-      {
-        "url": "/assets/audio/engine-monster-540/monster-540-1640.ogg",
-        "rpm": 1640
-      },
-      {
-        "url": "/assets/audio/engine-monster-540/monster-540-2400.ogg",
-        "rpm": 2400
-      },
-      {
-        "url": "/assets/audio/engine-monster-540/monster-540-3400.ogg",
-        "rpm": 3400
-      },
-      {
-        "url": "/assets/audio/engine-monster-540/monster-540-4600.ogg",
-        "rpm": 4600
-      }
-    ],
-    "volume": 1,
-    "synthShare": 0.3,
-    "maxPitchShare": 0.2
+  "params": {
+    "exhaust": 1,
+    "bark": 0.35,
+    "sub": 0.4,
+    "lope": 0.4,
+    "blower": 0.12,
+    "intake": 0.3,
+    "crackle": 0.3,
+    "dirt": 0.3,
+    "open": 0.5,
+    "size": 0.55
   }
 }

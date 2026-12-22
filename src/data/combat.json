@@ -16,6 +16,7 @@
   "wall": {
     "share": 0.15,
     "minSpeed": 12,
+    "soundMinSpeed": 3,
     "maxNormalY": 0.5
   },
   "fire": {

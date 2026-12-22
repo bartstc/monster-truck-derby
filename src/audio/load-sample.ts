@@ -5,5 +5,8 @@ export const loadSample = async (
 ): Promise<AudioBuffer> => {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Sample ${url}: ${response.status}`);
-  return context.decodeAudioData(await response.arrayBuffer());
+  const data = await response.arrayBuffer();
+  return context.decodeAudioData(data).catch((error: unknown) => {
+    throw new Error(`Sample ${url}: ${String(error)}`);
+  });
 };

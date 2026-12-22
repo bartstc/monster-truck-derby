@@ -66,6 +66,20 @@ each step as a habit. L003, L004 and L005 already gave this rule.
 
 ---
 
+## L007 — No checks without a request, also in long audio work
+
+**Status:** new
+
+**Rule:** Do not run typecheck or lint after an edit, also when a task has many small steps. Run them only when the
+dev asks for full verification. A browser check of a feature is not a reason to run typecheck or lint first.
+
+**Why it failed:** During the crash sound work, I ran `pnpm typecheck` and `eslint` after each edit as a habit. L003 to
+L006 already gave this rule. The rule in CLAUDE.md §3 did not stop the habit.
+
+**Evidence:** Correction on 2026-12-22, during the crash bench and contact scrape task.
+
+---
+
 ## Archive
 
 - L003 — Verification runs on demand only → promoted: `CLAUDE.md` Workflow §3

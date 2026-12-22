@@ -461,9 +461,16 @@ export class Bots {
   private blocked(pos: Readonly<Vec3>, dx: number, dz: number): boolean {
     const x = pos.x + dx;
     const z = pos.z + dz;
-    const limit = this.arena.halfSize - this.tuning.wall.margin;
-    if (x > limit || x < -limit || z > limit || z < -limit) return true;
     const margin = this.tuning.wall.margin;
+    const { round } = this.arena;
+    if (round) {
+      // AIDEV-NOTE: A bot stays off the bank. It is a ramp, and a truck that climbs it can flip.
+      const limit = round.radius - round.bankWidth - margin;
+      if (x * x + z * z > limit * limit) return true;
+    } else {
+      const limit = this.arena.halfSize - margin;
+      if (x > limit || x < -limit || z > limit || z < -limit) return true;
+    }
     for (const b of this.arena.blocks) {
       if (
         Math.abs(x - b.x) < b.halfWidth + margin &&

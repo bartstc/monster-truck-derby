@@ -161,7 +161,9 @@ const selfDmg = dmg * 0.25 * (1 - angle);
 if (isCrush(att, def)) dmg *= tuning.crushMultiplier;
 ```
 
-A hit against a wall does 0.15 of the formula to the truck, when the speed is more than 12 m/s.
+A hit against a wall does 0.15 of the formula to the truck, when the speed is more than 12 m/s. From 3 m/s
+(`wall.soundMinSpeed`) a slower hit sends `wallHit` with `dmg` 0 for the sound. It does no damage and starts no
+cooldown.
 
 A ram pushes the hit truck away from the attacker and a little up: 0.03 m/s for each point of damage, at most 7 m/s
 (`knockback` in `combat.json`, D048).

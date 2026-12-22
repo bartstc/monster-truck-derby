@@ -16,8 +16,6 @@ import {
   WebGLRenderer,
 } from "three";
 
-import junkyardProps from "@/data/arena-props/junkyard.json";
-import neonNight from "@/data/palettes/neon-night.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import draculaPaint from "@/data/truck-paint/dracula.json";
 import frostPaint from "@/data/truck-paint/frost.json";
@@ -54,6 +52,7 @@ import {
   composePaintAtlas,
   createPaintTexture,
   type PaintAtlas,
+  type Ramps,
 } from "./paint-map";
 import { BloomPass, type BloomTuning } from "./passes/bloom-pass";
 import { FogPass, type FogTuning } from "./passes/fog-pass";
@@ -66,7 +65,7 @@ import { UpscalePass } from "./passes/upscale-pass";
 import { PowerParticles, type PowerParticlesTuning } from "./power-particles";
 import { PowerView } from "./power-view";
 import { PowerupView } from "./powerup-view";
-import { PropsView } from "./props-view";
+import { PropsView, type PropsData } from "./props-view";
 import { Rain, type RainTuning } from "./rain";
 import {
   type CloudTuning,
@@ -88,6 +87,13 @@ const FROZEN_WHITE = 0.8;
 const CHILLED_WHITE = 0.35;
 
 /** The data in `src/data/render.json` and in one file of `src/data/weather/`. */
+/** What the renderer needs to show one arena. The palette is the palette of this arena (D067). */
+export interface ArenaScene {
+  arena: ArenaData;
+  props: PropsData;
+  palette: { ramps: Ramps };
+}
+
 export interface RenderTuning {
   palette: {
     /** Multiplies all light before the palette step. */
@@ -176,11 +182,13 @@ export class Renderer {
   /** The position of the player. */
   private readonly focus = new Vector3();
   private readonly sun = new DirectionalLight();
-  private readonly sunWhite = new Color(neonNight.ramps.chrome[1]);
-  private readonly sunCyan = new Color(neonNight.ramps.cyan[2]);
+  private readonly sunWhite: Color;
+  private readonly sunCyan: Color;
   /** Lights the sides of the trucks that the sun does not light. It has no shadow. */
-  private readonly rim = new DirectionalLight(neonNight.ramps.magenta[1]);
-  private readonly ambient = new AmbientLight(neonNight.ramps.chrome[0]);
+  private readonly rim: DirectionalLight;
+  private readonly ambient: AmbientLight;
+  /** The palette of the arena. */
+  private readonly ramps: Ramps;
   private readonly sunDistance: number;
   private readonly arenaHalfSize: number;
   private readonly trucks = new Map<EntityId, TruckEntry>();
@@ -226,11 +234,16 @@ export class Renderer {
 
   constructor(
     private readonly container: HTMLElement,
-    arena: ArenaData,
+    { arena, props, palette }: ArenaScene,
     camera: CameraTuning,
     private readonly tuning: RenderTuning
   ) {
-    const { ramps } = neonNight;
+    const { ramps } = palette;
+    this.ramps = ramps;
+    this.sunWhite = new Color(ramps.chrome[1]);
+    this.sunCyan = new Color(ramps.cyan[2]);
+    this.rim = new DirectionalLight(ramps.magenta[1]);
+    this.ambient = new AmbientLight(ramps.chrome[0]);
     this.followCamera = new FollowCamera(camera);
     const { gridCell } = this.followCamera;
     this.surfaces = new SurfaceMaterials(ramps, tuning.clouds, tuning.ground);
@@ -239,8 +252,14 @@ export class Renderer {
       this.reflectionPass.texture,
       tuning.wetFloor
     );
-    this.arenaView = new ArenaView(arena, this.surfaces, this.floorEffects);
-    this.propsView = new PropsView(junkyardProps, ramps, this.surfaces);
+    this.arenaView = new ArenaView(
+      arena,
+      ramps,
+      props.floor,
+      this.surfaces,
+      this.floorEffects
+    );
+    this.propsView = new PropsView(props, ramps, this.surfaces);
     this.shafts = new LightShafts(
       this.propsView.lamps,
       ramps.chrome[0],
@@ -399,7 +418,7 @@ export class Renderer {
       map: texture,
       vertexColors: true,
       side: DoubleSide,
-      color: neonNight.ramps.navy[1],
+      color: this.ramps.navy[1],
     });
     const iced = (share: number): MeshToonMaterial => {
       const material = this.surfaces.create({
@@ -408,7 +427,7 @@ export class Renderer {
         vertexColors: true,
         side: DoubleSide,
       });
-      material.emissive.set(neonNight.ramps.chrome[1]);
+      material.emissive.set(this.ramps.chrome[1]);
       material.emissiveIntensity = share;
       return material;
     };
@@ -428,7 +447,7 @@ export class Renderer {
     const paint = this.paints[type] ?? this.paints.default;
     const groundLight = new GroundLight(
       size,
-      neonNight.ramps,
+      this.ramps,
       this.arenaHalfSize,
       this.followCamera.gridCell,
       this.tuning.groundLight,
@@ -443,12 +462,12 @@ export class Renderer {
       this.glowMaterial,
       this.hiddenMaterial,
       this.paintAtlas,
-      neonNight.ramps,
+      this.ramps,
       this.tuning.rearGlow,
       groundLight,
       type
     );
-    const { ramps } = neonNight;
+    const { ramps } = this;
     const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
     this.trucks.set(id, { view, size, groundLight, hpBar, stage: 0 });
     this.scene.add(view.object, hpBar.object);

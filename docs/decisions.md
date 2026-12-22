@@ -670,3 +670,72 @@ not in the hash material, so the golden hash does not change.
 **Rejected:** a `hit` event with `b = 0` for a wall, because the results count each `hit` as damage of a truck. Audio
 that finds wall hits from the speed change of the truck, because it would guess what the sim already knows. CC-BY files,
 because the project uses only assets without attribution.
+
+## D067 — Each arena has its own palette, and the menu selects the arena
+
+2026-12-21 · Proposed
+
+**Why:** the dev wants a sunny dirt stadium (reference: a demolition game with a sand floor, barrels, tire stacks and
+mounds) and keeps the neon junkyard as the default. D040 stays valid for the junkyard. The arena is a choice in the menu
+(`arenaId` in `setup-store`, `arenas` in `match.json`). `src/game/arenas.ts` gives the arena data, the props and the
+palette for an id. `dirt-day.json` has the same ramp names as `neon-night.json`, so the code that reads `ramps.cyan` or
+`ramps.chrome` needs no change. Only `ink`, `navy`, the darkest `violet` and `chrome` have new colors. The trucks keep
+their neon colors. The UI keeps `neon-night`, because the CSS variables come from it. The Stadium is a new
+`ArenaData` with a round floor: `round` in `ArenaData` gives radius 70, a valley (radius 25, depth 3), a banked ring
+(12 m wide, 6 m high) and a wall. One Rapier `trimesh` and the render meshes come from the same height profile in
+`src/lib/round-arena.ts`. Bots stay off the bank (`blocked()` in `bots.ts`). Wall damage ignores contacts with a
+normal that is not near-vertical, so the bank causes no damage. The Stadium has 8 spawns and 4 pads on a ring. The Parking arena (a mall lot) is a square arena of 100×100 m with the palette `asphalt-day.json`, the floor look `"asphalt"` (parking bays and a dashed yellow line), one ramp and four blocks. A rectangle is not possible, because `halfSize` is one value.
+
+**Rejected:** new ramp names for the dirt colors (`sand`, `dirt`), because each system that reads a ramp by name would need
+a branch. Added ramps in `neon-night.json`, because the junkyard colors could jump to a new nearest color (D041). The dev
+chose separate palettes.
+
+**Look at it again when:** The dev sees the Stadium in the build, or a third arena needs a third palette.
+
+## D068 — A long contact plays one crash, and the crashes use the `crush` files of the crash lab
+
+2026-12-22 · Accepted
+
+**Why:** the sim sends a hit each cooldown (0.4 s) while two trucks push or a truck drives along a wall. Each of these
+hits played a full crash, so one push sounded like a row of pipe strikes. Now `ImpactSound` keeps the last time of each
+contact key (the truck pair, or `-1 - e` for a wall). The first hit crashes. A hit within `contact.gapSeconds` (0.6)
+plays nothing. The sim and `SimEvent` do not change. The dev compared 9 crash sets in a garage bench and selected the
+synthetic `crush` set of the crash lab. It replaces the Freesound crash and wall files of D066, which are removed.
+A wall hit has about 3300 N·s for each m/s, so the wall tiers have their own impulse limits.
+
+**Rejected:**
+
+- A new `contact` event from the sim, because it changes `SimEvent` and the audio can find the contact from the keys of
+  the hits.
+- A scrape loop during and after a contact, and a short engine dip after each crash. The dev did not hear an
+  improvement, so the code is removed.
+- The other crash sets: the Freesound files of D066, the other lab pads, and cuts of CC0 car crash recordings.
+
+**Look at it again when:** the dev hears full crashes during one push, or the wall tiers do not match the speed.
+
+## D069 — The truck sounds and the engine come from the truck sound lab
+
+2026-12-22 · Proposed
+
+**Why:** the dev compared the pads of `specs/truck-sound-lab/` in a garage bench and selected one pad for each sound:
+engine "Big block" (−1 dB), nitro "burner", brakes "plough", landing "five", backfire "cannonp", truck
+destroyed "fuel" and metal scrape "push". The engine runs live in an `AudioWorklet` (`engine-core.ts`), because its
+sound follows the rpm and the load each sample. The other pads are pre-rendered: each layer is an Ogg file in
+`public/assets/audio/truck-lab/`, and `TruckSounds` mixes the layers as the lab player does. So the load has no CPU cost
+for the generators, as with the `crush` crash set (D068). The trims are measured in the lab, so each pad has the same
+loudness. The metal scrape uses the repeated hits of one contact, so the sim and `SimEvent` do not change. Nitro, drift,
+brakes, backfire, landing and scrape play only for the player. Truck destroyed plays for each truck, quieter with the
+distance. Crashes and wall hits do not change. The dev did not like the "concrete" drift pad in the game, so the
+drift keeps the old CC0 loop of D066. D068 rejected an older scrape loop. The dev asked for this new pad.
+
+**Replaces:** the engine-sim loops and the synthesizer of the engine, the Freesound brake and nitro files of D066,
+the synthetic squeal and nitro of `DriveSound`, and the synthetic landing of `ImpactSound`. The code and the files are
+removed.
+
+**Rejected:**
+
+- A TypeScript copy of the lab generators that renders the pads at load, because it costs CPU at each start of a match.
+- A contact state in the sim for the scrape, because it changes `SimEvent`.
+- An engine worklet for each bot, because of the CPU cost.
+
+**Look at it again when:** a sound is too loud or too quiet in a match, or the worklet fails in a browser.

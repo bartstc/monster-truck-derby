@@ -1,0 +1,342 @@
+{
+  "volume": 0.9,
+  "slip": {
+    "minSpeed": 4,
+    "slipSpeed": 6,
+    "brakeSpeed": 18,
+    "brakeShare": 0.7,
+    "handbrakeShare": 0.7,
+    "startShare": 0.2,
+    "stopShare": 0.12
+  },
+  "nitroForce": 1,
+  "landing": {
+    "minFallSpeed": 3,
+    "fullFallSpeed": 12
+  },
+  "backfire": {
+    "highThrottle": 0.6,
+    "lowThrottle": 0.1,
+    "minRpmShare": 0.6,
+    "cooldownSeconds": 1.5,
+    "chance": 0.5
+  },
+  "scrape": {
+    "minContactSeconds": 0.3,
+    "holdSeconds": 0.35,
+    "fullImpulse": 30000
+  },
+  "explosion": {
+    "hearingMeters": 30,
+    "farLoudness": 0.25
+  },
+  "sounds": {
+    "nitro": {
+      "pad": "burner",
+      "hold": true,
+      "trim": 0.138,
+      "pitchSemitones": -4,
+      "driveDb": 18,
+      "layers": [
+        {
+          "name": "whoomp",
+          "when": "start",
+          "levelDb": -1,
+          "urls": ["/assets/audio/truck-lab/nitro-whoomp-0.ogg"]
+        },
+        {
+          "name": "bang",
+          "when": "start",
+          "levelDb": -4,
+          "urls": ["/assets/audio/truck-lab/nitro-bang-0.ogg"]
+        },
+        {
+          "name": "roar",
+          "when": "hold",
+          "levelDb": 0,
+          "attackSeconds": 0.08,
+          "urls": ["/assets/audio/truck-lab/nitro-roar-0.ogg"]
+        },
+        {
+          "name": "jet",
+          "when": "hold",
+          "levelDb": -6,
+          "attackSeconds": 0.05,
+          "urls": ["/assets/audio/truck-lab/nitro-jet-0.ogg"]
+        },
+        {
+          "name": "flutter",
+          "when": "hold",
+          "levelDb": -6,
+          "attackSeconds": 0.06,
+          "urls": ["/assets/audio/truck-lab/nitro-flutter-0.ogg"]
+        },
+        {
+          "name": "rumble",
+          "when": "hold",
+          "levelDb": -3,
+          "attackSeconds": 0.1,
+          "urls": ["/assets/audio/truck-lab/nitro-rumble-0.ogg"]
+        },
+        {
+          "name": "tail",
+          "when": "end",
+          "levelDb": -4,
+          "urls": ["/assets/audio/truck-lab/nitro-tail-0.ogg"]
+        }
+      ]
+    },
+    "drift": {
+      "pad": "old CC0 drift",
+      "hold": true,
+      "plain": true,
+      "trim": 0.89,
+      "pitchSemitones": 0,
+      "driveDb": 0,
+      "layers": [
+        {
+          "name": "squeal",
+          "when": "hold",
+          "levelDb": 0,
+          "attackSeconds": 0.05,
+          "urls": ["/assets/audio/drive-cc0/drift-squeal.ogg"]
+        }
+      ]
+    },
+    "brake": {
+      "pad": "plough",
+      "hold": true,
+      "trim": 0.177,
+      "pitchSemitones": -1,
+      "driveDb": 6,
+      "layers": [
+        {
+          "name": "bite",
+          "when": "start",
+          "levelDb": -9,
+          "urls": ["/assets/audio/truck-lab/brake-bite-0.ogg"]
+        },
+        {
+          "name": "hop",
+          "when": "hold",
+          "levelDb": -5,
+          "attackSeconds": 0.03,
+          "urls": ["/assets/audio/truck-lab/brake-hop-0.ogg"]
+        },
+        {
+          "name": "scrub",
+          "when": "hold",
+          "levelDb": -10,
+          "attackSeconds": 0.04,
+          "urls": ["/assets/audio/truck-lab/brake-scrub-0.ogg"]
+        },
+        {
+          "name": "dirt",
+          "when": "hold",
+          "levelDb": 0,
+          "attackSeconds": 0.05,
+          "urls": ["/assets/audio/truck-lab/brake-dirt-0.ogg"]
+        },
+        {
+          "name": "air",
+          "when": "end",
+          "levelDb": -12,
+          "urls": ["/assets/audio/truck-lab/brake-air-0.ogg"]
+        },
+        {
+          "name": "rock",
+          "when": "end",
+          "levelDb": -4,
+          "urls": ["/assets/audio/truck-lab/brake-rock-0.ogg"]
+        }
+      ]
+    },
+    "landing": {
+      "pad": "five",
+      "hold": false,
+      "trim": 0.417,
+      "pitchSemitones": -2,
+      "driveDb": 7,
+      "layers": [
+        {
+          "name": "slam",
+          "when": "start",
+          "levelDb": 0,
+          "urls": [
+            "/assets/audio/truck-lab/landing-slam-0.ogg",
+            "/assets/audio/truck-lab/landing-slam-1.ogg",
+            "/assets/audio/truck-lab/landing-slam-2.ogg"
+          ]
+        },
+        {
+          "name": "tyre",
+          "when": "start",
+          "levelDb": -1,
+          "urls": [
+            "/assets/audio/truck-lab/landing-tyre-0.ogg",
+            "/assets/audio/truck-lab/landing-tyre-1.ogg",
+            "/assets/audio/truck-lab/landing-tyre-2.ogg"
+          ]
+        },
+        {
+          "name": "springs",
+          "when": "start",
+          "levelDb": -10,
+          "urls": [
+            "/assets/audio/truck-lab/landing-springs-0.ogg",
+            "/assets/audio/truck-lab/landing-springs-1.ogg",
+            "/assets/audio/truck-lab/landing-springs-2.ogg"
+          ]
+        },
+        {
+          "name": "rattle",
+          "when": "start",
+          "levelDb": -18,
+          "urls": [
+            "/assets/audio/truck-lab/landing-rattle-0.ogg",
+            "/assets/audio/truck-lab/landing-rattle-1.ogg",
+            "/assets/audio/truck-lab/landing-rattle-2.ogg"
+          ]
+        },
+        {
+          "name": "dirt",
+          "when": "start",
+          "levelDb": -10,
+          "urls": [
+            "/assets/audio/truck-lab/landing-dirt-0.ogg",
+            "/assets/audio/truck-lab/landing-dirt-1.ogg",
+            "/assets/audio/truck-lab/landing-dirt-2.ogg"
+          ]
+        }
+      ]
+    },
+    "backfire": {
+      "pad": "cannonp",
+      "hold": false,
+      "trim": 0.42,
+      "pitchSemitones": -2,
+      "driveDb": 8,
+      "layers": [
+        {
+          "name": "pops",
+          "when": "start",
+          "levelDb": -14,
+          "urls": [
+            "/assets/audio/truck-lab/backfire-pops-0.ogg",
+            "/assets/audio/truck-lab/backfire-pops-1.ogg",
+            "/assets/audio/truck-lab/backfire-pops-2.ogg"
+          ]
+        },
+        {
+          "name": "cannon",
+          "when": "start",
+          "levelDb": 0,
+          "urls": [
+            "/assets/audio/truck-lab/backfire-cannon-0.ogg",
+            "/assets/audio/truck-lab/backfire-cannon-1.ogg",
+            "/assets/audio/truck-lab/backfire-cannon-2.ogg"
+          ]
+        },
+        {
+          "name": "flame",
+          "when": "start",
+          "levelDb": -5,
+          "urls": [
+            "/assets/audio/truck-lab/backfire-flame-0.ogg",
+            "/assets/audio/truck-lab/backfire-flame-1.ogg",
+            "/assets/audio/truck-lab/backfire-flame-2.ogg"
+          ]
+        }
+      ]
+    },
+    "explosion": {
+      "pad": "fuel",
+      "hold": false,
+      "trim": 0.355,
+      "pitchSemitones": 0,
+      "driveDb": 7,
+      "layers": [
+        {
+          "name": "crack",
+          "when": "start",
+          "levelDb": -6,
+          "urls": [
+            "/assets/audio/truck-lab/explosion-crack-0.ogg",
+            "/assets/audio/truck-lab/explosion-crack-1.ogg",
+            "/assets/audio/truck-lab/explosion-crack-2.ogg"
+          ]
+        },
+        {
+          "name": "boom",
+          "when": "start",
+          "levelDb": -1,
+          "urls": [
+            "/assets/audio/truck-lab/explosion-boom-0.ogg",
+            "/assets/audio/truck-lab/explosion-boom-1.ogg",
+            "/assets/audio/truck-lab/explosion-boom-2.ogg"
+          ]
+        },
+        {
+          "name": "blast",
+          "when": "start",
+          "levelDb": -2,
+          "urls": [
+            "/assets/audio/truck-lab/explosion-blast-0.ogg",
+            "/assets/audio/truck-lab/explosion-blast-1.ogg",
+            "/assets/audio/truck-lab/explosion-blast-2.ogg"
+          ]
+        },
+        {
+          "name": "fire",
+          "when": "start",
+          "levelDb": -3,
+          "urls": [
+            "/assets/audio/truck-lab/explosion-fire-0.ogg",
+            "/assets/audio/truck-lab/explosion-fire-1.ogg",
+            "/assets/audio/truck-lab/explosion-fire-2.ogg"
+          ]
+        },
+        {
+          "name": "parts",
+          "when": "start",
+          "levelDb": -12,
+          "urls": [
+            "/assets/audio/truck-lab/explosion-parts-0.ogg",
+            "/assets/audio/truck-lab/explosion-parts-1.ogg",
+            "/assets/audio/truck-lab/explosion-parts-2.ogg"
+          ]
+        }
+      ]
+    },
+    "scrape": {
+      "pad": "push",
+      "hold": true,
+      "trim": 0.204,
+      "pitchSemitones": -4,
+      "driveDb": 8,
+      "layers": [
+        {
+          "name": "gritty",
+          "when": "hold",
+          "levelDb": -8,
+          "attackSeconds": 0.03,
+          "urls": ["/assets/audio/truck-lab/scrape-gritty-0.ogg"]
+        },
+        {
+          "name": "groan",
+          "when": "hold",
+          "levelDb": 0,
+          "attackSeconds": 0.06,
+          "urls": ["/assets/audio/truck-lab/scrape-groan-0.ogg"]
+        },
+        {
+          "name": "rumble",
+          "when": "hold",
+          "levelDb": -2,
+          "attackSeconds": 0.05,
+          "urls": ["/assets/audio/truck-lab/scrape-rumble-0.ogg"]
+        }
+      ]
+    }
+  }
+}

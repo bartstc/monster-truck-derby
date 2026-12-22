@@ -149,6 +149,17 @@ cars, the barrels, the tires and the signs. The sim does not read this file, so 
 drive. Some lamps hang on cables high above the arena, because the camera does not show lamps behind the walls from the
 center (D042). `prop-geometry.ts` makes the shapes, and `PropsView` draws one instanced mesh for each type.
 
+The menu selects the arena (D067). The Stadium has `stadium.json` in `src/data/arenas/` and in `src/data/arena-props/`
+(`"floor": "dirt"`, rows of cones, barrels and tires outside the wall), and it uses the palette `dirt-day.json`. The dirt
+floor is a 128×128 texture of grains from the first three `navy` tones, and it repeats every 16 m. `src/game/arenas.ts` gives
+the three data files and the palette for an arena id. The renderer gets them as an `ArenaScene`.
+
+The Parking arena uses `"floor": "asphalt"`: an 80×80 texture that repeats every 10 m, with a row of bays, a lane and a dashed yellow line (`createAsphaltTexture`). The palette `asphalt-day.json` has grey `navy` tones, and its `violet[0]` and `chrome[0]` are grey too, because the palette pass maps the lit floor to the nearest palette color.
+
+The Stadium is round (`round` in `ArenaData`). `roundArenaProfile` and `revolveProfile` in `src/lib/round-arena.ts` make a
+height profile (valley, flat ring, parabolic bank, wall) and revolve it. `ArenaView.createRound()` builds the ground,
+the bank and the outer wall from it. The sim builds its collider from the same profile (`src/sim/arena.ts`).
+
 ## Palette
 
 - The palette is in `src/data/palettes/neon-night.json`, as 15 named ramps with 41 colors (D020). We selected the colors
@@ -162,6 +173,8 @@ center (D042). `prop-geometry.ts` makes the shapes, and `PropsView` draws one in
 - The dither is in the shaders of the effects that have a gradient: fog, light shafts and light on the floor (D033). The
   palette pass has no dither, because a dither of the full scene is noisy at this resolution. The UI has no dither.
 - The theme is an arcane cyberpunk arena. A different theme is mostly a different lookup texture.
+- Each arena has its own palette file (D067). `dirt-day.json` keeps all ramp names, so the code does not change. It
+  recolors `ink`, `navy`, the darkest `violet` and `chrome`. The UI always uses `neon-night`.
 
 ## Shimmer Checklist
 

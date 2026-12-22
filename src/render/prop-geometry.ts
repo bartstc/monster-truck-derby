@@ -105,6 +105,20 @@ const createTires = ({ ink, navy }: Ramps) =>
     ])
   );
 
+/** A traffic cone with a light stripe. */
+const createCone = ({ hazard, chrome }: Ramps) =>
+  merge([
+    box(hazard[0], [0.5, 0.05, 0.5], [0, 0, 0]),
+    paint(
+      new CylinderGeometry(0.06, 0.2, 0.55, 6).translate(0, 0.325, 0),
+      hazard[1]
+    ),
+    paint(
+      new CylinderGeometry(0.1, 0.14, 0.1, 6).translate(0, 0.3, 0),
+      chrome[1]
+    ),
+  ]);
+
 /** A board with an arrow to the right. The arrow emits light. The front is +Z. */
 const createSign = ({ ink, navy, acid }: Ramps) =>
   merge([
@@ -122,6 +136,7 @@ export const PROP_SHAPES = {
   van: createVan,
   barrel: createBarrel,
   tires: createTires,
+  cone: createCone,
   sign: createSign,
 } as const;
 

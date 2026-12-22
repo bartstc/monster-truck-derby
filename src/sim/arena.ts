@@ -1,9 +1,17 @@
 import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
 
+import {
+  revolveProfile,
+  type RoundArena,
+  roundArenaProfile,
+} from "@/lib/round-arena";
+
 import { ARENA_GROUPS } from "./collision-groups";
 import { detCos, detSin } from "./math/det";
 
 const FLOOR_HALF_THICKNESS = 2;
+/** The segments of the circle of a round arena. */
+const ROUND_STEPS = 64;
 
 export interface SpawnPoint {
   x: number;
@@ -42,6 +50,8 @@ export interface ArenaData {
   spawns: SpawnPoint[];
   /** The powerup pads, on the floor. */
   pads: { x: number; z: number }[];
+  /** A round floor with a valley and a bank. Then `halfSize` is the radius, and the square walls are not made. */
+  round?: RoundArena;
 }
 
 const addBox = (
@@ -85,8 +95,53 @@ const addRamp = (world: World, ramp: RampData): Collider => {
   );
 };
 
+/** One mesh: the valley, the flat floor, the bank and the wall. A flat box under it catches a truck that sinks. */
+const addRoundFloor = (world: World, arena: ArenaData, round: RoundArena) => {
+  const circle = Array.from({ length: ROUND_STEPS }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / ROUND_STEPS;
+    return { cos: detCos(angle), sin: detSin(angle) };
+  });
+  const { vertices, indices } = revolveProfile(
+    roundArenaProfile(round, arena.wall.colliderHeight),
+    circle
+  );
+  const mesh = world.createCollider(
+    RAPIER.ColliderDesc.trimesh(vertices, indices).setCollisionGroups(
+      ARENA_GROUPS
+    )
+  );
+  const outer = round.radius + arena.wall.thickness;
+  addBox(
+    world,
+    0,
+    -round.valleyDepth - 0.3 - FLOOR_HALF_THICKNESS,
+    0,
+    outer,
+    FLOOR_HALF_THICKNESS,
+    outer
+  );
+  return mesh;
+};
+
 /** Adds the static colliders. The top of the floor is at y = 0. Returns all colliders without the floor. */
 export const createArena = (world: World, arena: ArenaData): Collider[] => {
+  if (arena.round) {
+    return [
+      addRoundFloor(world, arena, arena.round),
+      ...arena.ramps.map((ramp) => addRamp(world, ramp)),
+      ...arena.blocks.map((block) =>
+        addBox(
+          world,
+          block.x,
+          block.halfHeight,
+          block.z,
+          block.halfWidth,
+          block.halfHeight,
+          block.halfLength
+        )
+      ),
+    ];
+  }
   const half = arena.halfSize;
   const wallHalf = arena.wall.thickness / 2;
   const wallY = arena.wall.colliderHeight / 2;
