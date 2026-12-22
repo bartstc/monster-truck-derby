@@ -16,6 +16,8 @@ export interface TuningPanelOptions {
   /** One folder for each entry. The panel changes the numbers in place. */
   groups: Record<string, TuningTree>;
   weather: WeatherTuning;
+  /** An arena can change the weather. */
+  arenaId: string;
   arena: { gravityScale: number };
   onRespawn: () => void;
   /** Plays a huge crash at the player, to judge the crash sound. */
@@ -40,13 +42,17 @@ const addNumbers = (gui: GUI, tree: TuningTree): void => {
 };
 
 /** A change of the weather replaces the live values with the values of its file. */
-const addWeather = (gui: GUI, weather: WeatherTuning): void => {
+const addWeather = (
+  gui: GUI,
+  weather: WeatherTuning,
+  arenaId: string
+): void => {
   const choice = { weather: DEFAULT_WEATHER };
   const select = gui.add(choice, "weather", [...WEATHER_NAMES]);
   let values = gui.addFolder("weather values").close();
   addNumbers(values, weather);
   select.onChange((name: WeatherName) => {
-    applyWeather(weather, name);
+    applyWeather(weather, name, arenaId);
     // The limits of the sliders come from the values, so the sliders must be new.
     const closed = values._closed;
     values.destroy();
@@ -63,6 +69,7 @@ export class TuningPanel {
   constructor({
     groups,
     weather,
+    arenaId,
     arena,
     onRespawn,
     onTestCrash,
@@ -74,7 +81,7 @@ export class TuningPanel {
     this.gui.add(this.readout, "boost", 0, 1).decimals(2).disable().listen();
     this.gui.add({ respawn: onRespawn }, "respawn").name("Respawn");
     this.gui.add({ test: onTestCrash }, "test").name("Near huge hit (F4)");
-    addWeather(this.gui.addFolder("weather"), weather);
+    addWeather(this.gui.addFolder("weather"), weather, arenaId);
     this.gui.add(arena, "gravityScale", 0, 5);
     for (const [name, tree] of Object.entries(groups)) {
       addNumbers(this.gui.addFolder(name), tree);

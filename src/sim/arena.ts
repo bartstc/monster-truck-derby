@@ -1,5 +1,6 @@
 import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
 
+import { halfPipeStrips, pipeBanks } from "@/lib/half-pipe";
 import {
   revolveProfile,
   type RoundArena,
@@ -30,6 +31,8 @@ export interface RampData {
   width: number;
   length: number;
   height: number;
+  /** The name of its art in `src/render/obstacle-geometry.ts`. The sim ignores it. */
+  look?: string;
 }
 
 export interface BlockData {
@@ -38,10 +41,39 @@ export interface BlockData {
   halfWidth: number;
   halfHeight: number;
   halfLength: number;
+  /** Refer to `RampData.look`. */
+  look?: string;
+}
+
+/** A half-pipe that is open at both ends. The trucks drive along its local Z axis. */
+export interface PipeData {
+  x: number;
+  z: number;
+  /** A multiple of 90°, because the bots avoid the rectangle around it. */
+  yawRad: number;
+  width: number;
+  height: number;
+  length: number;
+}
+
+export interface MovableData {
+  type: string;
+  x: number;
+  z: number;
+  yawRad: number;
+}
+
+/** A plate that goes down on a timer. The posts at its sides are `blocks`. */
+export interface CrusherData {
+  x: number;
+  z: number;
+  halfWidth: number;
+  halfLength: number;
 }
 
 export interface ArenaData {
   gravityScale: number;
+  /** Half of the size along X. Without `halfLength`, the arena is a square. */
   halfSize: number;
   /** The collider is higher than the visible wall, so that no jump leaves the arena. */
   wall: { thickness: number; visibleHeight: number; colliderHeight: number };
@@ -50,8 +82,14 @@ export interface ArenaData {
   spawns: SpawnPoint[];
   /** The powerup pads, on the floor. */
   pads: { x: number; z: number }[];
+  /** Half of the size along Z, for a rectangle. */
+  halfLength?: number;
   /** A round floor with a valley and a bank. Then `halfSize` is the radius, and the square walls are not made. */
   round?: RoundArena;
+  pipes?: PipeData[];
+  /** Together with the wrecks, at most 40 bodies (docs/game/physics.md). */
+  movables?: MovableData[];
+  crusher?: CrusherData;
 }
 
 const addBox = (
@@ -69,6 +107,27 @@ const addBox = (
       .setCollisionGroups(ARENA_GROUPS)
   );
 
+const addHull = (
+  world: World,
+  points: Float32Array,
+  { x, z, yawRad }: { x: number; z: number; yawRad: number }
+): Collider => {
+  const desc = RAPIER.ColliderDesc.convexHull(points);
+  if (!desc) throw new Error("The obstacle has no volume.");
+
+  return world.createCollider(
+    desc
+      .setTranslation(x, 0, z)
+      .setRotation({
+        x: 0,
+        y: detSin(yawRad / 2),
+        z: 0,
+        w: detCos(yawRad / 2),
+      })
+      .setCollisionGroups(ARENA_GROUPS)
+  );
+};
+
 const addRamp = (world: World, ramp: RampData): Collider => {
   const w = ramp.width / 2;
   const l = ramp.length / 2;
@@ -79,21 +138,42 @@ const addRamp = (world: World, ramp: RampData): Collider => {
     -w, 0, l,    w, 0, l,
     -w, h, l,    w, h, l,
   ]);
-  const desc = RAPIER.ColliderDesc.convexHull(points);
-  if (!desc) throw new Error("The ramp has no volume.");
-
-  return world.createCollider(
-    desc
-      .setTranslation(ramp.x, 0, ramp.z)
-      .setRotation({
-        x: 0,
-        y: detSin(ramp.yawRad / 2),
-        z: 0,
-        w: detCos(ramp.yawRad / 2),
-      })
-      .setCollisionGroups(ARENA_GROUPS)
-  );
+  return addHull(world, points, ramp);
 };
+
+/** One hull for each strip of the cross-section. */
+const addPipe = (world: World, pipe: PipeData): Collider[] => {
+  const l = pipe.length / 2;
+  const { width, height } = pipe;
+  const strips = [
+    ...halfPipeStrips(width, height),
+    ...pipeBanks(width, height),
+  ];
+  return strips.map(({ x0, y0, x1, y1 }) => {
+    // prettier-ignore
+    const points = new Float32Array([
+      x0, 0, -l,   x1, 0, -l,   x0, y0, -l,   x1, y1, -l,
+      x0, 0, l,    x1, 0, l,    x0, y0, l,    x1, y1, l,
+    ]);
+    return addHull(world, points, pipe);
+  });
+};
+
+const addObstacles = (world: World, arena: ArenaData): Collider[] => [
+  ...arena.ramps.map((ramp) => addRamp(world, ramp)),
+  ...arena.blocks.map((block) =>
+    addBox(
+      world,
+      block.x,
+      block.halfHeight,
+      block.z,
+      block.halfWidth,
+      block.halfHeight,
+      block.halfLength
+    )
+  ),
+  ...(arena.pipes ?? []).flatMap((pipe) => addPipe(world, pipe)),
+];
 
 /** One mesh: the valley, the flat floor, the bank and the wall. A flat box under it catches a truck that sinks. */
 const addRoundFloor = (world: World, arena: ArenaData, round: RoundArena) => {
@@ -128,24 +208,15 @@ export const createArena = (world: World, arena: ArenaData): Collider[] => {
   if (arena.round) {
     return [
       addRoundFloor(world, arena, arena.round),
-      ...arena.ramps.map((ramp) => addRamp(world, ramp)),
-      ...arena.blocks.map((block) =>
-        addBox(
-          world,
-          block.x,
-          block.halfHeight,
-          block.z,
-          block.halfWidth,
-          block.halfHeight,
-          block.halfLength
-        )
-      ),
+      ...addObstacles(world, arena),
     ];
   }
   const half = arena.halfSize;
+  const halfZ = arena.halfLength ?? half;
   const wallHalf = arena.wall.thickness / 2;
   const wallY = arena.wall.colliderHeight / 2;
   const outer = half + arena.wall.thickness;
+  const outerZ = halfZ + arena.wall.thickness;
 
   addBox(
     world,
@@ -154,24 +225,13 @@ export const createArena = (world: World, arena: ArenaData): Collider[] => {
     0,
     outer,
     FLOOR_HALF_THICKNESS,
-    outer
+    outerZ
   );
   return [
-    addBox(world, half + wallHalf, wallY, 0, wallHalf, wallY, outer),
-    addBox(world, -half - wallHalf, wallY, 0, wallHalf, wallY, outer),
-    addBox(world, 0, wallY, half + wallHalf, outer, wallY, wallHalf),
-    addBox(world, 0, wallY, -half - wallHalf, outer, wallY, wallHalf),
-    ...arena.ramps.map((ramp) => addRamp(world, ramp)),
-    ...arena.blocks.map((block) =>
-      addBox(
-        world,
-        block.x,
-        block.halfHeight,
-        block.z,
-        block.halfWidth,
-        block.halfHeight,
-        block.halfLength
-      )
-    ),
+    addBox(world, half + wallHalf, wallY, 0, wallHalf, wallY, outerZ),
+    addBox(world, -half - wallHalf, wallY, 0, wallHalf, wallY, outerZ),
+    addBox(world, 0, wallY, halfZ + wallHalf, outer, wallY, wallHalf),
+    addBox(world, 0, wallY, -halfZ - wallHalf, outer, wallY, wallHalf),
+    ...addObstacles(world, arena),
   ];
 };

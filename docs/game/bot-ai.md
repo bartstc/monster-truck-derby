@@ -29,7 +29,8 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 `Bots` in `src/sim/ai/bots.ts` drives all bots (D049). `game/` calls `bots.think(sim.curr, sim.events)` before each
 `sim.step()`. The current code differs from the plan above:
 
-- The wall probes test points against the walls and the blocks of the arena data. They do not use ray casts.
+- The wall probes test points against the walls, the blocks and the crusher of the arena data. They do not use ray casts.
+  Blocks below 0.3 m do not count. A block below the bot itself does not count, so that it can leave a deck.
 - A `hit` event of the bot starts **recover**.
 - **Stall:** a bot within ram distance below 1 m/s for 0.5 s also starts **recover**. Without this rule, bots pin a
   truck in a corner, and nobody gets free.

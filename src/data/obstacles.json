@@ -1,0 +1,73 @@
+{
+  "movables": {
+    "car": {
+      "halfWidth": 0.95,
+      "halfHeight": 0.75,
+      "halfLength": 2.2,
+      "round": false,
+      "light": false,
+      "crushable": true,
+      "massKg": 900,
+      "friction": 0.5,
+      "restitution": 0.05,
+      "linearDamping": 0.3,
+      "angularDamping": 0.8
+    },
+    "barrel": {
+      "halfWidth": 0.46,
+      "halfHeight": 0.575,
+      "halfLength": 0.46,
+      "round": true,
+      "light": true,
+      "crushable": false,
+      "massKg": 60,
+      "friction": 0.5,
+      "restitution": 0.35,
+      "linearDamping": 0.2,
+      "angularDamping": 0.4
+    },
+    "tires": {
+      "halfWidth": 0.75,
+      "halfHeight": 0.8,
+      "halfLength": 0.75,
+      "round": true,
+      "light": true,
+      "crushable": false,
+      "massKg": 120,
+      "friction": 0.8,
+      "restitution": 0.5,
+      "linearDamping": 0.3,
+      "angularDamping": 0.6
+    },
+    "cart": {
+      "halfWidth": 0.4,
+      "halfHeight": 0.55,
+      "halfLength": 0.6,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 40,
+      "friction": 0.15,
+      "restitution": 0.3,
+      "linearDamping": 0.1,
+      "angularDamping": 0.4
+    }
+  },
+  "crush": {
+    "minNormalY": 0.6,
+    "heightShare": 0.35
+  },
+  "crusher": {
+    "openSeconds": 3.6,
+    "warnSeconds": 0.6,
+    "warnDrop": 0.5,
+    "fallSeconds": 0.25,
+    "closedSeconds": 0.8,
+    "riseSeconds": 1.35,
+    "openHeight": 5,
+    "closedHeight": 2.3,
+    "damage": 200,
+    "maxTruckHeight": 3,
+    "downSpeed": 6
+  }
+}

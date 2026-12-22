@@ -56,7 +56,9 @@ for (const weather of ["sunny", "rain"]) {
     await expect
       .poll(async () => (await readColors()).length)
       .toBeGreaterThan(5);
-    const palette = Object.values(neonNight.ramps).flat();
+    const palette = [neonNight.ramps, neonNight.environment].flatMap((ramps) =>
+      Object.values(ramps).flat()
+    );
     const foreign = (await readColors()).filter(
       (hex) => !palette.includes(hex)
     );

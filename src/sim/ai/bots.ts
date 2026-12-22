@@ -97,6 +97,22 @@ const ticks = (seconds: number): number => Math.round(seconds / DT);
 const clamp = (v: number, min: number, max: number): number =>
   v < min ? min : v > max ? max : v;
 
+/** A rectangle that a bot drives around. */
+interface Zone {
+  x: number;
+  z: number;
+  halfWidth: number;
+  halfLength: number;
+}
+
+/** A truck drives over a lower block, for example a curb. In meters. */
+const LOW_BLOCK = 0.3;
+
+const createZones = ({ blocks, crusher }: ArenaData): readonly Zone[] => [
+  ...blocks.filter((b) => b.halfHeight * 2 > LOW_BLOCK),
+  ...(crusher ? [crusher] : []),
+];
+
 const forward: Vec3 = { x: 0, y: 0, z: 0 };
 const left: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -114,6 +130,7 @@ export class Bots {
   private readonly ring: Float64Array;
   private readonly ringSize: number;
   private readonly frame: number;
+  private readonly zones: readonly Zone[];
 
   constructor(
     private readonly tuning: AiTuning,
@@ -121,6 +138,7 @@ export class Bots {
     private readonly options: BotsOptions
   ) {
     const { ids, seed, truckCount, difficulty } = options;
+    this.zones = createZones(arena);
     this.rng = { seed: seed ^ 0x5bd1e995 };
     this.delay = tuning.difficulties[difficulty].reactionTicks;
     this.ringSize = this.delay + 1;
@@ -427,7 +445,7 @@ export class Bots {
     m.target = keep ? m.target : best;
   }
 
-  /** Three probes, forward and ±30°, against the walls and the blocks of the arena data. */
+  /** Three probes, forward and ±30°, against the walls and the static obstacles of the arena data. */
   private avoidWalls(self: Readonly<TruckState>, steer: number): number {
     const { wall } = this.tuning;
     forwardOf(self.rot, forward);
@@ -468,11 +486,18 @@ export class Bots {
       const limit = round.radius - round.bankWidth - margin;
       if (x * x + z * z > limit * limit) return true;
     } else {
-      const limit = this.arena.halfSize - margin;
-      if (x > limit || x < -limit || z > limit || z < -limit) return true;
+      const { halfSize, halfLength = halfSize } = this.arena;
+      const limitX = halfSize - margin;
+      const limitZ = halfLength - margin;
+      if (x > limitX || x < -limitX || z > limitZ || z < -limitZ) return true;
     }
-    for (const b of this.arena.blocks) {
+    for (const b of this.zones) {
+      // AIDEV-NOTE: A bot on a deck or in the crusher drives out. If its own zone counted, it would only circle.
+      const inside =
+        Math.abs(pos.x - b.x) < b.halfWidth &&
+        Math.abs(pos.z - b.z) < b.halfLength;
       if (
+        !inside &&
         Math.abs(x - b.x) < b.halfWidth + margin &&
         Math.abs(z - b.z) < b.halfLength + margin
       ) {

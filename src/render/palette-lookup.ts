@@ -1,7 +1,5 @@
 import { Color, SRGBColorSpace } from "three";
 
-import { type Ramps } from "./paint-map";
-
 /** Cells on each axis of the lookup texture. */
 export const LOOKUP_SIZE = 32;
 
@@ -23,16 +21,17 @@ const toOklab = ([red, green, blue]: Triple): Triple => {
   ];
 };
 
+// AIDEV-NOTE: Two colors in one cell of the lookup cannot both stay exact. The first one wins. The test finds such pairs.
 /** The nearest palette color for each sRGB value. RGBA in sRGB, with red as the fastest axis. */
-export const createPaletteLookup = (ramps: Ramps): Uint8Array<ArrayBuffer> => {
-  const palette = Object.values(ramps)
-    .flat()
-    .map((hex) => {
-      const rgb = new Color(hex).getHex(SRGBColorSpace);
-      const bytes: Triple = [rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff];
-      const [r, g, b] = bytes;
-      return { bytes, lab: toOklab([r / 0xff, g / 0xff, b / 0xff]) };
-    });
+export const createPaletteLookup = (
+  colors: readonly string[]
+): Uint8Array<ArrayBuffer> => {
+  const palette = colors.map((hex) => {
+    const rgb = new Color(hex).getHex(SRGBColorSpace);
+    const bytes: Triple = [rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff];
+    const [r, g, b] = bytes;
+    return { bytes, lab: toOklab([r / 0xff, g / 0xff, b / 0xff]) };
+  });
 
   const lookup = new Uint8Array(LOOKUP_SIZE ** 3 * 4).fill(0xff);
   const center = (cell: number): number => (cell + 0.5) / LOOKUP_SIZE;
@@ -44,11 +43,10 @@ export const createPaletteLookup = (ramps: Ramps): Uint8Array<ArrayBuffer> => {
         let nearest = palette[0];
         let least = Infinity;
         for (const entry of palette) {
-          const distance = Math.hypot(
-            entry.lab[0] - lab[0],
-            entry.lab[1] - lab[1],
-            entry.lab[2] - lab[2]
-          );
+          const distance =
+            (entry.lab[0] - lab[0]) ** 2 +
+            (entry.lab[1] - lab[1]) ** 2 +
+            (entry.lab[2] - lab[2]) ** 2;
           if (distance >= least) continue;
           least = distance;
           nearest = entry;
@@ -57,6 +55,11 @@ export const createPaletteLookup = (ramps: Ramps): Uint8Array<ArrayBuffer> => {
         offset += 4;
       }
     }
+  }
+  // A color of the palette must stay exact, also when the center of its cell is nearer to a different color.
+  for (const { bytes } of [...palette].reverse()) {
+    const [r, g, b] = bytes.map((byte) => (byte * LOOKUP_SIZE) >> 8);
+    lookup.set(bytes, ((b * LOOKUP_SIZE + g) * LOOKUP_SIZE + r) * 4);
   }
   return lookup;
 };

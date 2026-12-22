@@ -5,10 +5,13 @@ import {
   type Object3D,
   PlaneGeometry,
   ShaderMaterial,
-  type Vector2,
+  Vector2,
   Vector3,
+  Vector4,
 } from "three";
 
+import { type RoundArena, roundFloorHeight } from "@/lib/round-arena";
+import { type ArenaData } from "@/sim/arena";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import bayer from "./bayer.frag?raw";
@@ -23,6 +26,10 @@ const GLOW_REACH = 1.6;
 const BEAM_REACH = 6;
 /** Keeps the light above the floor and the tire tracks, in meters. */
 const LIFT = 0.05;
+/** On a round floor the plane follows the slopes only at its corners, so it needs more space. */
+const ROUND_LIFT = 0.12;
+/** The parts of the plane on each side. A flat floor needs one. */
+const ROUND_PARTS = 16;
 const PULSES_PER_SECOND = 2;
 
 /** The `groundLight` values of a weather in `src/data/weather/`. */
@@ -50,11 +57,12 @@ export class GroundLight {
   private readonly geometry: PlaneGeometry;
   private readonly material: ShaderMaterial;
   private readonly uniforms;
+  private readonly round: RoundArena | undefined;
 
   constructor(
     { halfLength }: TruckTuning["body"],
     ramps: Ramps,
-    arenaHalfSize: number,
+    arena: ArenaData,
     gridCell: Vector2,
     private readonly tuning: GroundLightTuning,
     type: string
@@ -67,7 +75,10 @@ export class GroundLight {
     const radius = halfLength * FOOTPRINT_FACTOR;
     const back = radius + GLOW_REACH;
     const front = halfLength + BEAM_REACH;
-    this.geometry = new PlaneGeometry(back * 2, back + front)
+    const { halfSize, halfLength: halfZ = halfSize, round } = arena;
+    this.round = round;
+    const parts = round ? ROUND_PARTS : 1;
+    this.geometry = new PlaneGeometry(back * 2, back + front, parts, parts)
       .rotateX(-Math.PI / 2)
       .translate(0, 0, (front - back) / 2);
 
@@ -143,7 +154,17 @@ export class GroundLight {
       uWave: { value: 1 },
       uRadius: { value: radius },
       uHalfLength: { value: halfLength },
-      uArenaHalfSize: { value: arenaHalfSize },
+      uArenaHalf: { value: new Vector2(halfSize, halfZ) },
+      // The radius and the depth of the valley, the start and the width of the bank.
+      uRound: {
+        value: new Vector4(
+          round?.valleyRadius ?? 0,
+          round?.valleyDepth ?? 0,
+          round ? round.radius - round.bankWidth : 1e6,
+          round?.bankWidth ?? 1
+        ),
+      },
+      uBankHeight: { value: round?.bankHeight ?? 0 },
       uGridCell: { value: gridCell },
     };
     this.material = new ShaderMaterial({
@@ -151,9 +172,19 @@ export class GroundLight {
       vertexShader: `
         varying vec2 vLocal;
         varying vec2 vGround;
+        uniform vec4 uRound;
+        uniform float uBankHeight;
+
+        // The same shape as roundFloorHeight() in src/lib/round-arena.ts.
+        float floorHeight(float radius) {
+          float bank = max(0.0, (radius - uRound.z) / uRound.w);
+          float dip = 1.0 - smoothstep(0.0, max(uRound.x, 0.01), radius);
+          return bank * bank * uBankHeight - dip * uRound.y;
+        }
 
         void main() {
           vec4 world = modelMatrix * vec4(position, 1.0);
+          world.y += floorHeight(length(world.xz));
           vLocal = position.xz;
           vGround = world.xz;
           gl_Position = projectionMatrix * viewMatrix * world;
@@ -169,7 +200,7 @@ export class GroundLight {
     this.object.layers.set(EFFECT_LAYER);
   }
 
-  /** Only the floor gets this light. A ramp hides it. `height` is the space below the rear wheels. */
+  /** Only the floor gets this light. A ramp hides it. `height` is the height of the lower side of the rear wheels. */
   update(
     truck: Readonly<Object3D>,
     height: number,
@@ -177,11 +208,16 @@ export class GroundLight {
     loaded: boolean,
     seconds: number
   ): void {
-    const { object, forward, uniforms, tuning } = this;
-    const share = Math.min(1, Math.max(0, 1 - height / tuning.fadeHeight));
+    const { object, forward, uniforms, tuning, round } = this;
+    const { x, z } = truck.position;
+    const floor = round ? roundFloorHeight(round, Math.hypot(x, z)) : 0;
+    const share = Math.min(
+      1,
+      Math.max(0, 1 - (height - floor) / tuning.fadeHeight)
+    );
     forward.set(0, 0, 1).applyQuaternion(truck.quaternion);
     object.visible = share > 0;
-    object.position.set(truck.position.x, LIFT, truck.position.z);
+    object.position.set(x, round ? ROUND_LIFT : LIFT, z);
     object.rotation.y = Math.atan2(forward.x, forward.z);
     object.scale.setScalar(share);
 

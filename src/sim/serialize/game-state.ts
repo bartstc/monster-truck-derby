@@ -1,4 +1,5 @@
 import {
+  type MovableState,
   type PadState,
   type SimState,
   type TrailState,
@@ -6,7 +7,7 @@ import {
 } from "../types";
 
 /** Increase it when the layout changes. An old file then fails at once. */
-export const GAME_STATE_VERSION = 1;
+export const GAME_STATE_VERSION = 2;
 
 /**
  * One class reads and writes. Each field goes through `num`, `flag` or `text` in one fixed order, so the writer and the
@@ -157,6 +158,14 @@ const trail = (c: Codec, t: TrailState): void => {
   t.ticks = c.num(t.ticks);
 };
 
+const movable = (c: Codec, m: MovableState): void => {
+  m.type = c.text(m.type);
+  vec(c, m.pos);
+  quat(c, m.rot);
+  vec(c, m.vel);
+  m.crushed = c.flag(m.crushed);
+};
+
 const state = (c: Codec, s: SimState): void => {
   if (c.num(GAME_STATE_VERSION) !== GAME_STATE_VERSION) {
     throw new Error("Game state has another version");
@@ -169,9 +178,11 @@ const state = (c: Codec, s: SimState): void => {
   for (const p of s.pads) pad(c, p);
   c.length(s.trails.length);
   for (const t of s.trails) trail(c, t);
+  c.length(s.movables.length);
+  for (const m of s.movables) movable(c, m);
 };
 
-/** The match state as bytes: the tick, the generator, the trucks, the pads and the trails. Not the physics world. */
+/** The match state as bytes: the tick, the generator, the trucks, the pads, the trails and the movables. Not the physics world. */
 export const serializeGameState = (source: SimState): Uint8Array => {
   const codec = new Codec(false);
   // The writer never changes the state, because each method returns the value that it gets.
@@ -179,7 +190,7 @@ export const serializeGameState = (source: SimState): Uint8Array => {
   return codec.bytes();
 };
 
-/** Writes the bytes into `out` in place. `out` must have the same trucks, pads and trails as the writer. */
+/** Writes the bytes into `out` in place. `out` must have the same trucks, pads, trails and movables as the writer. */
 export const deserializeGameState = (
   bytes: Uint8Array,
   out: SimState

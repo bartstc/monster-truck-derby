@@ -39,6 +39,9 @@ const SCRIPT: readonly ScriptPart[] = [
   { fromTick: 550, keys: { throttle: 1, steer: 0.5 } },
 ];
 
+/** 28 m before the middle ramp. From here, the script uses each mechanic. */
+const START = { ...junkyard.spawns[0], z: junkyard.ramps[0].z + 28 };
+
 export interface ScriptedMatchOptions {
   seed: number;
   ticks: number;
@@ -59,7 +62,7 @@ export const runScriptedMatch = async ({
       {
         type: "default",
         tuning: structuredClone(truckData),
-        point: junkyard.spawns[0],
+        point: START,
       },
     ],
   });

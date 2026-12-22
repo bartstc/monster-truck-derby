@@ -158,6 +158,18 @@ export interface PadState {
   respawnTicks: number;
 }
 
+/** An obstacle that a truck can push: a car, a barrel, a tire stack or a cart. */
+export interface MovableState {
+  /** A key of `movables` in `src/data/obstacles.json`. */
+  type: string;
+  /** The center of the body. */
+  pos: Vec3;
+  rot: Quat;
+  vel: Vec3;
+  /** A crushed car has half of its height for the rest of the match. */
+  crushed: boolean;
+}
+
 export interface SimState {
   tick: number;
   rng: RngState;
@@ -167,4 +179,6 @@ export interface SimState {
   pads: PadState[];
   /** A pool with a fixed length. A free slot has `ticks` 0. */
   trails: TrailState[];
+  /** The same order as `ArenaData.movables`. */
+  movables: MovableState[];
 }

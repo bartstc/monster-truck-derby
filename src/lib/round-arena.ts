@@ -48,6 +48,17 @@ export const roundArenaProfile = (
   return points;
 };
 
+/** The height of the floor at a distance from the center. The mesh is a polygon that is close to it. */
+export const roundFloorHeight = (round: RoundArena, radius: number): number => {
+  const { bankWidth, bankHeight, valleyRadius, valleyDepth } = round;
+  if (radius < valleyRadius) {
+    const t = radius / valleyRadius;
+    return -valleyDepth * (1 - t * t * (3 - 2 * t));
+  }
+  const u = (radius - round.radius + bankWidth) / bankWidth;
+  return u > 0 ? bankHeight * u * u : 0;
+};
+
 export interface UnitPoint {
   cos: number;
   sin: number;

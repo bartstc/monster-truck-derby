@@ -5,6 +5,7 @@ import { Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
+import { createMovableStates } from "@/sim/obstacles/movables";
 import { createTrails, powerOf } from "@/sim/powers/update-powers";
 import { type PadState, type SimState } from "@/sim/types";
 import { createTruckState, type TruckTuning } from "@/sim/vehicle/truck";
@@ -56,7 +57,10 @@ export class Garage {
       container,
       scene,
       { ...cameraData, viewHeight, fastViewHeight: viewHeight },
-      { ...structuredClone(renderData), ...createWeather(DEFAULT_WEATHER) }
+      {
+        ...structuredClone(renderData),
+        ...createWeather(DEFAULT_WEATHER, arenaId),
+      }
     );
     // The pads are empty, so the garage shows no powerup.
     const pads: PadState[] = this.arena.pads.map(() => ({
@@ -69,6 +73,7 @@ export class Garage {
       trucks: [],
       pads: structuredClone(pads),
       trails: createTrails(),
+      movables: createMovableStates(this.arena),
     });
     this.prev = state();
     this.curr = state();

@@ -396,6 +396,8 @@ This ends the exception of D010. The game makes the lookup texture at the start,
 shader. An offline script for the lookup, because its output can become old.
 **Look at it again when:** Phase 3 adds fire and sparks, or the jumps disturb the dev.
 
+**Changed by D072:** the ground selects its own tone, and there are two lookup textures.
+
 ## D042 — Some lamps hang on cables above the arena
 
 2026-12-20 · Accepted
@@ -684,7 +686,9 @@ their neon colors. The UI keeps `neon-night`, because the CSS variables come fro
 `ArenaData` with a round floor: `round` in `ArenaData` gives radius 70, a valley (radius 25, depth 3), a banked ring
 (12 m wide, 6 m high) and a wall. One Rapier `trimesh` and the render meshes come from the same height profile in
 `src/lib/round-arena.ts`. Bots stay off the bank (`blocked()` in `bots.ts`). Wall damage ignores contacts with a
-normal that is not near-vertical, so the bank causes no damage. The Stadium has 8 spawns and 4 pads on a ring. The Parking arena (a mall lot) is a square arena of 100×100 m with the palette `asphalt-day.json`, the floor look `"asphalt"` (parking bays and a dashed yellow line), one ramp and four blocks. A rectangle is not possible, because `halfSize` is one value.
+normal that is not near-vertical, so the bank causes no damage. The Stadium has 8 spawns and 4 pads on a ring. The Parking arena (a mall lot) is a
+rectangle of 120×80 m (`halfSize` and the optional `halfLength`) with the palette `asphalt-day.json`, one ramp and four
+small blocks, which are the feet of the lamps.
 
 **Rejected:** new ramp names for the dirt colors (`sand`, `dirt`), because each system that reads a ramp by name would need
 a branch. Added ramps in `neon-night.json`, because the junkyard colors could jump to a new nearest color (D041). The dev
@@ -789,3 +793,68 @@ a loop, and each power in the match has its strike layer. Only a layer ducks the
 **Rejected:** the phases and versions of the research, as in D070.
 
 **Look at it again when:** the dev plays the powers in the arena.
+
+## D072 — The ground selects its own tones, and the arena has environment colors that the trucks do not get
+
+2026-12-22 · Accepted
+
+**Why:** the textures of the floor repeated, and the light and the nearest-color step moved their tones to other ramps
+(yellow sand, teal asphalt). The research is in `specs/arena-art-research.md`. The dev approved this exception to D041
+for the ground only.
+
+- `ground.frag` calculates each pixel of the ground from its place in the world, so no texture repeats. Each arena has a
+  look (`dirt`, `asphalt`, `scrap`). The pixel is a tone of a ramp, and the light and the rain move it along this ramp.
+- Each palette has `environment` ramps for the ground, the arena and the props. `PalettePass` has two lookups: trucks get
+  only `ramps`, and all other surfaces get both. Each palette color keeps its own cell, so an exact color stays exact.
+- `arena-overrides.json` has the changes of an arena to a weather, so the rain of the Stadium is brown and not cyan.
+- Landmarks stand only behind the two far walls. The near sides stay low, because the camera looks over them.
+
+**Cost:** two colors must not be in the same cell of the lookup. `palette-lookup.test.ts` finds this.
+
+**Rejected:** larger textures, because they also repeat and the light still changes their ramp. A third lookup only for
+the ground, because the pinned colors make it unnecessary. Props inside the arena, because trucks would go through them.
+
+**Look at it again when:** a new arena needs a new look, or the dev wants obstacles that a truck can hit (step 12 of the
+research).
+
+## D073 — The arenas have obstacles that a truck can hit, move and crush
+
+2026-12-22 · Proposed
+
+**Why:** the dev wanted ramps with more character and more creative obstacles. The dev approved the two steps (look, then
+new obstacles). The dev did not confirm the values and the places.
+
+- `look` in the arena data selects the art of a ramp or a block. The colliders stay simple wedges and boxes.
+- **Movable obstacles** (`movables` in the arena data): cars, barrels, tires and shopping carts. They are Rapier bodies
+  with a state in `SimState.movables`. A truck that stands on a car crushes it for the rest of the match. The wheel rays
+  do not see the light objects, so a truck pushes them away and does not climb them.
+- **Crusher** (Junkyard): the height of the plate is a function of the match time, so it has no state. It has no
+  collider, because a plate that pushes a truck into the floor breaks the physics. It gives damage one time per period.
+- **Half-pipe** (Junkyard): the sim and the renderer use the same cross-section (`src/lib/half-pipe.ts`). It has banks
+  outside, because a truck that went over a vertical edge hung on it.
+- A hit on an obstacle uses the event `wallHit` with 0 damage, so `SimEvent` and `InputCommand` have no change.
+- The version of the game state is 2. An older saved match does not load. The golden hash and the bot match hash changed.
+
+**Rejected:** a gap of 3 m or 5 m in the container bridge, because trucks got stuck in it. The crusher, the pipe and the
+bridge in the open field, because the narrow lanes behind them trapped the bots. Movable objects within 30 m of the
+Junkyard center: the bots had a winner in 67 of 80 matches with them and in 72 of 80 without them (a small sample).
+
+**Look at it again when:** the dev plays the arenas, or Phase 8 sends the movables on the network.
+
+## D074 — The arenas are larger
+
+2026-12-22 · Proposed
+
+**Why:** the dev asked for arenas that are a bit larger. The dev did not confirm the exact sizes. They replace the sizes of
+the arenas in the earlier decisions.
+
+| Arena    | Before                   | Now                      |
+| -------- | ------------------------ | ------------------------ |
+| Junkyard | 100×100 m                | 120×120 m                |
+| Parking  | 120×80 m                 | 141.6×88.9 m             |
+| Stadium  | radius 70 m, valley 25 m | radius 84 m, valley 30 m |
+
+- The obstacles, spawns and pads move outward by the same share. The obstacles keep their size.
+- The Parking grows in steps of its bays: 4 more bays along X, and a single row of bays at each long wall.
+
+**Look at it again when:** the dev plays the arenas and the matches feel slow or empty.

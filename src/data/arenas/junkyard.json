@@ -1,6 +1,6 @@
 {
   "gravityScale": 1.6,
-  "halfSize": 50,
+  "halfSize": 60,
   "wall": {
     "thickness": 4,
     "visibleHeight": 1.2,
@@ -9,110 +9,261 @@
   "ramps": [
     {
       "x": 0,
-      "z": 8,
+      "z": 9.6,
       "yawRad": 3.14159265,
       "width": 8,
       "length": 9,
-      "height": 2.4
+      "height": 2.4,
+      "look": "plates"
     },
     {
-      "x": -26,
-      "z": -20,
+      "x": -31.2,
+      "z": -24,
       "yawRad": 1.57079633,
       "width": 10,
       "length": 14,
-      "height": 4
+      "height": 4,
+      "look": "plates"
+    },
+    {
+      "x": -13.5,
+      "z": 57.3,
+      "yawRad": 1.57079633,
+      "width": 5,
+      "length": 8,
+      "height": 2.4,
+      "look": "plates"
+    },
+    {
+      "x": 13.5,
+      "z": 57.3,
+      "yawRad": -1.57079633,
+      "width": 5,
+      "length": 8,
+      "height": 2.4,
+      "look": "plates"
     }
   ],
   "blocks": [
     {
-      "x": 22,
-      "z": 14,
+      "x": 24,
+      "z": 19.2,
       "halfWidth": 3,
       "halfHeight": 1.4,
-      "halfLength": 1.5
+      "halfLength": 1.5,
+      "look": "cubes"
     },
     {
-      "x": 26,
-      "z": -22,
+      "x": 31.2,
+      "z": -26.4,
       "halfWidth": 1.5,
       "halfHeight": 1.4,
-      "halfLength": 4
+      "halfLength": 4,
+      "look": "container"
     },
     {
-      "x": -24,
-      "z": 20,
+      "x": -28.8,
+      "z": 24,
       "halfWidth": 2,
       "halfHeight": 1.4,
-      "halfLength": 2
+      "halfLength": 2,
+      "look": "cubes"
+    },
+    {
+      "x": -7,
+      "z": 57.3,
+      "halfWidth": 2.5,
+      "halfHeight": 1.2,
+      "halfLength": 2.5,
+      "look": "container"
+    },
+    {
+      "x": 7,
+      "z": 57.3,
+      "halfWidth": 2.5,
+      "halfHeight": 1.2,
+      "halfLength": 2.5,
+      "look": "container"
+    },
+    {
+      "x": -59,
+      "z": 21.6,
+      "halfWidth": 0.6,
+      "halfHeight": 3.5,
+      "halfLength": 1.2,
+      "look": "press"
+    },
+    {
+      "x": -50.2,
+      "z": 21.6,
+      "halfWidth": 0.6,
+      "halfHeight": 3.5,
+      "halfLength": 1.2,
+      "look": "press"
     }
   ],
   "spawns": [
     {
-      "x": 0,
+      "x": 0.0,
       "y": 1.6,
-      "z": 36,
+      "z": 43.2,
       "yawRad": 3.14159265
     },
     {
-      "x": 0,
+      "x": 0.0,
       "y": 1.6,
-      "z": -10,
+      "z": -12.0,
       "yawRad": 1.57079633
     },
     {
-      "x": -36,
+      "x": -43.2,
       "y": 1.6,
-      "z": 0,
+      "z": 0.0,
       "yawRad": 1.57079633
     },
     {
-      "x": 36,
+      "x": 43.2,
       "y": 1.6,
-      "z": 0,
+      "z": 0.0,
       "yawRad": -1.57079633
     },
     {
-      "x": -30,
+      "x": -36.0,
       "y": 1.6,
-      "z": -36,
+      "z": -43.2,
       "yawRad": 0.78539816
     },
     {
-      "x": 30,
+      "x": 36.0,
       "y": 1.6,
-      "z": -36,
+      "z": -43.2,
       "yawRad": -0.78539816
     },
     {
-      "x": -36,
+      "x": -43.2,
       "y": 1.6,
-      "z": 36,
+      "z": 43.2,
       "yawRad": 2.35619449
     },
     {
-      "x": 36,
+      "x": 43.2,
       "y": 1.6,
-      "z": 36,
+      "z": 43.2,
       "yawRad": -2.35619449
     }
   ],
   "pads": [
     {
-      "x": -16,
-      "z": 0
+      "x": -19.2,
+      "z": 0.0
     },
     {
-      "x": 16,
-      "z": 0
+      "x": 19.2,
+      "z": 0.0
     },
     {
-      "x": 0,
-      "z": 24
+      "x": 0.0,
+      "z": 28.8
     },
     {
-      "x": 0,
-      "z": -24
+      "x": 0.0,
+      "z": -28.8
+    }
+  ],
+  "pipes": [
+    {
+      "x": 52.4,
+      "z": 22.8,
+      "yawRad": 0,
+      "width": 10,
+      "height": 1.5,
+      "length": 14
+    }
+  ],
+  "crusher": {
+    "x": -54.6,
+    "z": 21.6,
+    "halfWidth": 3.8,
+    "halfLength": 2.5
+  },
+  "movables": [
+    {
+      "type": "car",
+      "x": -14.4,
+      "z": -45.6,
+      "yawRad": 1.4
+    },
+    {
+      "type": "car",
+      "x": -50.4,
+      "z": -16.8,
+      "yawRad": 0.2
+    },
+    {
+      "type": "car",
+      "x": 50.4,
+      "z": -16.8,
+      "yawRad": -0.3
+    },
+    {
+      "type": "barrel",
+      "x": 36.0,
+      "z": -16.8,
+      "yawRad": 0
+    },
+    {
+      "type": "barrel",
+      "x": 37.32,
+      "z": -17.4,
+      "yawRad": 0
+    },
+    {
+      "type": "barrel",
+      "x": -16.8,
+      "z": 36.0,
+      "yawRad": 0
+    },
+    {
+      "type": "barrel",
+      "x": -18.12,
+      "z": 36.72,
+      "yawRad": 0
+    },
+    {
+      "type": "tires",
+      "x": 7.2,
+      "z": -52.8,
+      "yawRad": 0
+    },
+    {
+      "type": "tires",
+      "x": 9.36,
+      "z": -53.28,
+      "yawRad": 0
+    },
+    {
+      "type": "tires",
+      "x": -21.6,
+      "z": 45.6,
+      "yawRad": 0
+    },
+    {
+      "type": "tires",
+      "x": 52.8,
+      "z": -36.0,
+      "yawRad": 0
+    },
+    {
+      "type": "tires",
+      "x": 53.52,
+      "z": -33.84,
+      "yawRad": 0
+    },
+    {
+      "type": "tires",
+      "x": -24.0,
+      "z": -52.8,
+      "yawRad": 0
     }
   ]
 }
