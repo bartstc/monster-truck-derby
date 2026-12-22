@@ -20,6 +20,7 @@ import {
 
 import { type PowerId, type TruckState, type Vec3 } from "@/sim/types";
 
+import { SHOW_SYMBOLS } from "./ground-light";
 import { EFFECT_LAYER } from "./layers";
 import { type Ramps } from "./paint-map";
 
@@ -215,6 +216,7 @@ interface PowerColors {
 }
 
 /**
+ * AIDEV-NOTE: `SHOW_SYMBOLS` hides the load ring, and each release ring except the shock ring of Thunder (D083).
  * The look of the powers. Each type has a crackling hex ring while its power is loaded, charged or on. Thunder: a white
  * flash, a branching bolt and a shock ring at the release. Full Send: a short brown dust ring. Cryo: a short ring at the truck.
  * Ignite: a disc and a ring at each new fire, and flames on a burning truck. The vapor of the trails is in
@@ -421,7 +423,8 @@ export class PowerView {
     this.flash.visible = this.strikeBoltOn && active && age < FLASH_SECONDS;
     this.strikeBolt.visible = this.strikeBoltOn && active && age < BOLT_SECONDS;
     this.fireDisc.visible = this.fireDiscOn && active && age < DISC_SECONDS;
-    this.ring.visible = active && age < RING_SECONDS;
+    this.ring.visible =
+      (SHOW_SYMBOLS || this.strikeBoltOn) && active && age < RING_SECONDS;
     if (!this.ring.visible) return;
     // Whole steps of the radius, so that the ring grows in stepped jumps.
     const step = Math.ceil((age / RING_SECONDS) * 4) / 4;
@@ -441,7 +444,7 @@ export class PowerView {
     const loaded = truck.powerTicks > 0 && truck.hp > 0;
     // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
     const pair = this.colors.load[truck.type];
-    if (pair) {
+    if (SHOW_SYMBOLS && pair) {
       load.visible = loaded && Math.random() < CRACKLE_SHARE;
       load.rotation.y = Math.floor(Math.random() * 6) * (Math.PI / 3) + 0.3;
       load.material = pair[Math.random() < 0.5 ? 0 : 1];

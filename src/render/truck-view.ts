@@ -6,7 +6,7 @@ import {
   MathUtils,
   Matrix4,
   Mesh,
-  type Object3D,
+  Object3D,
   Quaternion,
   Vector3,
 } from "three";
@@ -33,6 +33,11 @@ import {
   HIDDEN_ORDER,
   TRUCK_ORDER,
 } from "./layers";
+import {
+  createMammothFlameGeometry,
+  MAMMOTH_EXHAUST,
+  MAMMOTH_FLAME_TURN_RAD,
+} from "./mammoth-geometry";
 import { MammothRig } from "./mammoth-rig";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import {
@@ -105,7 +110,9 @@ export class TruckView {
   /** The meshes that change their material for a wreck. */
   private readonly painted: Mesh[] = [];
   /** Visible only during the boost. */
-  private readonly flames: Mesh;
+  private readonly flames: Object3D;
+  /** The parts of `flames` that change their length in the boost. */
+  private readonly jets: Object3D[] = [];
   private readonly brakeLamps: Mesh;
   /** Thunder only. */
   private readonly thunderGlow?: Mesh;
@@ -163,17 +170,21 @@ export class TruckView {
     }
     const strut = createStrutGeometry(ramps, atlas);
     const hades = type === "hades";
+    const mammoth = type === "mammoth";
     const flame = hades
       ? createHadesFlameGeometry(size, ramps, atlas)
-      : createFlameGeometry(size, ramps, atlas, type);
+      : mammoth
+        ? createMammothFlameGeometry(ramps, atlas)
+        : createFlameGeometry(size, ramps, atlas, type);
     const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
     this.geometries = [body, ...wheels, strut, flame, lamps];
 
-    this.exhaust = hades
+    const pipeEnd = hades ? HADES_EXHAUST : mammoth ? MAMMOTH_EXHAUST : null;
+    this.exhaust = pipeEnd
       ? new Vector3(
-          (HADES_EXHAUST[0] * size.halfWidth) / MODEL_HALF_SIZE.x,
-          (HADES_EXHAUST[1] * size.halfHeight) / MODEL_HALF_SIZE.y,
-          (HADES_EXHAUST[2] * size.halfLength) / MODEL_HALF_SIZE.z
+          (pipeEnd[0] * size.halfWidth) / MODEL_HALF_SIZE.x,
+          (pipeEnd[1] * size.halfHeight) / MODEL_HALF_SIZE.y,
+          (pipeEnd[2] * size.halfLength) / MODEL_HALF_SIZE.z
         )
       : new Vector3(exhaustX(size), exhaustY(size), exhaustZ(size));
     const bodyMesh = new Mesh(body, material);
@@ -205,8 +216,22 @@ export class TruckView {
     }
 
     // After the loop, because lights have no shadow.
-    this.flames = new Mesh(flame, glowMaterial);
-    this.flames.position.z = this.exhaust.z;
+    if (mammoth) {
+      // Each side pipe has its own flame, because the flames go out to the sides.
+      this.flames = new Object3D();
+      for (const side of [1, -1]) {
+        const jet = new Mesh(flame, glowMaterial);
+        jet.layers.set(EFFECT_LAYER);
+        jet.position.set(side * this.exhaust.x, this.exhaust.y, this.exhaust.z);
+        jet.rotation.y = -side * MAMMOTH_FLAME_TURN_RAD;
+        this.jets.push(jet);
+        this.flames.add(jet);
+      }
+    } else {
+      this.flames = new Mesh(flame, glowMaterial);
+      this.flames.position.z = this.exhaust.z;
+      this.jets.push(this.flames);
+    }
     if (hades) {
       // The flames go up from the side pipes, and lean back.
       this.flames.position.y = this.exhaust.y;
@@ -468,10 +493,11 @@ export class TruckView {
     { boostActive, brakeLights }: Readonly<TruckState>,
     tick: number
   ): void {
-    const { flames, brakeLamps, rearGlow, glowTuning, object, size } = this;
+    const { flames, jets, brakeLamps, rearGlow, glowTuning, object, size } =
+      this;
     const step = Math.floor(tick / TICKS_PER_FLAME) % FLAME_LENGTHS.length;
     flames.visible = boostActive;
-    flames.scale.z = FLAME_LENGTHS[step];
+    for (const jet of jets) jet.scale.z = FLAME_LENGTHS[step];
     brakeLamps.visible = brakeLights;
 
     rearGlow.position

@@ -44,6 +44,7 @@ pattern now.
 - A "punch" is a hit of the truck as the attacker, with at least `minDamage` (D054). The game has no punch key.
 - A stun gives neutral commands, and a time of immunity follows it (D055).
 - The body shell is the same for all types. A type can add its own parts, tones, glow parts and ground symbol (D058).
+- The game does not show the ground symbols, the load rings and the release rings now, except the shock ring of Thunder (D083). The text below describes the hidden code.
 
 ## Thunder (`thunder`) — built
 
@@ -143,7 +144,8 @@ A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away
   - Fur: a ridge of six thick brown tufts that lean back, along the roof and the box.
   - Strips: orange and bone, without cyan.
   - Ground symbol: one dim orange ring. The bright rune circle shows only during the power.
-  - Side pipes: a thick chrome pipe on each side skirt, with four bronze heat rings and a dark open end at the rear (idea 4
+  - Side pipes: a thick chrome pipe on each side skirt, with four bronze heat rings and an end that bends out in front of the rear wheel. The
+    smoke and the boost flames come out there, so it has no rear pipes (idea 4
     of "Truck Detail Ideas").
   - Wheels: a bone hub, an orange ring, and a brown rim with four thick spokes. The dark tires have 6 blocks
     with deep gaps, and a small brown nail on both shoulders of each block.

@@ -67,7 +67,8 @@ Each part is at least 2 art pixels wide in the game. Smaller parts flicker when 
 Small puffs of smoke come from the two exhaust pipes (`exhaustSmoke` in `src/data/render.json`). During the boost, the
 flames replace them. All trucks share one pool of 160 puffs and one draw call.
 
-Each type has its own ground symbol, refer to [characters.md](./characters.md). The base is a rune circle and two cyan
+The game shows only the beams on the floor. The ground symbols are hidden, but their code stays (`SHOW_SYMBOLS` in
+`src/render/ground-light.ts`, D083). Each type has its own ground symbol, refer to [characters.md](./characters.md). The base is a rune circle and two cyan
 beams on the floor (`groundLight` in `src/data/weather/`). The circle is 1.4 times as long
 as the truck. It has a magenta ring with 12 ticks, a cyan inner ring, a hexagon and four runes, all in lines of one art
 pixel. It turns slowly, and it pulses during the boost. The glow around it fades from magenta to violet in 3 levels, and the

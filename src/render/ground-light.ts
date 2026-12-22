@@ -31,6 +31,15 @@ const ROUND_LIFT = 0.12;
 /** The parts of the plane on each side. A flat floor needs one. */
 const ROUND_PARTS = 16;
 const PULSES_PER_SECOND = 2;
+// AIDEV-NOTE: The dev hid the ground symbols and keeps their code for a later use (D083). The beams stay.
+export const SHOW_SYMBOLS = false;
+const BEAMS_ONLY = 5;
+const SYMBOLS: Record<string, number> = {
+  thunder: 1,
+  frost: 2,
+  hades: 3,
+  mammoth: 4,
+};
 
 /** The `groundLight` values of a weather in `src/data/weather/`. */
 export interface GroundLightTuning {
@@ -126,7 +135,7 @@ export class GroundLight {
       // 3: the Hades ring, broken by eight cracks. 4: the rune circle, but one dim ring while Mammoth is idle.
       // 5: only the beams (Junkburner).
       uSymbol: {
-        value: thunder ? 1 : frost ? 2 : hades ? 3 : mammoth ? 4 : 5,
+        value: SHOW_SYMBOLS ? (SYMBOLS[type] ?? BEAMS_ONLY) : BEAMS_ONLY,
       },
       uLoad: { value: 0 },
       uBeamColor: {

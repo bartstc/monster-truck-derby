@@ -3,7 +3,8 @@ import { type BufferGeometry } from "three";
 import {
   type BodySize,
   createScaledBuilder,
-  type MeshBuilder,
+  MeshBuilder,
+  type Point,
   type Tones,
 } from "./mesh-builder";
 import { type PaintAtlas, type Ramps } from "./paint-map";
@@ -29,6 +30,11 @@ export const TUSK_PARTS = TUSK.length - 1;
 const GLOW_MARGIN = 0.02;
 /** The y and the z of the point around which the trunk turns. */
 export const TRUNK_PIVOT = [0.45, 2.65] as const;
+
+/** The open end of the left side pipe. */
+export const MAMMOTH_EXHAUST: Point = [1.52, -0.2, -0.74];
+/** The boost flames turn out by this angle, so that they pass the rear wheels. */
+export const MAMMOTH_FLAME_TURN_RAD = 1.1;
 
 const TUFTS = 6;
 
@@ -70,13 +76,31 @@ export const addMammothBody = (mesh: MeshBuilder, tones: TruckTones): void => {
       tones: tones.glow,
     });
   }
-  // A dark open end at the rear of each pipe
-  mesh.mirrored({
-    x: [1.18, 1.3],
-    y: [-0.31, -0.15],
-    z: [-0.74, -0.72],
-    tones: tones.frame,
-  });
+  // The end of each pipe bends out in front of the rear wheel.
+  mesh.mirroredTube([1.24, -0.23, -0.6], MAMMOTH_EXHAUST, 0.1, tones.chrome);
+};
+
+/** One boost flame of a side pipe, 1 m along -Z. The view turns it out and moves it to `MAMMOTH_EXHAUST`. */
+export const createMammothFlameGeometry = (
+  { cyan, magenta }: Ramps,
+  atlas: PaintAtlas
+): BufferGeometry => {
+  const mesh = new MeshBuilder(atlas);
+  // Blocks with clear steps, as in `createFlameGeometry`. The last one is a separate spark.
+  for (const { from, to, half, color } of [
+    { from: 0, to: 0.22, half: 0.13, color: cyan[2] },
+    { from: 0.22, to: 0.48, half: 0.2, color: magenta[2] },
+    { from: 0.48, to: 0.72, half: 0.13, color: magenta[1] },
+    { from: 0.86, to: 1, half: 0.07, color: magenta[1] },
+  ]) {
+    mesh.block({
+      x: [-half, half],
+      y: [-half, half],
+      z: [-to, -from],
+      tones: [color, color, color],
+    });
+  }
+  return mesh.build();
 };
 
 /** Mammoth tail lights: two round lamps on each side, from rows of blocks like a pixel circle. */
