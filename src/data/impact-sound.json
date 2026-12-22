@@ -15,9 +15,6 @@
   "debrisPerSecond": 140,
   "glassImpulse": 25000,
   "hitImpulseForFull": 30000,
-  "landingMetalHz": [160, 290, 470, 810],
-  "landingMinFallSpeed": 3,
-  "landingFullFallSpeed": 12,
   "hearingMeters": 30,
   "farLoudness": 0.15,
   "samples": {

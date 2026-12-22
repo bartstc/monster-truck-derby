@@ -712,3 +712,30 @@ A wall hit has about 3300 N·s for each m/s, so the wall tiers have their own im
 - The other crash sets: the Freesound files of D066, the other lab pads, and cuts of CC0 car crash recordings.
 
 **Look at it again when:** the dev hears full crashes during one push, or the wall tiers do not match the speed.
+
+## D069 — The truck sounds and the engine come from the truck sound lab
+
+2026-12-22 · Proposed
+
+**Why:** the dev compared the pads of `specs/truck-sound-lab/` in a garage bench and selected one pad for each sound:
+engine "Big block" (−1 dB), nitro "burner", brakes "plough", landing "five", backfire "cannonp", truck
+destroyed "fuel" and metal scrape "push". The engine runs live in an `AudioWorklet` (`engine-core.ts`), because its
+sound follows the rpm and the load each sample. The other pads are pre-rendered: each layer is an Ogg file in
+`public/assets/audio/truck-lab/`, and `TruckSounds` mixes the layers as the lab player does. So the load has no CPU cost
+for the generators, as with the `crush` crash set (D068). The trims are measured in the lab, so each pad has the same
+loudness. The metal scrape uses the repeated hits of one contact, so the sim and `SimEvent` do not change. Nitro, drift,
+brakes, backfire, landing and scrape play only for the player. Truck destroyed plays for each truck, quieter with the
+distance. Crashes and wall hits do not change. The dev did not like the "concrete" drift pad in the game, so the
+drift keeps the old CC0 loop of D066. D068 rejected an older scrape loop. The dev asked for this new pad.
+
+**Replaces:** the engine-sim loops and the synthesizer of the engine, the Freesound brake and nitro files of D066,
+the synthetic squeal and nitro of `DriveSound`, and the synthetic landing of `ImpactSound`. The code and the files are
+removed.
+
+**Rejected:**
+
+- A TypeScript copy of the lab generators that renders the pads at load, because it costs CPU at each start of a match.
+- A contact state in the sim for the scrape, because it changes `SimEvent`.
+- An engine worklet for each bot, because of the CPU cost.
+
+**Look at it again when:** a sound is too loud or too quiet in a match, or the worklet fails in a browser.

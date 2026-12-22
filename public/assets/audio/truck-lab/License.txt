@@ -1,0 +1,8 @@
+All sounds in this folder are released under CC0 1.0 Universal (Public Domain Dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required.
+
+The sounds are synthetic and made for this project, with no third-party sound.
+The generators are in specs/truck-sound-lab/. Each file is one layer of a pad that the dev chose:
+nitro burner, brake plough, landing five, backfire cannonp, explosion fuel, scrape push.
+A one-shot pad has 3 variants. A hold pad has 1 variant.

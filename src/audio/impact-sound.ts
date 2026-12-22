@@ -55,11 +55,6 @@ export interface ImpactSoundTuning {
   /** A hit this far (m) from the player has the loudness `farLoudness`. A nearer hit is louder. */
   hearingMeters: number;
   farLoudness: number;
-  /** The suspension and the frame. Lower than the metal of a hit. */
-  landingMetalHz: number[];
-  /** In m/s. A slower landing makes no sound. */
-  landingMinFallSpeed: number;
-  landingFullFallSpeed: number;
   samples: ImpactSamples;
   contact: ImpactContact;
 }
@@ -99,9 +94,9 @@ const createCrackle = (
 };
 
 /**
- * Crashes and landings, made in code. Each sound has layers:
+ * Crashes, made in code. Each sound has layers:
  * a sharp transient, a low boom with distortion, ringing sheet metal, debris, and the echo of the arena.
- * AIDEV-NOTE: The transient and the metal make the sound hard. Without them, a landing sounds soft, like a fall on a bed.
+ * AIDEV-NOTE: The transient and the metal make the sound hard. Without them, a crash sounds soft, like a fall on a bed.
  */
 export class ImpactSound {
   private readonly noise: AudioBuffer;
@@ -252,28 +247,6 @@ export class ImpactSound {
       this.crackle(0.6, 6500, tuning.debrisSeconds, "highpass");
     }
     return played;
-  }
-
-  /** The wheels hit the ground after a jump: a hard thud, the frame and the suspension. A higher fall is louder. */
-  land(fallSpeed: number, muted: boolean): void {
-    const { tuning } = this;
-    const min = tuning.landingMinFallSpeed;
-    if (fallSpeed < min || !this.canPlay(muted)) return;
-    const share = clampShare(
-      (fallSpeed - min) / (tuning.landingFullFallSpeed - min)
-    );
-    const loudness = 0.3 + 0.7 * share;
-    const pitch = this.randomPitch() * 0.85;
-    this.transient(loudness * 0.8, 3000);
-    this.boom(loudness, pitch, 0.8);
-    this.metal(
-      tuning.landingMetalHz,
-      loudness * 0.6,
-      pitch,
-      0.35 + 0.3 * share
-    );
-    // The tires hit the floor and the springs rattle.
-    this.crackle(loudness * 0.4, 900, 0.25 + 0.2 * share);
   }
 
   private canPlay(muted: boolean): boolean {
