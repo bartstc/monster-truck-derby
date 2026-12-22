@@ -165,7 +165,7 @@ export class Garage {
       rot.w = Math.cos(half);
     }
     this.showPower(seconds, tick);
-    this.bench?.update(this.prev.trucks[0], this.curr.trucks[0]);
+    this.bench?.update(this.type, this.prev.trucks[0], this.curr.trucks[0]);
     this.renderer.draw(this.prev, this.curr, 1, 1 / 60);
   };
 

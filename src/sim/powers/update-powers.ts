@@ -64,7 +64,7 @@ export const cooldownOf = (tuning: TruckTuning): number =>
   )?.cooldownSeconds ?? 0;
 
 /** The time from the press to the end of a load, a charge or an active time, in seconds. */
-const activeSecondsOf = (tuning: TruckTuning): number =>
+export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.thunder?.loadSeconds ??
   tuning.emp?.chargeSeconds ??
   tuning.cryo?.activeSeconds ??

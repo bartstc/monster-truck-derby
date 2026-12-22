@@ -761,3 +761,31 @@ renders the takes when the match starts, because a render takes up to 50 ms.
 - A sim change for the phases. The game can find them from `powerTicks` and the `power` event.
 
 **Look at it again when:** the next power gets its sounds, or the bolts mask other sounds in a match.
+
+## D071 — Each power has one loop and at most one strike layer, with one shared player
+
+2026-12-22 · Proposed
+
+**Why:** the dev asked for the same simple set as Thunder (D070) for the other 5 powers. Each power has one loop while
+it is loaded, charged or active. Most powers also have one layer on top of the normal crash of a strike. `PowerSound`
+plays any `PowerRecipe`, and Thunder is now one recipe too. The recipes come from `specs/sound-research.md`:
+
+- EMP (Default): a 0.4 s digital charge (stepped blips, a rising sine), then a clean thump, an outward noise sweep and
+  power-down blips. The pulse is not a hit, so it has no crash.
+- Cryo (Frost): a quiet, subtle loop of cold airflow, a few ice cracks and creaks. A punch plays only the normal
+  crash and stops the loop, although the power stays active.
+- Drain (Dracula): a heartbeat from 80 to 130 BPM, a breathing growl and bat wings, then a bite, a suction pull and a
+  heal swell.
+- Toxic: a deep, quiet loop of thick bubbles, a boil and an acid sizzle. A punch plays only the normal crash.
+- Stampede (Mammoth): the research has nothing. The dev chose a herd: a gallop of hoof stomps with snorts, then a
+  deep boom, a rumble and dirt debris. Drive makes the strike loud at the same peak, and `strikeDb` (+6 dB) into the
+  limiter makes it louder again.
+
+The loops start loud and grow only some 3 dB, because the engine hides a quiet start (the Thunder playtest). The
+garage bench follows the selected truck. The time of each loop comes from the sim (`activeSecondsOf`). The match and
+the bench read one table, `POWER_SOUNDS` in `src/game/power-sounds.ts`. In the match, only the power of the player has
+a loop, and each power in the match has its strike layer. Only a layer ducks the engine.
+
+**Rejected:** the phases and versions of the research, as in D070.
+
+**Look at it again when:** the dev plays the powers in the arena.

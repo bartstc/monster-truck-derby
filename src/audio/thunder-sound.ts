@@ -1,17 +1,21 @@
 import type thunderData from "@/data/thunder-sound.json";
 
+import { type PowerRecipe } from "./power-sound";
 import {
+  along,
   chirp,
   comb,
   createSamples,
   dbGain,
   drive,
   envelope,
+  fadeOut,
   filter,
   mixInto,
   normalize,
   poisson,
   rand,
+  randomIn,
   type Samples,
   sparkTrain,
   sweep,
@@ -21,27 +25,8 @@ import {
 
 export type ThunderTuning = typeof thunderData;
 
-/** The value at `share` (0..1) between the two values of `pair`. */
-const along = (pair: readonly number[], share: number): number =>
-  pair[0] + (pair[1] - pair[0]) * Math.min(1, Math.max(0, share));
-
-const randomIn = (pair: readonly number[]): number => rand(pair[0], pair[1]);
-
 const randomCount = (pair: readonly number[]): number =>
   Math.round(randomIn(pair));
-
-/** A fade to 0 over the last `seconds`, in place. */
-const fadeOut = (
-  samples: Samples,
-  sampleRate: number,
-  seconds: number
-): Samples => {
-  const length = Math.round(seconds * sampleRate);
-  for (let i = 0; i < length && i < samples.length; i++) {
-    samples[samples.length - 1 - i] *= i / length;
-  }
-  return samples;
-};
 
 /** 1 to 3 chirp impulses inside 6 ms, with drive: one snap of an arc. */
 const snap = (sampleRate: number): Samples => {
@@ -199,109 +184,15 @@ export const renderBolts = (
   return normalize(fadeOut(samples, sampleRate, 0.15), peakDb);
 };
 
-// ---- Player ------------------------------------------------------------------------------------------------------
+// ---- Recipe ------------------------------------------------------------------------------------------------------
 
-/**
- * The sounds of the Thunder power: a loop while the punch of the player is loaded, and bolts after each strike. The
- * crash of the strike is the normal crash.
- * AIDEV-NOTE: A render takes up to 50 ms, so the constructor renders `takes` of each sound. No render in a match.
- */
-export class ThunderSound {
-  private readonly output: GainNode;
-  private readonly loops: AudioBuffer[];
-  private readonly bolts: AudioBuffer[];
-  private take = 0;
-  private loaded = false;
-  private loop: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
-
-  constructor(
-    private readonly context: AudioContext,
-    private readonly tuning: ThunderTuning
-  ) {
-    const rate = context.sampleRate;
-    this.loops = Array.from({ length: tuning.takes.loop }, () =>
-      this.buffer(renderLoop(rate, tuning))
-    );
-    this.bolts = Array.from({ length: tuning.takes.bolts }, () =>
-      this.buffer(renderBolts(rate, tuning))
-    );
-    this.output = new GainNode(context, { gain: tuning.volume });
-    this.output
-      .connect(
-        new DynamicsCompressorNode(context, {
-          threshold: -2,
-          knee: 0,
-          ratio: 20,
-          attack: 0.001,
-          release: 0.1,
-        })
-      )
-      .connect(context.destination);
-  }
-
-  /** Call it one time for each frame. `loaded` is true while the punch of the player is loaded. */
-  update(loaded: boolean, muted: boolean): void {
-    if (loaded && !this.loaded && !muted) this.startLoop();
-    if ((!loaded || muted) && this.loop)
-      this.stop(this.tuning.loop.fadeSeconds);
-    this.loaded = loaded;
-  }
-
-  /** A Thunder strike `distance` m from the player: the bolts, quieter with the distance. */
-  strike(distance: number, muted: boolean): void {
-    if (muted) return;
-    const { hearingMeters, farLoudness } = this.tuning.bolts;
-    const near = 1 - Math.min(1, distance / hearingMeters);
-    const gain = new GainNode(this.context, {
-      gain: farLoudness + (1 - farLoudness) * near,
-    });
-    gain.connect(this.output);
-    this.play(this.next(this.bolts), gain);
-  }
-
-  /** Stops the loop in `fadeSeconds`. The strike of the player stops it in 20 ms, under the crash. */
-  stop(fadeSeconds = 0.02): void {
-    if (!this.loop) return;
-    const { source, gain } = this.loop;
-    const now = this.context.currentTime;
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(0, now + fadeSeconds);
-    source.stop(now + fadeSeconds + 0.01);
-    this.loop = null;
-  }
-
-  dispose(): void {
-    this.stop();
-    this.output.disconnect();
-  }
-
-  private startLoop(): void {
-    this.stop();
-    const gain = new GainNode(this.context);
-    gain.connect(this.output);
-    const source = this.play(this.next(this.loops), gain);
-    this.loop = { source, gain };
-  }
-
-  /** The takes play in turn, so the same take does not play two times in a row. */
-  private next(takes: readonly AudioBuffer[]): AudioBuffer {
-    this.take += 1;
-    return takes[this.take % takes.length];
-  }
-
-  private buffer(samples: Samples): AudioBuffer {
-    const buffer = new AudioBuffer({
-      length: samples.length,
-      sampleRate: this.context.sampleRate,
-    });
-    buffer.copyToChannel(samples, 0);
-    return buffer;
-  }
-
-  private play(buffer: AudioBuffer, into: AudioNode): AudioBufferSourceNode {
-    const source = new AudioBufferSourceNode(this.context, { buffer });
-    source.connect(into);
-    source.start();
-    return source;
-  }
-}
+export const thunderRecipe = (tuning: ThunderTuning): PowerRecipe => ({
+  volume: tuning.volume,
+  takes: { loop: tuning.takes.loop, strike: tuning.takes.bolts },
+  fadeSeconds: tuning.loop.fadeSeconds,
+  hearingMeters: tuning.bolts.hearingMeters,
+  farLoudness: tuning.bolts.farLoudness,
+  strikeDb: 0,
+  renderLoop: (sampleRate) => renderLoop(sampleRate, tuning),
+  renderStrike: (sampleRate) => renderBolts(sampleRate, tuning),
+});

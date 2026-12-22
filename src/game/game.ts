@@ -1,6 +1,6 @@
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
-import { ThunderSound } from "@/audio/thunder-sound";
+import { PowerSound } from "@/audio/power-sound";
 import { TruckSounds } from "@/audio/truck-sounds";
 import aiData from "@/data/ai.json";
 import cameraData from "@/data/camera.json";
@@ -10,7 +10,6 @@ import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
-import thunderSoundData from "@/data/thunder-sound.json";
 import truckSoundsData from "@/data/truck-sounds.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
@@ -20,10 +19,15 @@ import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { winnerOf } from "@/sim/match/winner-of";
-import { cooldownOf, powerOf } from "@/sim/powers/update-powers";
+import {
+  activeSecondsOf,
+  cooldownOf,
+  powerOf,
+} from "@/sim/powers/update-powers";
 import { Sim } from "@/sim/sim";
 import {
   type InputCommand,
+  type PowerId,
   type SimEvent,
   type TruckState,
   type Vec3,
@@ -39,6 +43,7 @@ import { useSoundStore } from "@/ui/stores/sound-store";
 import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
+import { POWER_SOUNDS } from "./power-sounds";
 import { TRUCK_TYPES } from "./truck-types";
 
 const PLAYER_ID = 1;
@@ -64,7 +69,6 @@ export class Game {
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly impactTuning = structuredClone(impactSoundData);
   private readonly truckSoundsTuning = structuredClone(truckSoundsData);
-  private readonly thunderTuning = structuredClone(thunderSoundData);
   private readonly aiTuning = structuredClone(aiData);
   private readonly params = readMatchParams(window.location.search);
 
@@ -73,7 +77,10 @@ export class Game {
   private readonly engineSound: EngineSound;
   private readonly impactSound: ImpactSound;
   private readonly truckSounds: TruckSounds;
-  private readonly thunderSound: ThunderSound;
+  /** The loop of the power of the player truck type. */
+  private playerLoop: { type: string; sound: PowerSound } | null = null;
+  /** The strike layer of each power in the match. Cryo and Toxic have none. */
+  private readonly strikeSounds: Partial<Record<PowerId, PowerSound>> = {};
   /** The picture stays the same until this time, in ms. */
   private hitstopUntilMs = 0;
   private nowMs = 0;
@@ -122,10 +129,6 @@ export class Game {
       this.engineSound.context,
       this.truckSoundsTuning
     );
-    this.thunderSound = new ThunderSound(
-      this.engineSound.context,
-      this.thunderTuning
-    );
   }
 
   /** Loads the physics, and then starts the loop. Does nothing after `dispose()`. */
@@ -144,7 +147,8 @@ export class Game {
     this.keyboard.dispose();
     this.debugTools?.dispose();
     this.truckSounds.dispose();
-    this.thunderSound.dispose();
+    this.playerLoop?.sound.dispose();
+    for (const sound of Object.values(this.strikeSounds)) sound.dispose();
     this.engineSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
@@ -182,6 +186,7 @@ export class Game {
     }
     this.sim?.dispose();
     this.sim = sim;
+    this.loadPowerSounds(sim.curr.trucks);
     const ids = sim.curr.trucks.map((t) => t.id);
     const botIds = ids.filter((id) => id !== PLAYER_ID);
     this.bots = new Bots(this.aiTuning, this.arena, {
@@ -380,18 +385,55 @@ export class Game {
       : 0;
   }
 
-  /** The normal crash of the strike comes from its `hit` event. The bolts play for each strike. */
-  private thunderStrike(
+  /**
+   * Renders the power sounds that the match needs: the loop of the player, and the strike layer of each power.
+   * AIDEV-NOTE: A render takes up to 50 ms. A restart with the same trucks renders nothing again.
+   */
+  private loadPowerSounds(trucks: readonly Readonly<TruckState>[]): void {
+    const { context } = this.engineSound;
+    for (const truck of trucks) {
+      const tuning = this.truckTunings[truck.type];
+      const power = powerOf(tuning);
+      if (!power) continue;
+      const recipe = POWER_SOUNDS[power].recipe(activeSecondsOf(tuning));
+      if (truck.id === PLAYER_ID && this.playerLoop?.type !== truck.type) {
+        this.playerLoop?.sound.dispose();
+        const takes = { ...recipe.takes, strike: 0 };
+        const sound = new PowerSound(context, { ...recipe, takes });
+        this.playerLoop = { type: truck.type, sound };
+      }
+      if (recipe.renderStrike && !this.strikeSounds[power]) {
+        const takes = { ...recipe.takes, loop: 0 };
+        this.strikeSounds[power] = new PowerSound(context, {
+          ...recipe,
+          takes,
+        });
+      }
+    }
+  }
+
+  /** The strike layer of a power. The normal crash of the strike comes from its `hit` event. */
+  private powerStrike(
     event: Readonly<Extract<SimEvent, { t: "power" }>>,
     muted: boolean
   ): void {
+    // The power events of Cryo and Toxic come at the start or at a punch. These powers have no layer.
+    const sound = this.strikeSounds[event.power];
+    if (!sound) return;
     const distance = this.playerDistance(event.pos);
     const own = event.e === PLAYER_ID;
-    if (own) this.thunderSound.stop();
-    this.thunderSound.strike(distance, muted);
+    if (own) this.playerLoop?.sound.stop();
+    sound.strike(distance, muted);
     if (!own && distance > event.radius) return;
-    const { duck } = this.thunderTuning;
+    const { duck } = POWER_SOUNDS[event.power];
     this.engineSound.duck(duck.db, duck.seconds);
+  }
+
+  /** The first chill punch of the player ends the Cryo loop. The power stays active, so the loop does not start again. */
+  private cryoPunch(dmg: number): void {
+    if (!this.playerLoop) return;
+    const { cryo } = this.truckTunings[this.playerLoop.type];
+    if (cryo && dmg >= cryo.minDamage) this.playerLoop.sound.stop();
   }
 
   /** Effects and sounds. Only presentation: nothing here changes the sim. */
@@ -404,7 +446,7 @@ export class Game {
     if (event.t === "power") {
       this.renderer.power(event.power, event.pos, event.radius, tick);
       if (event.power === "drain") this.bite(event.e, tick);
-      if (event.power === "thunder") this.thunderStrike(event, muted);
+      this.powerStrike(event, muted);
     }
     if (event.t === "eliminated") {
       const pos = this.sim?.curr.trucks.find((t) => t.id === event.e)?.pos;
@@ -421,6 +463,7 @@ export class Game {
     const pair = Math.min(event.a, event.b) * 1024 + Math.max(event.a, event.b);
     const distance = this.playerDistance(event.pos);
     this.impactSound.hit(pair, event.impulse, distance, muted);
+    if (event.a === PLAYER_ID) this.cryoPunch(event.dmg);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
     if (player) this.truckSounds.contact(event.impulse);
@@ -450,8 +493,7 @@ export class Game {
       this.engineSound.rpmShare,
       muted
     );
-    const thunder = powerOf(this.truckTunings[truck.type]) === "thunder";
-    this.thunderSound.update(thunder && truck.powerTicks > 0, silent);
+    this.playerLoop?.sound.update(truck.powerTicks > 0, silent);
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();

@@ -1,26 +1,39 @@
 import GUI from "lil-gui";
 
-export interface PowerSoundBenchActions {
+export interface PowerSoundBenchPanel {
+  title: string;
+  /** The time of the loop: the load, the charge or the active time of the power. */
+  loopSeconds: number;
+  /** False when the strike has no crash (EMP). */
+  crash: boolean;
+  /** False when the strike plays only the normal crash (Cryo, Toxic). */
+  layer: boolean;
+  engineOn: boolean;
   onLoop: () => void;
-  /** The normal crash and the bolts. */
+  /** The crash (if any) and the strike layer. */
   onStrike: () => void;
-  /** The loop for 2 s, then the strike. */
+  /** The loop for 2 s (or its full time, if shorter), then the strike. */
   onSequence: () => void;
   onEngine: (on: boolean) => void;
 }
 
+const strikeName = ({ crash, layer }: PowerSoundBenchPanel): string => {
+  if (!crash) return "▶ strike: pulse";
+  return layer ? "▶ strike: crash + layer" : "▶ strike: crash only";
+};
+
 /**
  * The listening lab of the power sounds in the garage (dev only). Returns the function that removes the panel.
  */
-// AIDEV-NOTE: Dev only. Add the next power here when it gets its sounds.
 export const createPowerSoundBenchPanel = (
-  actions: PowerSoundBenchActions
+  panel: PowerSoundBenchPanel
 ): (() => void) => {
-  const gui = new GUI({ title: "Power sound bench: Thunder" });
-  const choice = { ...actions, engine: false };
-  gui.add(choice, "onLoop").name("▶ loaded punch (4 s)");
-  gui.add(choice, "onStrike").name("▶ strike: crash + bolts");
-  gui.add(choice, "onSequence").name("▶ full: punch 2 s → strike");
-  gui.add(choice, "engine").name("idle engine bed").onChange(actions.onEngine);
+  const gui = new GUI({ title: panel.title });
+  const choice = { ...panel, engine: panel.engineOn };
+  const seconds = Math.min(2, panel.loopSeconds);
+  gui.add(choice, "onLoop").name(`▶ loop (${panel.loopSeconds} s)`);
+  gui.add(choice, "onStrike").name(strikeName(panel));
+  gui.add(choice, "onSequence").name(`▶ full: loop ${seconds} s → strike`);
+  gui.add(choice, "engine").name("idle engine bed").onChange(panel.onEngine);
   return () => gui.destroy();
 };

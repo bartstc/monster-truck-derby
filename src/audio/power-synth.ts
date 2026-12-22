@@ -43,37 +43,7 @@ export const filter = (
   type: FilterType,
   hz: number,
   q = Math.SQRT1_2
-): Samples => {
-  const w0 = (2 * Math.PI * Math.min(hz, sampleRate * 0.45)) / sampleRate;
-  const cos = Math.cos(w0);
-  const alpha = Math.sin(w0) / (2 * q);
-  const a0 = 1 + alpha;
-  const a1 = -2 * cos;
-  const a2 = 1 - alpha;
-  let b0 = alpha;
-  let b1 = 0;
-  let b2 = -alpha;
-  if (type !== "bandpass") {
-    const sign = type === "lowpass" ? 1 : -1;
-    b0 = (1 - sign * cos) / 2;
-    b1 = sign * (1 - sign * cos);
-    b2 = b0;
-  }
-  let x1 = 0;
-  let x2 = 0;
-  let y1 = 0;
-  let y2 = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const x = samples[i];
-    const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
-    x2 = x1;
-    x1 = x;
-    y2 = y1;
-    y1 = y;
-    samples[i] = y;
-  }
-  return samples;
-};
+): Samples => sweepFilter(samples, sampleRate, type, hz, hz, 1, q);
 
 /** `tanh(k·x) / tanh(k)`, in place. It adds harmonics, so a low layer stays audible on headphones. */
 export const drive = (samples: Samples, k: number): Samples => {
@@ -272,4 +242,116 @@ export const sparkTrain = (
       options.level(t) * dbGain(rand(-3, 3))
     );
   }
+};
+
+/** The value at `share` (0..1) between the two values of `pair`. */
+export const along = (pair: readonly number[], share: number): number =>
+  pair[0] + (pair[1] - pair[0]) * Math.min(1, Math.max(0, share));
+
+export const randomIn = (pair: readonly number[]): number =>
+  rand(pair[0], pair[1]);
+
+/** A fade to 0 over the last `seconds`, in place. */
+export const fadeOut = (
+  samples: Samples,
+  sampleRate: number,
+  seconds: number
+): Samples => {
+  const length = Math.round(seconds * sampleRate);
+  for (let i = 0; i < length && i < samples.length; i++) {
+    samples[samples.length - 1 - i] *= i / length;
+  }
+  return samples;
+};
+
+/** A tone with a pitch sweep, a linear attack and an exponential decay: a thump, a boom or a heartbeat. */
+export const thump = (
+  sampleRate: number,
+  fromHz: number,
+  toHz: number,
+  sweepSeconds: number,
+  attackSeconds: number,
+  tauSeconds: number
+): Samples =>
+  envelope(
+    sweep(
+      sampleRate,
+      attackSeconds + tauSeconds * 5,
+      fromHz,
+      toHz,
+      sweepSeconds
+    ),
+    sampleRate,
+    attackSeconds,
+    tauSeconds
+  );
+
+/** One bubble (Minnaert): a sine at `hz` whose pitch rises by `rise`, with a fast decay and a small pop at the end. */
+export const bubble = (
+  sampleRate: number,
+  hz: number,
+  seconds: number,
+  rise = rand(0.1, 0.25)
+): Samples => {
+  const samples = envelope(
+    sweep(sampleRate, seconds, hz, hz * (1 + rise), seconds),
+    sampleRate,
+    0.002,
+    seconds * 0.35
+  );
+  const pop = normalize(bandClick(sampleRate, 0.002, rand(2500, 5000), 1));
+  mixInto(samples, pop, sampleRate, seconds * 0.8, 0.3);
+  return samples;
+};
+
+/** An RBJ biquad whose center moves exponentially from `fromHz` to `toHz` in `sweepSeconds`. In place. */
+export const sweepFilter = (
+  samples: Samples,
+  sampleRate: number,
+  type: FilterType,
+  fromHz: number,
+  toHz: number,
+  sweepSeconds: number,
+  q = Math.SQRT1_2
+): Samples => {
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  let b0 = 0;
+  let b1 = 0;
+  let b2 = 0;
+  let a1 = 0;
+  let a2 = 0;
+  for (let i = 0; i < samples.length; i++) {
+    // The coefficients change each 32 samples, but the state stays, so the sweep has no clicks.
+    if (i % 32 === 0) {
+      const share = Math.min(1, i / sampleRate / sweepSeconds);
+      const hz = Math.min(fromHz * (toHz / fromHz) ** share, sampleRate * 0.45);
+      const w0 = (2 * Math.PI * hz) / sampleRate;
+      const cos = Math.cos(w0);
+      const alpha = Math.sin(w0) / (2 * q);
+      const a0 = 1 + alpha;
+      a1 = (-2 * cos) / a0;
+      a2 = (1 - alpha) / a0;
+      if (type === "bandpass") {
+        b0 = alpha / a0;
+        b1 = 0;
+        b2 = -alpha / a0;
+      } else {
+        const sign = type === "lowpass" ? 1 : -1;
+        b0 = (1 - sign * cos) / 2 / a0;
+        b1 = (sign * (1 - sign * cos)) / a0;
+        b2 = b0;
+      }
+    }
+    const x = samples[i];
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    samples[i] = y;
+  }
+  return samples;
 };

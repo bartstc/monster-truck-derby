@@ -95,19 +95,27 @@ The randomness here uses `Math.random`, never the generator of the sim.
     (`hearingMeters`, `farLoudness`).
   - Nitro, drift, brakes, backfire, landing and scrape play only for the player truck. The class uses the
     `AudioContext` of the engine sound, and the limiter of the lab.
-- **Power sounds (D070):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks, and
-  [thunder-sound.ts](../../src/audio/thunder-sound.ts) has the Thunder sounds, with the values in
-  `src/data/thunder-sound.json`.
-  - **Loop:** hum, spark-gap buzz, snaps and sputters. It plays while the punch of the player is loaded
-    (`powerTicks` > 0). It starts loud and grows only some 3–4 dB over 4 s, so the engine does not hide it. The snap
-    rate doubles in the last 1 s. The strike of the player stops it in 20 ms. An end without a strike (the time, an EMP) fades it in `fadeSeconds`.
-  - **Strike:** the normal crash of the `hit` event, plus 2 s of bolts (zaps of 60–160 ms at 4–8 kHz over a crackle
-    bed). The bolts play for each `power` event of Thunder, quieter with the distance (`hearingMeters`,
+- **Power sounds (D070, D071):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks.
+  [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
+  loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
+  (`thunder-sound.ts`, `emp-sound.ts`, `cryo-sound.ts`, `drain-sound.ts`, `toxic-sound.ts`, `stampede-sound.ts`).
+  The values are in `thunder-sound.json` and `power-sounds.json`.
+  - **Loops:** each loop starts loud and grows only some 3 dB, so the engine does not hide it. The last 1 s has more
+    events. The time of the loop is the load, charge or active time of the power.
+  - **Thunder loop:** hum, spark-gap buzz, snaps and sputters. It plays while the punch of the player is loaded
+    (`powerTicks` > 0). The strike of the player stops it in 20 ms. An end without a strike (the time, an EMP) fades
+    it in `fadeSeconds`.
+  - **Thunder strike:** the normal crash of the `hit` event, plus 2 s of bolts (zaps of 60–160 ms at 4–8 kHz over a
+    crackle bed). The bolts play for each `power` event of Thunder, quieter with the distance (`hearingMeters`,
     `farLoudness`). The engine ducks 5 dB for 0.5 s when the player strikes or is in the radius.
-  - The class renders `takes` of each sound when the match starts, and plays them in turn.
-  - **Bench:** the garage has a dev-only lil-gui panel ([power-sound-bench.ts](../../src/game/power-sound-bench.ts)).
-    It plays the loop, the strike (with a huge crash and the duck) and the full sequence, with the same calls as the
-    match, over an optional idle engine. Add each new power to it.
+  - **The other powers (D071):** they play in the match with the same rules as Thunder. EMP has no crash. Cryo and
+    Toxic have no strike layer, so their `power` events play no layer and do not duck the engine. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
+    Toxic loop does not stop at a punch. The Stampede layer has `strikeDb` +6 dB, so it is louder than the other layers.
+  - The class renders `takes` of each sound when it starts, and plays them in turn. The match renders the loop only
+    for the power of the player, and the strike layer one time for each power of the trucks in the match.
+  - **Bench:** the garage has a dev-only lil-gui panel ([power-sound-bench.ts](../../src/game/power-sound-bench.ts))
+    for the power of the selected truck. It plays the loop, the strike (with a huge crash and the duck) and the full
+    sequence, with the same calls as the match, over an optional idle engine.
 - **Music:** a base and an intensity layer. Hits near the player increase the intensity, and it decreases in 4 s. A
   lowpass closes during hitstop. v1 has two loops: menu and battle.
 
