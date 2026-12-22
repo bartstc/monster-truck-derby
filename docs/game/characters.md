@@ -54,16 +54,16 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 - **Power: Thunder Punch.** Press to load for 4 s. The next punch releases the lightning at the target. The target and
   each truck within 11.75 m of it (about 2.5 truck lengths) are stunned for 1 s. The attacker is not stunned.
 - **Cooldown:** 14 s after a release. After a load time without a hit, only 50% (7 s).
-- **Telegraph:** while it is loaded, a hex ring crackles around the truck in white and amber. Stepped yellow arcs
-  jump from the coil tips to the ram, the glow parts stay on, and the ground symbol is brighter (`loadStrength`).
+- **Telegraph:** while it is loaded, a hex ring crackles around the truck in white and amber. Thick, stepped
+  yellow arcs jump from the side coils to the ram, and cyan arcs jump between the three coils (`ThunderArcs`). The glow parts stay on, and the ground symbol is brighter (`loadStrength`).
 - **Release:** a white flash of 1–3 frames, a branching stepped bolt from the sky, and a stepped yellow shock
   ring on the ground. A stunned truck shows a blinking bolt.
 - **Idle:** the capacitor cells, the coil tips and the other glow parts flicker.
-- **Counterplay:** stay out of the radius, avoid the punch, or drop the charge with an EMP (not built).
+- **Counterplay:** stay out of the radius, or avoid the punch.
 - **Weakness:** easy to predict while it is loaded. No help for mobility.
 - **Tuning:** heavier (3,400 kg) and slower (30 m/s). The numbers are in `src/data/trucks/thunder.json`.
 - **Paint:** `blue` body, cyan neon and strong yellow `volt` stripes (`src/data/truck-paint/thunder.json`, only a legend).
-- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils (a wide base, tight amber windings, a round chrome top load and a spark tip) with a cyan arc between them, a zig-zag
+- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils (a wide base, tight amber windings, a round chrome top load and a spark tip) with a cyan arc between them, a lower and thicker core coil on the floor of the bed, a zig-zag
   bolt light bar on the roof, stacked capacitor cells and armor skirts on the sides, cables, twin exhaust stacks, glowing
   hood vents, and a flat spoiler with a bolt cutout. The glow parts are a separate mesh (`createThunderGlowGeometry`).
 - **Wheels:** an amber hub, a yellow ring, a blue rim with six spokes, and nine narrower tread blocks.

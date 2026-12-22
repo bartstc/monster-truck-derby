@@ -4,12 +4,17 @@ import {
   type BodySize,
   MeshBuilder,
   MODEL_HALF_SIZE,
+  type Point,
   type Tones,
 } from "./mesh-builder";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import { type TruckTones } from "./truck-tones";
 
 // AIDEV-NOTE: Thunder parts. The glowing cells and tips are in `createThunderGlowGeometry`, so that they can flicker.
+
+/** The middle of the top load of the left coil and of the core coil. The arcs start here. */
+export const THUNDER_COIL_TOP: Point = [0.55, 1.86, -1.0];
+export const THUNDER_CORE_TOP: Point = [0, 1.55, -1.62];
 
 /** The hammer-head ram with a headlight bar. */
 export const addThunderRam = (mesh: MeshBuilder, tones: TruckTones): void => {
@@ -36,6 +41,46 @@ export const addThunderRam = (mesh: MeshBuilder, tones: TruckTones): void => {
       y: [0.72, 0.8],
       z: [1.0, 1.24],
       tones: tones.frame,
+    });
+  }
+};
+
+/** The core coil on the floor of the bed: lower and thicker than the two side coils. */
+const addCoreCoil = (mesh: MeshBuilder, tones: TruckTones): void => {
+  const [, top, z] = THUNDER_CORE_TOP;
+  mesh.block({
+    x: [-0.4, 0.4],
+    y: [0.4, 0.62],
+    z: [z - 0.38, z + 0.38],
+    topX: [-0.3, 0.3],
+    topZ: [z - 0.28, z + 0.28],
+    tones: tones.frame,
+  });
+  mesh.block({
+    x: [-0.13, 0.13],
+    y: [0.62, top - 0.1],
+    z: [z - 0.13, z + 0.13],
+    tones: tones.frame,
+  });
+  for (let y = 0.7; y < top - 0.18; y += 0.17) {
+    mesh.block({
+      x: [-0.2, 0.2],
+      y: [y, y + 0.08],
+      z: [z - 0.2, z + 0.2],
+      tones: tones.lamp,
+    });
+  }
+  // The same round top load as on the side coils, but larger
+  for (const [x, depth] of [
+    [0.38, 0.16],
+    [0.16, 0.38],
+    [0.3, 0.3],
+  ] as const) {
+    mesh.block({
+      x: [-x, x],
+      y: [top - 0.1, top + 0.1],
+      z: [z - depth, z + depth],
+      tones: tones.chrome,
     });
   }
 };
@@ -96,6 +141,7 @@ export const addThunderRig = (mesh: MeshBuilder, tones: TruckTones): void => {
     z: [-1.22, -0.78],
     tones: tones.chrome,
   });
+  addCoreCoil(mesh, tones);
   // Twin exhaust stacks behind the cabin
   mesh.mirroredTube(
     [0.82, 0.78, -0.82],
@@ -157,6 +203,13 @@ export const createThunderGlowGeometry = (
     x: [0.51, 0.59],
     y: [1.94, 2.1],
     z: [-1.04, -0.96],
+    tones: hot,
+  });
+  const [, coreY, coreZ] = THUNDER_CORE_TOP;
+  mesh.block({
+    x: [-0.06, 0.06],
+    y: [coreY + 0.1, coreY + 0.28],
+    z: [coreZ - 0.06, coreZ + 0.06],
     tones: hot,
   });
   const arc = [

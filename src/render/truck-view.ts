@@ -1,10 +1,7 @@
 import {
-  BufferGeometry,
-  Float32BufferAttribute,
+  type BufferGeometry,
   Group,
   InstancedMesh,
-  LineBasicMaterial,
-  LineSegments,
   type Material,
   MathUtils,
   Matrix4,
@@ -43,6 +40,7 @@ import {
   createFrostGlowGeometry,
   createServerLedGeometry,
 } from "./power-glow-geometry";
+import { ThunderArcs } from "./thunder-arcs";
 import { createThunderGlowGeometry } from "./thunder-geometry";
 import {
   createBodyGeometry,
@@ -65,14 +63,6 @@ const TICKS_PER_FLAME = 5;
 const STRUT_COUNT = 6;
 /** Thunder: the share of the frames in which the cells and the coil tips are on while idle. */
 const IDLE_GLOW_SHARE = 0.85;
-/** Thunder: the arcs from each coil tip to the ram, relative to the chassis. In meters, before the scale. */
-const ARC_SEGMENTS = 7;
-const ARC_FROM = [0.55, 1.75, -1.0] as const;
-const ARC_TO = [1.0, 0.15, 2.76] as const;
-/** The arcs jump in steps of this size, as in a pixel animation. */
-const ARC_STEP = 0.14;
-const ARC_JITTER = 3;
-/** The arcs are relative to the model chassis of `mesh-builder.ts`. */
 /** Cyberpunk: the LED blink while the EMP charges and when it is ready, and the time in which the LEDs go dark. */
 const TICKS_PER_FAST_BLINK = 3;
 const TICKS_PER_SLOW_BLINK = 40;
@@ -99,9 +89,6 @@ const IGNITE_END_TICKS = 60;
 const TICKS_PER_FLICKER = 5;
 const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
 
-const jitter = (): number =>
-  Math.round((Math.random() * 2 - 1) * ARC_JITTER) * ARC_STEP;
-
 /** The `rearGlow` values in `src/data/render.json`. */
 export interface RearGlowTuning {
   brakeIntensity: number;
@@ -126,8 +113,7 @@ export class TruckView {
   private readonly brakeLamps: Mesh;
   /** Thunder only. */
   private readonly thunderGlow?: Mesh;
-  private readonly arcs?: LineSegments;
-  private readonly arcMaterial?: LineBasicMaterial;
+  private readonly arcs?: ThunderArcs;
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
   /** Cyberpunk: the LEDs of each server unit, and the antenna flash. */
   private readonly leds: Mesh[] = [];
@@ -239,19 +225,10 @@ export class TruckView {
 
     if (type === "thunder") {
       const glow = createThunderGlowGeometry(size, ramps, atlas);
-      const arcs = new BufferGeometry();
-      arcs.setAttribute(
-        "position",
-        new Float32BufferAttribute(new Float32Array(ARC_SEGMENTS * 4 * 3), 3)
-      );
-      this.geometries.push(glow, arcs);
+      this.geometries.push(glow);
       this.thunderGlow = new Mesh(glow, glowMaterial);
-      this.arcMaterial = new LineBasicMaterial({ color: ramps.volt[1] });
-      this.arcs = new LineSegments(arcs, this.arcMaterial);
-      this.arcs.frustumCulled = false;
-      this.thunderGlow.layers.set(EFFECT_LAYER);
-      this.arcs.layers.set(EFFECT_LAYER);
-      this.object.add(this.thunderGlow, this.arcs);
+      this.arcs = new ThunderArcs(size, ramps);
+      this.object.add(this.thunderGlow, this.arcs.object);
     }
 
     if (type === "default") {
@@ -381,7 +358,7 @@ export class TruckView {
     this.updateLights(curr, tick);
     const loaded = curr.powerTicks > 0 && !wreck;
     this.updateGroundLight(curr.boostActive && !wreck, loaded, tick);
-    this.updateThunder(loaded, wreck);
+    this.updateThunder(loaded, wreck, tick);
     this.updateServer(curr, loaded, wreck, tick);
     this.updateLoadGlow(loaded, tick);
     this.updateFin(loaded, wreck, tick);
@@ -497,7 +474,7 @@ export class TruckView {
     this.mammoth?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
-    this.arcMaterial?.dispose();
+    this.arcs?.dispose();
   }
 
   private updateLights(
@@ -542,41 +519,13 @@ export class TruckView {
     this.groundLight.update(object, height, boostActive, loaded, tick * DT);
   }
 
-  /** Idle: the cells and the coil tips flicker. Loaded: they stay on, and stepped arcs jump to the ram. */
-  private updateThunder(loaded: boolean, wreck: boolean): void {
-    const { thunderGlow, arcs, size } = this;
+  /** Idle: the cells and the coil tips flicker. Loaded: they stay on, and arcs jump between the coils and to the ram. */
+  private updateThunder(loaded: boolean, wreck: boolean, tick: number): void {
+    const { thunderGlow, arcs } = this;
     if (!thunderGlow || !arcs) return;
     // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
     thunderGlow.visible = !wreck && (loaded || Math.random() < IDLE_GLOW_SHARE);
-    arcs.visible = loaded && Math.random() < 0.8;
-    if (!arcs.visible) return;
-    const sx = size.halfWidth / MODEL_HALF_SIZE.x;
-    const sy = size.halfHeight / MODEL_HALF_SIZE.y;
-    const sz = size.halfLength / MODEL_HALF_SIZE.z;
-    const position = arcs.geometry.getAttribute("position");
-    let vertex = 0;
-    for (let side = 1; side >= -1; side -= 2) {
-      let x = ARC_FROM[0] * side * sx;
-      let y = ARC_FROM[1] * sy;
-      let z = ARC_FROM[2] * sz;
-      for (let i = 1; i <= ARC_SEGMENTS; i++) {
-        const share = i / ARC_SEGMENTS;
-        const end = i === ARC_SEGMENTS;
-        const nx =
-          MathUtils.lerp(ARC_FROM[0], ARC_TO[0], share) * side * sx +
-          (end ? 0 : jitter());
-        const ny =
-          MathUtils.lerp(ARC_FROM[1], ARC_TO[1], share) * sy +
-          (end ? 0 : jitter());
-        const nz = MathUtils.lerp(ARC_FROM[2], ARC_TO[2], share) * sz;
-        position.setXYZ(vertex++, x, y, z);
-        position.setXYZ(vertex++, nx, ny, nz);
-        x = nx;
-        y = ny;
-        z = nz;
-      }
-    }
-    position.needsUpdate = true;
+    arcs.update(loaded, tick);
   }
 
   private updateStruts(): void {
