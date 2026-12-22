@@ -210,11 +210,13 @@ export class Game {
     // The bots first, because the last spawn moves the camera.
     for (const id of [...botIds, PLAYER_ID]) {
       const type = typeOf(id - 1);
-      const { body, ignite, stampede, fullSend } = this.truckTunings[type];
+      const { body, ignite, stampede, fullSend, brace } =
+        this.truckTunings[type];
       const activeTicks = ticks(
         ignite?.activeSeconds ??
           stampede?.loadSeconds ??
           fullSend?.launchSeconds ??
+          brace?.activeSeconds ??
           0
       );
       this.renderer.spawnTruck(id, structuredClone(body), type, activeTicks);
@@ -233,6 +235,7 @@ export class Game {
         frostTruck: this.truckTunings.frost,
         mammothTruck: this.truckTunings.mammoth,
         hadesTruck: this.truckTunings.hades,
+        bunkerTruck: this.truckTunings.bunker,
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,

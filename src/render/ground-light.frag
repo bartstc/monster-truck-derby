@@ -22,6 +22,7 @@ varying vec2 vGround;
 const float PI = 3.14159265;
 const float GLOW_WIDTH = 1.5;
 const float IDLE_RING = 0.45;
+const float IDLE_SYMBOL = 0.7;
 const float IDLE_GLOW = 0.3;
 
 // Flat levels, with a dither between them.
@@ -120,15 +121,32 @@ void main() {
   } else if (uSymbol == 5) {
     // Junkburner has no symbol and no glow, only the beams.
     magenta = 0.0;
+  } else if (uSymbol == 6) {
+    // Bunker: a gear that turns as a vault dial, in four brackets that do not turn. In Brace the brackets move in,
+    // become heavy, and a square closes between them.
+    bool locked = uLoad > 0.0;
+    float teeth = step(0.0, cos(angle * 10.0));
+    float gear = line(radius - uRadius * (0.8 + 0.09 * teeth));
+    vec2 q = abs(vLocal);
+    float side = max(q.x, q.y);
+    float reach = uRadius * (locked ? 0.92 : 1.02);
+    float corner = step(reach - 0.9, min(q.x, q.y))
+      * step(reach - (locked ? 0.4 : 0.16), side) * step(side, reach);
+    // Weaker brackets in idle, because the full light becomes pink in the palette.
+    magenta = max(gear * 0.7, corner * (locked ? 1.0 : 0.65));
+    if (locked) magenta = max(magenta, line(side - reach));
   } else {
     magenta = max(line(radius - uRadius), max(tick, runes(p)));
     magenta = max(magenta, line(hexagon(p) - inner * 0.8660254));
   }
   float wave = line(radius - uRadius - uWave * GLOW_WIDTH) * (1.0 - uWave);
   float cyan = line(radius - inner);
-  // Mammoth: the full circle shows only during the power.
-  bool dim = uSymbol == 4 && uLoad == 0.0;
-  if (dim) {
+  // Mammoth: the full circle shows only during the power. Bunker: the symbol is weaker without the power.
+  bool dim = (uSymbol == 4 || uSymbol >= 6) && uLoad == 0.0;
+  if (uSymbol >= 6) {
+    cyan = 0.0;
+    if (dim) magenta *= IDLE_SYMBOL;
+  } else if (dim) {
     magenta = line(radius - uRadius) * IDLE_RING;
     cyan = 0.0;
   }

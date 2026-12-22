@@ -10,6 +10,7 @@ import {
   setDifference,
   upOf,
 } from "../math/vec";
+import { braceShareOf } from "../powers/brace";
 import {
   type SimEvent,
   type SimState,
@@ -201,6 +202,37 @@ const knockBack = (
   body.applyImpulse(point, true);
 };
 
+/**
+ * The armor of Brace takes a part of a ram, and gives a part of that back to the attacker.
+ * AIDEV-NOTE: The reflected damage is not a hit. It triggers no power, it is not reflected again, and it never
+ * eliminates. Thus a truck that only waits cannot win. For two trucks with armor, the ram of the lower id is first.
+ */
+const brace = (
+  attacker: Truck,
+  defender: Truck,
+  dmg: number,
+  share: number,
+  shieldShare: number,
+  events: SimEvent[]
+): void => {
+  const { brace: tuning } = defender.tuning;
+  if (!tuning) return;
+  // The stronger protection counts, not the product of the shield and the armor.
+  const shielded = defender.state.shieldTicks > 0 ? shieldShare : 1;
+  damageTruck(defender, dmg * Math.min(share, shielded), 1, events, attacker);
+  const reflected = dmg * (1 - share) * tuning.reflectShare;
+  const limit = Math.max(0, attacker.state.hp - 1);
+  damageTruck(attacker, Math.min(reflected, limit), shieldShare, events);
+  if (dmg < tuning.minDamage) return;
+  events.push({
+    t: "power",
+    e: defender.state.id,
+    power: "brace",
+    pos: { ...contact.pos },
+    radius: 0,
+  });
+};
+
 /** `share` is the part of the closing speed that comes from the attacker. `sign` gives the direction to the defender. */
 const ram = (
   attacker: Truck,
@@ -221,7 +253,10 @@ const ram = (
   const dmg = share * hitDamage(contact.closing, nose, side, ratio, tuning);
   pushHit(attacker, defender, dmg, false, events);
   const { shieldDamageShare } = powerups;
-  damageTruck(defender, dmg, shieldDamageShare, events, attacker);
+  const braced = braceShareOf(defender);
+  if (braced < 1) {
+    brace(attacker, defender, dmg, braced, shieldDamageShare, events);
+  } else damageTruck(defender, dmg, shieldDamageShare, events, attacker);
   damageTruck(
     attacker,
     dmg * tuning.selfShare * (1 - nose),

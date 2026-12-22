@@ -15,6 +15,7 @@ import { DT } from "@/sim/constants";
 import { type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
+import { BunkerRig } from "./bunker-rig";
 import { FIN_PIVOT } from "./frost-geometry";
 import { type GroundLight } from "./ground-light";
 import {
@@ -134,6 +135,7 @@ export class TruckView {
   /** The parts that move or glow in the power, and the body parts that move with them. */
   readonly mammoth?: MammothRig;
   readonly junkburner?: JunkburnerRig;
+  readonly bunker?: BunkerRig;
   private readonly dipped: Object3D[] = [];
 
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
@@ -160,7 +162,10 @@ export class TruckView {
     private readonly glowTuning: RearGlowTuning,
     private readonly groundLight: GroundLight,
     type: string,
-    /** Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time. */
+    /**
+     * Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time.
+     * Bunker: the active time of Brace.
+     */
     private readonly activeTicks: number
   ) {
     const body = createBodyGeometry(size, ramps, atlas, type);
@@ -304,6 +309,29 @@ export class TruckView {
       this.object.add(rig.object);
       this.dipped.push(bodyMesh, hiddenBody, this.brakeLamps, rig.object);
     }
+    if (type === "bunker") {
+      const rig = new BunkerRig(
+        size,
+        ramps,
+        atlas,
+        material,
+        glowMaterial,
+        activeTicks
+      );
+      this.bunker = rig;
+      for (const mesh of rig.painted) {
+        this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
+      }
+      this.painted.push(...rig.painted);
+      this.object.add(rig.object);
+      this.dipped.push(
+        bodyMesh,
+        hiddenBody,
+        this.flames,
+        this.brakeLamps,
+        rig.object
+      );
+    }
     if (type === "frost") {
       const fin = createFrostFinGlowGeometry(size, ramps, atlas);
       this.geometries.push(fin);
@@ -391,6 +419,7 @@ export class TruckView {
     this.updateFin(loaded, wreck, tick);
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
+    this.updateBunker(curr, wreck, tick);
   }
 
   /** The body tilts in the charge and at the launch, and it is longer for a moment. The wheels stay on the floor. */
@@ -406,6 +435,18 @@ export class TruckView {
       part.rotation.x = junkburner.pitch;
       part.scale.z = junkburner.stretch;
     }
+  }
+
+  /** The body goes down on its springs while the plates are closed. */
+  private updateBunker(
+    { powerTicks, powerCooldownTicks }: Readonly<TruckState>,
+    wreck: boolean,
+    tick: number
+  ): void {
+    const { bunker, dipped } = this;
+    if (!bunker) return;
+    bunker.update(powerTicks, powerCooldownTicks, wreck, tick);
+    for (const part of dipped) part.position.y = bunker.dip;
   }
 
   /** The body goes down a little at each stomp. The wheels stay on the floor. */
@@ -484,6 +525,7 @@ export class TruckView {
     for (const geometry of this.geometries) geometry.dispose();
     this.mammoth?.dispose();
     this.junkburner?.dispose();
+    this.bunker?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
     this.arcs?.dispose();

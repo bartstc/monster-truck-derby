@@ -1,4 +1,4 @@
-import { type BufferGeometry, Color, Matrix4 } from "three";
+import { type BufferGeometry, Matrix4 } from "three";
 
 import {
   type BodySize,
@@ -7,7 +7,7 @@ import {
   type Point,
   type Tones,
 } from "./mesh-builder";
-import { type PaintAtlas, type Ramps } from "./paint-map";
+import { dim, type PaintAtlas, type Ramps } from "./paint-map";
 import { type TruckTones } from "./truck-tones";
 
 /** The center of the jet engine. The engine lies along Z, and its parts turn around this point. In model meters. */
@@ -20,17 +20,20 @@ const BLADE_COUNT = 5;
 /** The colors of the hot nozzle in the charge, from cold to hot. */
 export const JUNKBURNER_HEAT_STEPS = 3;
 
-const flat = (color: string): Tones => [color, color, color];
+export const flat = (color: string): Tones => [color, color, color];
 
 /**
  * AIDEV-NOTE: Bright light changes `chrome` to white and `navy` to violet in the palette pass. This steel between them
  * stays gray-blue.
  */
-export const steelOf = ({ chrome }: Ramps): string =>
-  `#${new Color(chrome[0]).multiplyScalar(0.55).getHexString()}`;
+export const steelOf = ({ chrome }: Ramps): string => dim(chrome[0], 0.55);
 
 /** Runs `add` with the X axis of `lathe` along the Z axis of the truck, around `center`. */
-const alongZ = (mesh: MeshBuilder, center: Point, add: () => void): void => {
+export const alongZ = (
+  mesh: MeshBuilder,
+  center: Point,
+  add: () => void
+): void => {
   const outer = mesh.transform.clone();
   mesh.transform
     .multiply(new Matrix4().makeTranslation(...center))
@@ -40,7 +43,7 @@ const alongZ = (mesh: MeshBuilder, center: Point, add: () => void): void => {
 };
 
 /** Runs `add` with a turn around an axis through `center`. */
-const turned = (
+export const turned = (
   mesh: MeshBuilder,
   center: Point,
   turn: Matrix4,
@@ -54,7 +57,7 @@ const turned = (
 };
 
 /** A flat round lamp or plate that looks along Z. */
-const disc = (
+export const disc = (
   mesh: MeshBuilder,
   [x, y, z]: Point,
   radius: number,
