@@ -11,6 +11,7 @@ import { createTruckState, type TruckTuning } from "@/sim/vehicle/truck";
 import { useSetupStore } from "@/ui/stores/setup-store";
 
 import { createArenaScene } from "./arenas";
+import type { PowerSoundBench } from "./power-sound-bench";
 import { TRUCK_TYPES } from "./truck-types";
 
 const TRUCK_ID = 1;
@@ -43,6 +44,9 @@ export class Garage {
   /** True when the pointer moved in the current drag. A right click without a move stops or starts the turn. */
   private dragMoved = false;
   private spinning = true;
+  /** The listening lab of the power sounds (dev only). */
+  private bench: PowerSoundBench | null = null;
+  private disposed = false;
 
   constructor(container: HTMLElement, arenaId: string) {
     const { viewHeight } = garageData;
@@ -77,9 +81,12 @@ export class Garage {
     window.addEventListener("pointerup", this.onPointerUp);
     window.addEventListener("contextmenu", this.onContextMenu);
     this.frameId = requestAnimationFrame(this.frame);
+    this.loadBench();
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.bench?.dispose();
     cancelAnimationFrame(this.frameId);
     window.removeEventListener("pointerdown", this.onPointerDown);
     window.removeEventListener("pointermove", this.onPointerMove);
@@ -87,6 +94,15 @@ export class Garage {
     window.removeEventListener("contextmenu", this.onContextMenu);
     this.unsubscribe();
     this.renderer.dispose();
+  }
+
+  private loadBench(): void {
+    if (!import.meta.env.DEV) return;
+    import("./power-sound-bench")
+      .then(({ PowerSoundBench }) => {
+        if (!this.disposed) this.bench = new PowerSoundBench();
+      })
+      .catch(console.error);
   }
 
   private show(type: string): void {
@@ -149,6 +165,7 @@ export class Garage {
       rot.w = Math.cos(half);
     }
     this.showPower(seconds, tick);
+    this.bench?.update(this.prev.trucks[0], this.curr.trucks[0]);
     this.renderer.draw(this.prev, this.curr, 1, 1 / 60);
   };
 

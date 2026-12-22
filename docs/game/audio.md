@@ -95,6 +95,19 @@ The randomness here uses `Math.random`, never the generator of the sim.
     (`hearingMeters`, `farLoudness`).
   - Nitro, drift, brakes, backfire, landing and scrape play only for the player truck. The class uses the
     `AudioContext` of the engine sound, and the limiter of the lab.
+- **Power sounds (D070):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks, and
+  [thunder-sound.ts](../../src/audio/thunder-sound.ts) has the Thunder sounds, with the values in
+  `src/data/thunder-sound.json`.
+  - **Loop:** hum, spark-gap buzz, snaps and sputters. It plays while the punch of the player is loaded
+    (`powerTicks` > 0). It starts loud and grows only some 3–4 dB over 4 s, so the engine does not hide it. The snap
+    rate doubles in the last 1 s. The strike of the player stops it in 20 ms. An end without a strike (the time, an EMP) fades it in `fadeSeconds`.
+  - **Strike:** the normal crash of the `hit` event, plus 2 s of bolts (zaps of 60–160 ms at 4–8 kHz over a crackle
+    bed). The bolts play for each `power` event of Thunder, quieter with the distance (`hearingMeters`,
+    `farLoudness`). The engine ducks 5 dB for 0.5 s when the player strikes or is in the radius.
+  - The class renders `takes` of each sound when the match starts, and plays them in turn.
+  - **Bench:** the garage has a dev-only lil-gui panel ([power-sound-bench.ts](../../src/game/power-sound-bench.ts)).
+    It plays the loop, the strike (with a huge crash and the duck) and the full sequence, with the same calls as the
+    match, over an optional idle engine. Add each new power to it.
 - **Music:** a base and an intensity layer. Hits near the player increase the intensity, and it decreases in 4 s. A
   lowpass closes during hitstop. v1 has two loops: menu and battle.
 

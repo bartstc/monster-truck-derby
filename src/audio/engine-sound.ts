@@ -86,6 +86,9 @@ export class EngineSound {
   private node: AudioWorkletNode | null = null;
   /** One message object for each frame. `postMessage` copies it. */
   private readonly message: EngineMessage = { rpm: 0, load: 0 };
+  /** The gain of the current duck (1 is no duck), and the context time when it ends. */
+  private duckGain = 1;
+  private duckUntil = 0;
 
   constructor(
     private readonly truck: EngineSoundTruck,
@@ -128,11 +131,20 @@ export class EngineSound {
     this.message.rpm = rpm;
     this.message.load = load;
     this.node?.port.postMessage(this.message);
+    const now = this.context.currentTime;
+    const duck = now < this.duckUntil ? this.duckGain : 1;
     this.output.gain.setTargetAtTime(
-      muted ? 0 : mix.volume,
-      this.context.currentTime,
+      muted ? 0 : mix.volume * duck,
+      now,
       mix.smoothingSeconds
     );
+  }
+
+  /** Makes the engine `db` quieter for `seconds`, so a loud event (a power strike) is clear. */
+  // AIDEV-NOTE: `update` sets the gain in each frame, so the duck is a factor there and not an automation.
+  duck(db: number, seconds: number): void {
+    this.duckGain = 10 ** (-Math.abs(db) / 20);
+    this.duckUntil = this.context.currentTime + seconds;
   }
 
   dispose(): void {

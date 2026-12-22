@@ -1,5 +1,6 @@
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
+import { ThunderSound } from "@/audio/thunder-sound";
 import { TruckSounds } from "@/audio/truck-sounds";
 import aiData from "@/data/ai.json";
 import cameraData from "@/data/camera.json";
@@ -9,6 +10,7 @@ import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
+import thunderSoundData from "@/data/thunder-sound.json";
 import truckSoundsData from "@/data/truck-sounds.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
@@ -62,6 +64,7 @@ export class Game {
   private readonly soundTuning = structuredClone(engineSoundData);
   private readonly impactTuning = structuredClone(impactSoundData);
   private readonly truckSoundsTuning = structuredClone(truckSoundsData);
+  private readonly thunderTuning = structuredClone(thunderSoundData);
   private readonly aiTuning = structuredClone(aiData);
   private readonly params = readMatchParams(window.location.search);
 
@@ -70,6 +73,7 @@ export class Game {
   private readonly engineSound: EngineSound;
   private readonly impactSound: ImpactSound;
   private readonly truckSounds: TruckSounds;
+  private readonly thunderSound: ThunderSound;
   /** The picture stays the same until this time, in ms. */
   private hitstopUntilMs = 0;
   private nowMs = 0;
@@ -118,6 +122,10 @@ export class Game {
       this.engineSound.context,
       this.truckSoundsTuning
     );
+    this.thunderSound = new ThunderSound(
+      this.engineSound.context,
+      this.thunderTuning
+    );
   }
 
   /** Loads the physics, and then starts the loop. Does nothing after `dispose()`. */
@@ -136,6 +144,7 @@ export class Game {
     this.keyboard.dispose();
     this.debugTools?.dispose();
     this.truckSounds.dispose();
+    this.thunderSound.dispose();
     this.engineSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
@@ -371,6 +380,20 @@ export class Game {
       : 0;
   }
 
+  /** The normal crash of the strike comes from its `hit` event. The bolts play for each strike. */
+  private thunderStrike(
+    event: Readonly<Extract<SimEvent, { t: "power" }>>,
+    muted: boolean
+  ): void {
+    const distance = this.playerDistance(event.pos);
+    const own = event.e === PLAYER_ID;
+    if (own) this.thunderSound.stop();
+    this.thunderSound.strike(distance, muted);
+    if (!own && distance > event.radius) return;
+    const { duck } = this.thunderTuning;
+    this.engineSound.duck(duck.db, duck.seconds);
+  }
+
   /** Effects and sounds. Only presentation: nothing here changes the sim. */
   private react(event: Readonly<SimEvent>, tick: number): void {
     const { muted } = useSoundStore.getState();
@@ -381,6 +404,7 @@ export class Game {
     if (event.t === "power") {
       this.renderer.power(event.power, event.pos, event.radius, tick);
       if (event.power === "drain") this.bite(event.e, tick);
+      if (event.power === "thunder") this.thunderStrike(event, muted);
     }
     if (event.t === "eliminated") {
       const pos = this.sim?.curr.trucks.find((t) => t.id === event.e)?.pos;
@@ -426,6 +450,8 @@ export class Game {
       this.engineSound.rpmShare,
       muted
     );
+    const thunder = powerOf(this.truckTunings[truck.type]) === "thunder";
+    this.thunderSound.update(thunder && truck.powerTicks > 0, silent);
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();

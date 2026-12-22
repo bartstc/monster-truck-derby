@@ -739,3 +739,25 @@ removed.
 - An engine worklet for each bot, because of the CPU cost.
 
 **Look at it again when:** a sound is too loud or too quiet in a match, or the worklet fails in a browser.
+
+## D070 — The Thunder sounds are synthesized grains, tested in a garage bench
+
+2026-12-22 · Proposed
+
+**Why:** the research in `specs/sound-research.md` builds each power from many small random events (chirp impulses,
+spark-gap trains, noise bursts), not from one sample or one oscillator. Thunder is first. The dev asked for a simple
+set: a loop while the punch is loaded, and on the strike the normal crash plus a burst of electric bolts. The synth
+blocks are in `power-synth.ts`, and the Thunder recipes are in `thunder-sound.ts` with the values in
+`thunder-sound.json`. Each sound renders into a buffer when it plays, so each take is new. A strike ducks the engine by
+5 dB for 0.5 s (`EngineSound.duck`) when the player strikes or is in its radius. The dev chose the sounds in a garage
+bench. The bench stays visible in the garage (dev only) for the sounds of the other powers. In a match, only the
+player's loaded punch plays the loop, and the bolts play for each Thunder strike, quieter with the distance. The game
+renders the takes when the match starts, because a render takes up to 50 ms.
+
+**Rejected:**
+
+- The full phase set of the research (start, thunder boom, fizzle, EMP cancel) and its versions T1–T5 and A1–A4. The
+  dev found it too complex and heard no clear difference between the versions.
+- A sim change for the phases. The game can find them from `powerTicks` and the `power` event.
+
+**Look at it again when:** the next power gets its sounds, or the bolts mask other sounds in a match.

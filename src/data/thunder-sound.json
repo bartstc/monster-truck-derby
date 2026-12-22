@@ -1,0 +1,33 @@
+{
+  "volume": 0.9,
+  "duck": { "db": 5, "seconds": 0.5 },
+  "takes": { "loop": 2, "bolts": 3 },
+  "loop": {
+    "seconds": 4,
+    "humHz": 100,
+    "humDb": [-14, -12],
+    "bps": [500, 800],
+    "jitter": 0.35,
+    "dropout": 0.08,
+    "gapDb": [-11, -9],
+    "snapRate": [6, 9],
+    "snapDb": [-6, -3],
+    "sputterSeconds": [0.3, 0.8],
+    "sputterDb": [-10, -6],
+    "lastSecondDb": 1,
+    "peakDb": -4,
+    "fadeSeconds": 0.15
+  },
+  "bolts": {
+    "seconds": 2,
+    "fromSeconds": 0.04,
+    "rate": [12, 4],
+    "db": [0, -8],
+    "bedBps": [300, 80],
+    "bedDb": [-8, -20],
+    "zapHz": [4000, 8000],
+    "hearingMeters": 30,
+    "farLoudness": 0.25,
+    "peakDb": -1
+  }
+}
