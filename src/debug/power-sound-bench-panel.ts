@@ -4,7 +4,7 @@ export interface PowerSoundBenchPanel {
   title: string;
   /** The time of the loop: the load, the charge or the active time of the power. */
   loopSeconds: number;
-  /** False when the strike has no crash (EMP). */
+  /** False when the strike has no crash (Full Send). */
   crash: boolean;
   /** False when the strike plays only the normal crash (Cryo). */
   layer: boolean;

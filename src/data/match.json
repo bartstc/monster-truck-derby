@@ -23,10 +23,10 @@
       "powerText": "The next hit in 4 s stuns the target and the trucks near it."
     },
     {
-      "type": "default",
-      "name": "Cyberpunk",
-      "power": "EMP Pulse",
-      "powerText": "A charge, then a pulse. Trucks in range lose their power and cannot use it for 1.5 s."
+      "type": "junkburner",
+      "name": "Junkburner",
+      "power": "Full Send",
+      "powerText": "Aim, then blast forward. Hit hard, or eat the wall."
     },
     {
       "type": "frost",

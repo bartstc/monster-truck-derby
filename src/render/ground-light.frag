@@ -117,6 +117,9 @@ void main() {
     float bend = 0.16 * (1.0 - abs(share * 2.0 - 1.0));
     float inCrack = step(abs(crack.y - bend), 0.15 * share) * step(0.01, share) * step(radius, uRadius);
     magenta = max(line(radius - uRadius) * step(0.3, abs(crack.y)), inCrack * 0.8);
+  } else if (uSymbol == 5) {
+    // Junkburner has no symbol and no glow, only the beams.
+    magenta = 0.0;
   } else {
     magenta = max(line(radius - uRadius), max(tick, runes(p)));
     magenta = max(magenta, line(hexagon(p) - inner * 0.8660254));
@@ -134,6 +137,11 @@ void main() {
   float inside = smoothstep(inner - 1.2, uRadius, radius);
   float glow = steps((1.0 - smoothstep(0.0, 1.0, outside)) * mix(0.35, 1.0, inside), 3.0);
   if (dim) glow *= IDLE_GLOW;
+  if (uSymbol == 5) {
+    cyan = 0.0;
+    wave = 0.0;
+    glow = 0.0;
+  }
   vec3 glowColor = mix(uGlowColor, uOuterColor, smoothstep(0.1, 0.7, outside));
 
   vec3 light = (uLineColor * (magenta + wave) + uRingColor * cyan) * uLineStrength;

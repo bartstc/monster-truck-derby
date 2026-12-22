@@ -1,7 +1,7 @@
 import aiData from "@/data/ai.json";
 import junkyard from "@/data/arenas/junkyard.json";
 import combatData from "@/data/combat.json";
-import truckData from "@/data/trucks/default.json";
+import truckData from "@/data/trucks/junkburner.json";
 import { TRUCK_TYPES } from "@/game/truck-types";
 import { Bots } from "@/sim/ai/bots";
 import { winnerOf } from "@/sim/match/winner-of";
@@ -60,7 +60,7 @@ export const runScriptedMatch = async ({
     combat: combatData,
     trucks: [
       {
-        type: "default",
+        type: "junkburner",
         tuning: structuredClone(truckData),
         point: START,
       },

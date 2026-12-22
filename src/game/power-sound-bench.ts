@@ -29,7 +29,7 @@ const STRIKE_CRASH_IMPULSE = 60000;
 // AIDEV-NOTE: Dev only. A truck change renders the takes of its power again, so the change can take some 100 ms.
 export class PowerSoundBench {
   private readonly engine = new EngineSound(
-    TRUCK_TYPES.default,
+    TRUCK_TYPES.junkburner,
     structuredClone(engineSoundData)
   );
   private readonly impact = new ImpactSound(
@@ -72,7 +72,7 @@ export class PowerSoundBench {
   private select(type: string): void {
     this.clear();
     this.type = type;
-    const tuning = TRUCK_TYPES[type] ?? TRUCK_TYPES.default;
+    const tuning = TRUCK_TYPES[type] ?? TRUCK_TYPES.junkburner;
     const id = powerOf(tuning);
     if (!id) return;
     const power = POWER_SOUNDS[id];
@@ -88,7 +88,7 @@ export class PowerSoundBench {
       title: `Power sound bench: ${type} (${id})`,
       loopSeconds: this.seconds,
       crash: power.crash,
-      layer: recipe.renderStrike !== undefined,
+      layer: (recipe.renderStrike ?? recipe.samples) !== undefined,
       engineOn: this.engineOn,
       onLoop: () => this.activate(this.seconds),
       onStrike: () => this.strike(),

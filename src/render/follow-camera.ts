@@ -31,6 +31,11 @@ export interface CameraTuning {
   impactZoomShare: number;
   impactZoomInSeconds: number;
   impactZoomOutSeconds: number;
+  /** Full Send of the player makes the view larger by this share, holds it, and then goes back. */
+  kickZoomShare: number;
+  kickInSeconds: number;
+  kickHoldSeconds: number;
+  kickBackSeconds: number;
   /** The largest shake in whole art pixels. */
   impactShakePixels: number;
   impactShakeSeconds: number;
@@ -62,7 +67,9 @@ export class FollowCamera {
   private impactAge = Infinity;
   /** 0..1, multiplies the shake and the zoom of the next impact. */
   private impactStrength = 0;
-  /** The share of the view that the impact removes now. */
+  /** The time since the last launch of Full Send. */
+  private kickAge = Infinity;
+  /** The share of the view that the impact and the kick remove now. Negative values make the view larger. */
   private zoom = 0;
 
   constructor(private readonly tuning: CameraTuning) {}
@@ -76,6 +83,11 @@ export class FollowCamera {
   impact(strength: number): void {
     this.impactAge = 0;
     this.impactStrength = strength;
+  }
+
+  /** The player starts Full Send. */
+  kick(): void {
+    this.kickAge = 0;
   }
 
   /** The next update moves to the truck at once. */
@@ -111,7 +123,8 @@ export class FollowCamera {
     camera.rotation.set(-pitch, yaw, 0, "YXZ");
 
     this.impactAge += deltaSeconds;
-    this.zoom = this.impactZoom();
+    this.kickAge += deltaSeconds;
+    this.zoom = this.impactZoom() - this.kickZoom();
     const { texel } = this;
     const border = pixelated ? ART_BORDER : 0;
     camera.top = texel * (ART_H / 2 + border);
@@ -142,6 +155,15 @@ export class FollowCamera {
         ? age / impactZoomInSeconds
         : 1 - (age - impactZoomInSeconds) / impactZoomOutSeconds;
     return impactZoomShare * this.impactStrength * share;
+  }
+
+  private kickZoom(): number {
+    const { kickZoomShare, kickInSeconds, kickHoldSeconds, kickBackSeconds } =
+      this.tuning;
+    const age = this.kickAge;
+    const back = (age - kickInSeconds - kickHoldSeconds) / kickBackSeconds;
+    if (back >= 1) return 0;
+    return kickZoomShare * Math.min(1, age / kickInSeconds, 1 - back);
   }
 
   /** Whole art pixels, after the snap, so that the picture stays on the grid. */

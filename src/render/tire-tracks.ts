@@ -125,6 +125,13 @@ export class TireTracks {
     }
   }
 
+  /** The next quads of this truck do not connect to the last ones. */
+  stop(id: EntityId): void {
+    const trails = this.trails.get(id);
+    if (!trails) return;
+    for (const trail of trails) trail.active = false;
+  }
+
   clear(): void {
     this.trails.clear();
     this.next = 0;

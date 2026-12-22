@@ -1,4 +1,4 @@
-import defaultTruck from "@/data/trucks/default.json";
+import defaultTruck from "@/data/trucks/junkburner.json";
 
 import { HealthBar } from "./HealthBar";
 import styles from "./Hud.module.css";

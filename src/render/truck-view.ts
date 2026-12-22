@@ -26,6 +26,7 @@ import {
   HADES_FLAME_LEAN_RAD,
   HADES_HEAT_STEPS,
 } from "./hades-geometry";
+import { JunkburnerRig } from "./junkburner-rig";
 import {
   EFFECT_LAYER,
   HIDDEN_LAYER,
@@ -35,10 +36,8 @@ import {
 import { MammothRig } from "./mammoth-rig";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import {
-  createAntennaFlashGeometry,
   createFrostFinGlowGeometry,
   createFrostGlowGeometry,
-  createServerLedGeometry,
 } from "./power-glow-geometry";
 import { ThunderArcs } from "./thunder-arcs";
 import { createThunderGlowGeometry } from "./thunder-geometry";
@@ -48,6 +47,7 @@ import {
   createFlameGeometry,
   createStrutGeometry,
   createWheelGeometry,
+  wheelCount,
   exhaustX,
   exhaustY,
   exhaustZ,
@@ -63,11 +63,6 @@ const TICKS_PER_FLAME = 5;
 const STRUT_COUNT = 6;
 /** Thunder: the share of the frames in which the cells and the coil tips are on while idle. */
 const IDLE_GLOW_SHARE = 0.85;
-/** Cyberpunk: the LED blink while the EMP charges and when it is ready, and the time in which the LEDs go dark. */
-const TICKS_PER_FAST_BLINK = 3;
-const TICKS_PER_SLOW_BLINK = 40;
-const SPENT_TICKS = 60;
-const SERVER_UNIT_COUNT = 4;
 /** Frost: the pulse of the glow while the power is loaded. */
 const TICKS_PER_PULSE = 12;
 const PULSE_ON_SHARE = 0.65;
@@ -87,6 +82,7 @@ const IGNITE_FLAME_LENGTHS = [0.5, 0.4, 0.6, 0.45];
 /** Hades, Ignite: in the last second, the heat goes off and on again after this many ticks (6 Hz). */
 const IGNITE_END_TICKS = 60;
 const TICKS_PER_FLICKER = 5;
+
 const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
 
 /** The `rearGlow` values in `src/data/render.json`. */
@@ -114,13 +110,6 @@ export class TruckView {
   /** Thunder only. */
   private readonly thunderGlow?: Mesh;
   private readonly arcs?: ThunderArcs;
-  /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
-  /** Cyberpunk: the LEDs of each server unit, and the antenna flash. */
-  private readonly leds: Mesh[] = [];
-  private readonly antenna?: Mesh;
-  /** Cyberpunk: the tick of the last EMP release, for the spent phase. */
-  private releaseTick = -SPENT_TICKS;
-  private wasLoaded = false;
   /** The glow that shows only while the power is loaded: the Frost gills. */
   private readonly loadGlow?: Mesh;
   /** Frost only: the bright fin of Cryo Mode, and the tick in which it started to grow or to shrink. */
@@ -135,10 +124,12 @@ export class TruckView {
   /** Hades: true in the active time of Ignite, after the telegraph. The ladle erupts. */
   erupting = false;
 
-  /** Mammoth only: the parts that move or glow in Stampede, and the body parts that go down at a stomp. */
+  /** The parts that move or glow in the power, and the body parts that move with them. */
   readonly mammoth?: MammothRig;
+  readonly junkburner?: JunkburnerRig;
   private readonly dipped: Object3D[] = [];
 
+  /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
   readonly rearGlow = { position: new Vector3(), intensity: 0 };
 
   private readonly target = new Quaternion();
@@ -162,18 +153,21 @@ export class TruckView {
     private readonly glowTuning: RearGlowTuning,
     private readonly groundLight: GroundLight,
     type: string,
-    /** Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. */
+    /** Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time. */
     private readonly activeTicks: number
   ) {
     const body = createBodyGeometry(size, ramps, atlas, type);
-    const wheel = createWheelGeometry(size, ramps, atlas, type);
+    const wheels: BufferGeometry[] = [];
+    for (let i = 0; i < wheelCount(type); i++) {
+      wheels.push(createWheelGeometry(size, ramps, atlas, type, i));
+    }
     const strut = createStrutGeometry(ramps, atlas);
     const hades = type === "hades";
     const flame = hades
       ? createHadesFlameGeometry(size, ramps, atlas)
-      : createFlameGeometry(size, ramps, atlas);
+      : createFlameGeometry(size, ramps, atlas, type);
     const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
-    this.geometries = [body, wheel, strut, flame, lamps];
+    this.geometries = [body, ...wheels, strut, flame, lamps];
 
     this.exhaust = hades
       ? new Vector3(
@@ -186,7 +180,7 @@ export class TruckView {
     this.painted.push(bodyMesh);
     this.object.add(bodyMesh);
     for (let i = 0; i < 4; i++) {
-      const mesh = new Mesh(wheel, material);
+      const mesh = new Mesh(wheels[i % wheels.length], material);
       // Steer first, and then spin around the axle.
       mesh.rotation.order = "YXZ";
       mesh.position.x = i % 2 === 0 ? size.wheelX : -size.wheelX;
@@ -207,7 +201,7 @@ export class TruckView {
     }
     const hiddenBody = this.addHiddenCopy(this.object, body, hiddenMaterial);
     for (const mesh of this.wheels) {
-      this.addHiddenCopy(mesh, wheel, hiddenMaterial);
+      this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
     }
 
     // After the loop, because lights have no shadow.
@@ -228,19 +222,10 @@ export class TruckView {
       this.geometries.push(glow);
       this.thunderGlow = new Mesh(glow, glowMaterial);
       this.arcs = new ThunderArcs(size, ramps);
+      this.thunderGlow.layers.set(EFFECT_LAYER);
       this.object.add(this.thunderGlow, this.arcs.object);
     }
 
-    if (type === "default") {
-      for (let unit = 0; unit < SERVER_UNIT_COUNT; unit++) {
-        const led = createServerLedGeometry(size, ramps, atlas, unit);
-        this.geometries.push(led);
-        this.leds.push(this.addGlow(led, glowMaterial));
-      }
-      const flash = createAntennaFlashGeometry(size, ramps, atlas);
-      this.geometries.push(flash);
-      this.antenna = this.addGlow(flash, glowMaterial);
-    }
     if (hades) {
       const glow = createHadesGlowGeometry(size, ramps, atlas);
       this.geometries.push(glow);
@@ -276,6 +261,23 @@ export class TruckView {
         this.brakeLamps,
         rig.object
       );
+    }
+    if (type === "junkburner") {
+      const rig = new JunkburnerRig(
+        size,
+        ramps,
+        atlas,
+        material,
+        glowMaterial,
+        activeTicks
+      );
+      this.junkburner = rig;
+      for (const mesh of rig.painted) {
+        this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
+      }
+      this.painted.push(...rig.painted);
+      this.object.add(rig.object);
+      this.dipped.push(bodyMesh, hiddenBody, this.brakeLamps, rig.object);
     }
     if (type === "frost") {
       const fin = createFrostFinGlowGeometry(size, ramps, atlas);
@@ -357,13 +359,28 @@ export class TruckView {
     for (const mesh of this.painted) mesh.material = paint;
     this.updateLights(curr, tick);
     const loaded = curr.powerTicks > 0 && !wreck;
+    this.updateJunkburner(curr, wreck, tick);
     this.updateGroundLight(curr.boostActive && !wreck, loaded, tick);
     this.updateThunder(loaded, wreck, tick);
-    this.updateServer(curr, loaded, wreck, tick);
     this.updateLoadGlow(loaded, tick);
     this.updateFin(loaded, wreck, tick);
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
+  }
+
+  /** The body tilts in the charge and at the launch, and it is longer for a moment. The wheels stay on the floor. */
+  private updateJunkburner(
+    curr: Readonly<TruckState>,
+    wreck: boolean,
+    tick: number
+  ): void {
+    const { junkburner, dipped } = this;
+    if (!junkburner) return;
+    junkburner.update(curr, wreck, tick);
+    for (const part of dipped) {
+      part.rotation.x = junkburner.pitch;
+      part.scale.z = junkburner.stretch;
+    }
   }
 
   /** The body goes down a little at each stomp. The wheels stay on the floor. */
@@ -415,37 +432,6 @@ export class TruckView {
     flames.scale.z = flash ? FLASH_FLAME_LENGTH : IGNITE_FLAME_LENGTHS[step];
   }
 
-  /**
-   * Cyberpunk: while the EMP charges, the LEDs blink fast and the antenna flashes. After the pulse the LEDs go dark one
-   * by one. When the EMP is ready, the LEDs blink slowly. In the cooldown they stay on.
-   */
-  private updateServer(
-    curr: Readonly<TruckState>,
-    loaded: boolean,
-    wreck: boolean,
-    tick: number
-  ): void {
-    const { leds, antenna } = this;
-    if (!antenna) return;
-    if (this.wasLoaded && !loaded && !wreck) this.releaseTick = tick;
-    this.wasLoaded = loaded;
-    const spent = tick - this.releaseTick;
-    const fast = Math.floor(tick / TICKS_PER_FAST_BLINK) % 2 === 0;
-    antenna.visible = loaded && fast;
-    for (let i = 0; i < leds.length; i++) {
-      let on: boolean;
-      if (wreck) on = false;
-      else if (loaded)
-        on = (Math.floor(tick / TICKS_PER_FAST_BLINK) + i) % 2 === 0;
-      else if (spent < SPENT_TICKS)
-        on = spent < ((leds.length - 1 - i) * SPENT_TICKS) / leds.length;
-      else if (curr.powerCooldownTicks === 0)
-        on = (tick % TICKS_PER_SLOW_BLINK) / TICKS_PER_SLOW_BLINK < 0.5;
-      else on = true;
-      leds[i].visible = on;
-    }
-  }
-
   /** Frost: the loaded glow pulses in steps. */
   private updateLoadGlow(loaded: boolean, tick: number): void {
     const { loadGlow } = this;
@@ -472,6 +458,7 @@ export class TruckView {
   dispose(): void {
     for (const geometry of this.geometries) geometry.dispose();
     this.mammoth?.dispose();
+    this.junkburner?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
     this.arcs?.dispose();

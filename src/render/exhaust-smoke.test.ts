@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import renderData from "@/data/render.json";
-import truckData from "@/data/trucks/default.json";
+import truckData from "@/data/trucks/junkburner.json";
 import { createTruckState } from "@/sim/vehicle/truck";
 
 import { ExhaustSmoke, MAX_PUFFS } from "./exhaust-smoke";
@@ -12,7 +12,7 @@ const tuning = renderData.exhaustSmoke;
 
 const createTruck = (id: number) =>
   createTruckState(id, {
-    type: "default",
+    type: "junkburner",
     tuning: truckData,
     point: { x: 0, y: 1, z: 0, yawRad: 0 },
   });

@@ -15,6 +15,7 @@ import {
   type Movable,
   updateMovables,
 } from "./obstacles/movables";
+import { driveFullSend } from "./powers/full-send";
 import {
   copyTrails,
   createTrails,
@@ -160,6 +161,7 @@ export class Sim {
         state.frozenTicks === 0;
       const command = active ? this.commandOf(state.id, commands) : NEUTRAL;
       startPower(truck, command, this.events);
+      driveFullSend(truck, this.events);
       // A wreck gets no help, so it also stays on its roof.
       if (state.hp > 0) applyAssists(truck, command, tuning);
       const righting = state.selfRightPhase === "righting";

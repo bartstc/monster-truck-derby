@@ -41,7 +41,7 @@ import { useSoundStore } from "@/ui/stores/sound-store";
 import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
-import { loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
+import { isLooping, loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
 import { TRUCK_TYPES } from "./truck-types";
 
 const PLAYER_ID = 1;
@@ -121,7 +121,7 @@ export class Game {
       ...this.weather,
     });
     this.engineSound = new EngineSound(
-      this.truckTunings.default,
+      this.truckTunings.junkburner,
       this.soundTuning
     );
     this.impactSound = new ImpactSound(
@@ -210,9 +210,12 @@ export class Game {
     // The bots first, because the last spawn moves the camera.
     for (const id of [...botIds, PLAYER_ID]) {
       const type = typeOf(id - 1);
-      const { body, ignite, stampede } = this.truckTunings[type];
+      const { body, ignite, stampede, fullSend } = this.truckTunings[type];
       const activeTicks = ticks(
-        ignite?.activeSeconds ?? stampede?.loadSeconds ?? 0
+        ignite?.activeSeconds ??
+          stampede?.loadSeconds ??
+          fullSend?.launchSeconds ??
+          0
       );
       this.renderer.spawnTruck(id, structuredClone(body), type, activeTicks);
     }
@@ -225,7 +228,7 @@ export class Game {
     if (this.disposed) return;
     this.debugTools = new DebugTools(this.renderer, {
       groups: {
-        truck: this.truckTunings.default,
+        truck: this.truckTunings.junkburner,
         thunderTruck: this.truckTunings.thunder,
         frostTruck: this.truckTunings.frost,
         mammothTruck: this.truckTunings.mammoth,
@@ -310,7 +313,6 @@ export class Game {
   private powerText(player: Readonly<TruckState>): string {
     if (player.frozenTicks > 0) return "FROZEN";
     if (player.stunTicks > 0) return "STUN";
-    if (player.powerLockTicks > 0) return "EMP LOCK";
     const tuning = this.truckTunings[player.type];
     if (!powerOf(tuning)) return "";
     if (player.powerTicks > 0) return "POWER ON!";
@@ -387,6 +389,9 @@ export class Game {
    * AIDEV-NOTE: A render takes up to 50 ms. A restart with the same trucks renders nothing again.
    */
   private loadPowerSounds(trucks: readonly Readonly<TruckState>[]): void {
+    // A new match must not play the end sounds of the previous one.
+    this.wasLooping = false;
+    this.wasCooling = false;
     const { context } = this.engineSound;
     for (const truck of trucks) {
       const tuning = this.truckTunings[truck.type];
@@ -399,7 +404,10 @@ export class Game {
         const sound = new PowerSound(context, { ...recipe, takes });
         this.playerLoop = { type: truck.type, sound };
       }
-      if (recipe.renderStrike && !this.strikeSounds[power]) {
+      if (
+        (recipe.renderStrike ?? recipe.samples) &&
+        !this.strikeSounds[power]
+      ) {
         const takes = { ...recipe.takes, loop: 0 };
         this.strikeSounds[power] = new PowerSound(context, {
           ...recipe,
@@ -493,6 +501,9 @@ export class Game {
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
   }
 
+  private wasLooping = false;
+  private wasCooling = false;
+
   private readonly frame = (nowMs: number): void => {
     this.frameId = requestAnimationFrame(this.frame);
     if (!this.sim) return;
@@ -514,9 +525,19 @@ export class Game {
       this.engineSound.rpmShare,
       muted
     );
-    const loopTicks = ticks(loopSecondsOf(this.truckTunings[truck.type]));
-    const looping = truck.powerTicks > 0 && truck.powerTicks <= loopTicks;
+    const tuning = this.truckTunings[truck.type];
+    const looping = isLooping(tuning, truck.powerTicks);
     this.playerLoop?.sound.update(looping, silent);
+    // The charge of Full Send ended, but there was no launch.
+    if (this.wasLooping && truck.powerTicks === 0 && tuning.fullSend) {
+      this.playerLoop?.sound.playOnce("stopped", silent);
+    }
+    const cooling = truck.powerCooldownTicks > 0;
+    if (this.wasCooling && !cooling) {
+      this.playerLoop?.sound.playOnce("ready", silent);
+    }
+    this.wasLooping = looping;
+    this.wasCooling = cooling;
     this.updateBurning(this.sim.curr.trucks, muted);
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;

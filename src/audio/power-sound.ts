@@ -1,9 +1,10 @@
 import type powerSoundsData from "@/data/power-sounds.json";
 
+import { loadSample } from "./load-sample";
 import { dbGain, type Samples } from "./power-synth";
 
 /** The common values of a power sound in `power-sounds.json`. */
-export type PowerSoundTuning = (typeof powerSoundsData)["emp"];
+export type PowerSoundTuning = (typeof powerSoundsData)["cryo"];
 
 /** What a power sounds like: a loop while the power is loaded or active, and a layer on the crash of the strike. */
 export interface PowerRecipe {
@@ -16,15 +17,20 @@ export interface PowerRecipe {
   farLoudness: number;
   /** The gain of the strike layer, in dB. The limiter catches its peaks, so a gain above 0 makes it denser. */
   strikeDb: number;
-  renderLoop: (sampleRate: number) => Samples;
-  /** Without it, a strike plays only the normal crash. */
+  renderLoop?: (sampleRate: number) => Samples;
+  /** Without it and without `samples`, a strike plays only the normal crash. */
   renderStrike?: (sampleRate: number) => Samples;
+  /** Full Send: files in place of the two renders, one for each take. `loopDb` is the gain of the loop. */
+  samples?: { loop: string[]; strike: string[]; loopDb: number };
+  /** Full Send: the power of the player is ready again, and a stun or a freeze stopped the charge. */
+  renderReady?: (sampleRate: number) => Samples;
+  renderStopped?: (sampleRate: number) => Samples;
 }
 
 /** The recipe of a power with the common values of `power-sounds.json`. */
 export const recipeOf = (
   tuning: Readonly<PowerSoundTuning>,
-  renderLoop: (sampleRate: number) => Samples,
+  renderLoop?: (sampleRate: number) => Samples,
   renderStrike?: (sampleRate: number) => Samples
 ): PowerRecipe => ({
   volume: tuning.volume,
@@ -46,6 +52,8 @@ export class PowerSound {
   private readonly output: GainNode;
   private readonly loops: AudioBuffer[];
   private readonly strikes: AudioBuffer[];
+  private readonly ready: AudioBuffer | null;
+  private readonly stopped: AudioBuffer | null;
   private take = 0;
   private active = false;
   private loop: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
@@ -55,15 +63,24 @@ export class PowerSound {
     private readonly recipe: PowerRecipe
   ) {
     const rate = context.sampleRate;
-    this.loops = Array.from({ length: recipe.takes.loop }, () =>
-      this.buffer(recipe.renderLoop(rate))
-    );
-    const { renderStrike } = recipe;
+    const { renderLoop, renderStrike, renderReady, renderStopped } = recipe;
+    this.loops = renderLoop
+      ? Array.from({ length: recipe.takes.loop }, () =>
+          this.buffer(renderLoop(rate))
+        )
+      : [];
+    this.ready = renderReady ? this.buffer(renderReady(rate)) : null;
+    this.stopped = renderStopped ? this.buffer(renderStopped(rate)) : null;
     this.strikes = renderStrike
       ? Array.from({ length: recipe.takes.strike }, () =>
           this.buffer(renderStrike(rate))
         )
       : [];
+    if (recipe.samples) {
+      const { loop, strike } = recipe.samples;
+      this.load(loop.slice(0, recipe.takes.loop), this.loops);
+      this.load(strike.slice(0, recipe.takes.strike), this.strikes);
+    }
     this.output = new GainNode(context, { gain: recipe.volume });
     this.output
       .connect(
@@ -97,6 +114,12 @@ export class PowerSound {
     this.play(this.next(this.strikes), gain);
   }
 
+  /** One short sound of the player, if the power has it. */
+  playOnce(name: "ready" | "stopped", muted: boolean): void {
+    const buffer = this[name];
+    if (!muted && buffer) this.play(buffer, this.output);
+  }
+
   /** Stops the loop in `fadeSeconds`. The strike of the player stops it in 20 ms, under the crash. */
   stop(fadeSeconds = 0.02): void {
     if (!this.loop) return;
@@ -115,7 +138,10 @@ export class PowerSound {
 
   private startLoop(): void {
     this.stop();
-    const gain = new GainNode(this.context);
+    if (this.loops.length === 0) return;
+    const gain = new GainNode(this.context, {
+      gain: dbGain(this.recipe.samples?.loopDb ?? 0),
+    });
     gain.connect(this.output);
     const source = this.play(this.next(this.loops), gain);
     this.loop = { source, gain };
@@ -125,6 +151,15 @@ export class PowerSound {
   private next(takes: readonly AudioBuffer[]): AudioBuffer {
     this.take += 1;
     return takes[this.take % takes.length];
+  }
+
+  /** The files are ready some moments after the constructor. Before that, the sound is silent. */
+  private load(urls: readonly string[], into: AudioBuffer[]): void {
+    for (const url of urls) {
+      loadSample(this.context, url)
+        .then((buffer) => into.push(buffer))
+        .catch((error: unknown) => console.error(error));
+    }
   }
 
   private buffer(samples: Samples): AudioBuffer {

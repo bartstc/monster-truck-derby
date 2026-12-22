@@ -98,23 +98,28 @@ The randomness here uses `Math.random`, never the generator of the sim.
 - **Power sounds (D070, D071):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
-  (`thunder-sound.ts`, `emp-sound.ts`, `cryo-sound.ts`, `stampede-sound.ts`,
+  (`thunder-sound.ts`, `full-send-sound.ts`, `cryo-sound.ts`, `stampede-sound.ts`,
   `ignite-sound.ts`).
   The values are in `thunder-sound.json` and `power-sounds.json`.
   - **Loops:** each loop starts loud and grows only some 3 dB, so the engine does not hide it. The last 1 s has more
     events. The time of the loop is the load, charge or active time of the power.
   - **Thunder loop:** hum, spark-gap buzz, snaps and sputters. It plays while the punch of the player is loaded
-    (`powerTicks` > 0). The strike of the player stops it in 20 ms. An end without a strike (the time, an EMP) fades
+    (`powerTicks` > 0). The strike of the player stops it in 20 ms. An end without a strike (the time) fades
     it in `fadeSeconds`.
   - **Thunder strike:** the normal crash of the `hit` event, plus 2 s of bolts (zaps of 60–160 ms at 4–8 kHz over a
     crackle bed). The bolts play for each `power` event of Thunder, quieter with the distance (`hearingMeters`,
     `farLoudness`). The engine ducks 5 dB for 0.5 s when the player strikes or is in the radius.
-  - **The other powers (D071):** they play in the match with the same rules as Thunder. EMP has no crash. Cryo
+  - **The other powers (D071):** they play in the match with the same rules as Thunder. Cryo
     has no strike layer, so its `power` event plays no layer and does not duck the engine. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
     Stampede layer has `strikeDb` +6 dB, so it is louder than the other layers.
   - **Ignite (Hades, D075):** the loop is a burner: a roar, a jet, a crackle and a hiss. It plays only in the active
     time, so the telegraph is silent, and a punch does not stop it. The strike layer is a whoomph, a thump and a
     crackle. It plays only at a new fire from a punch, not when a crash passes the fire on.
+  - **Full Send (Junkburner, D078, D079):** the charge and the launch are files in `public/assets/audio/full-send/`.
+    `scripts/render-full-send.sh` renders them from the nitro layers, with a lower pitch, a sub layer and a 48 Hz kick. The
+    loop is a burner that opens for the 0.3 s of the charge, and only the player hears it. The strike layer is the launch:
+    a kick, a thick roar and a tail, about 10 dB louder than the nitro. It has no crash. The player also hears a cough when
+    the power is ready, and a burner that goes out when a stun or a freeze stops the charge.
   - **Burning trucks:** [burning-sound.ts](../../src/audio/burning-sound.ts) plays a quiet crackle on each burning
     truck for the full time of its fire. It is quieter with the distance, and silent from 30 m. The values are in
     `src/data/burning-sound.json`.

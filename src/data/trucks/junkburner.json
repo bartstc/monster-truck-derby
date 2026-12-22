@@ -98,10 +98,14 @@
     "liftHeight": 1,
     "cooldownSeconds": 3
   },
-  "emp": {
-    "chargeSeconds": 0.4,
-    "cooldownSeconds": 18,
-    "radius": 14,
-    "lockSeconds": 1.5
+  "fullSend": {
+    "chargeSeconds": 0.3,
+    "launchSeconds": 0.25,
+    "addedSpeed": 16,
+    "speedLimit": 48,
+    "overspeedDrag": 12,
+    "cooldownSeconds": 12,
+    "stopCooldownSeconds": 6,
+    "minGroundedWheels": 2
   }
 }

@@ -66,33 +66,33 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 - **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils (a wide base, tight amber windings, a round chrome top load and a spark tip) with a cyan arc between them, a lower and thicker core coil on the floor of the bed, a zig-zag
   bolt light bar on the roof, stacked capacitor cells and armor skirts on the sides, cables, twin exhaust stacks, glowing
   hood vents, and a flat spoiler with a bolt cutout. The glow parts are a separate mesh (`createThunderGlowGeometry`).
-- **Wheels:** an amber hub, a yellow ring, a blue rim with six spokes, and nine narrower tread blocks.
+- **Wheels:** an amber hub, a yellow ring and a blue rim with six spokes. The dark tread has nine V bars
+  with deep gaps.
 - **Tail lights:** a yellow zig-zag bolt on each side.
 - **Ground symbol:** a double hex ring in `volt` with a pixel bolt that points to the front, an amber glow and the cyan
   inner beams. The ring turns slowly.
 
-## Cyberpunk (`default`) — built
+## Junkburner (`junkburner`) — built
 
-![Cyberpunk](trucks/cyberpunk.png)
+![Junkburner](trucks/junkburner.png)
 
-A hacker rig that stops powers instead of damage. Role: counter and utility. The id of the type stays `default`.
+A rusty pickup with a stolen jet engine. Role: a burst of speed in one aimed direction (D078).
 
-- **Look.** Refer to [truck-look.md](./truck-look.md). Do not use the name or the shape of the "Cybertruck", because they
-  belong to Tesla. Gunmetal indigo with neon seams, magenta accent and acid-green glitch pixels. The ground symbol is a
-  circuit reticle ring.
-- **Parts (built):** a long, high spoiler on slanted struts with end plates and a neon edge, four thin linear tail
-  lights over the full width, a thin light line across the nose, and a low, sharp wedge nose that continues the hood, with
-  Y-shaped neon light lines, dark intakes, a thin splitter and a neon lip (`addCyberFront` in `cyber-geometry.ts`). A dark data core stands in the bed, with neon slats, acid-green glitch
-  pixels and an antenna mast with a dish and a tip light. Neon circuit traces with pads run on the doors (`addCyberRig`). The wheels have a magenta hub, a cyan ring and five spokes
-  (`wheelStyle`). The light lines use the magenta `neon` tones.
-- **Power: EMP Pulse.** Press to charge for 0.4 s. Then a pulse goes out to about 3 truck lengths. Enemy trucks in it
-  lose an active power (a loaded Thunder Punch, Cryo Mode) and cannot use a new power for about 1.5 s.
-- **Cooldown:** 18 s.
-- **Limits:** no effect on the steering, the speed or the hits. It removes ground effects in the radius, for example a
-  frost trail (an inference of the design, not confirmed).
-- **Telegraph:** a cyan ring on the ground during the charge. It stays on, turns in steps and pulses, and it does not
-  crackle like the load ring of Thunder. The HUD of the trucks in range glitches.
-- **Weakness:** no direct damage. Weak against trucks that do not use their power.
+- **Look.** Faded teal paint with large rust patches and bolted steel plates. A big jet engine lies in the bed, above the
+  roof line. It has a thick intake ring with 5 blades, a dark nozzle, 2 straps, a chain and a fuel pipe. The front has a
+  scrap plow with 4 blunt spikes and two different round lamps. The left door is from a different truck. The parts are in
+  `junkburner-geometry.ts`.
+- **Wheels:** four different scrap wheels with deep gaps in the tread (`truck-geometry.ts`). One has rusty plates and a
+  missing block, one has the bars of a tractor tire, one has chains, and one is brown with steel patches.
+- **Ground symbol:** none, and no glow. Only the beams of the lamps are on the ground (D079).
+- **Power: Full Send.** Press to charge for 0.3 s. Then the truck gets +16 m/s in 0.25 s, in the horizontal direction of
+  its front. The launch never pushes the truck above 48 m/s, also with the boost. Above the usual top speed, the truck
+  loses 12 m/s each second. The power gives no stun, no status and no damage bonus. The speed makes the hit strong.
+- **Cooldown:** 12 s from the launch.
+- **Limits:** a minimum of 2 wheels must touch the ground at the start. A stun or a freeze in the charge stops the launch, and
+  the cooldown is then 6 s. After the launch, a stun or a freeze does not remove the speed.
+- **Telegraph:** the nozzle goes from red to yellow, and the rear of the truck goes down.
+- **Weakness:** the launch does not steer. A miss often ends at a wall.
 
 ## Frost (`frost`) — built
 
@@ -145,7 +145,8 @@ A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away
   - Ground symbol: one dim orange ring. The bright rune circle shows only during the power.
   - Side pipes: a thick chrome pipe on each side skirt, with four bronze heat rings and a dark open end at the rear (idea 4
     of "Truck Detail Ideas").
-  - Wheels: a bone hub, an orange ring, a brown rim with four thick spokes and 6 tread blocks.
+  - Wheels: a bone hub, an orange ring, and a brown rim with four thick spokes. The dark tires have 6 blocks
+    with deep gaps, and a small brown nail on both shoulders of each block.
   - Tail lights: two round amber lamps on each side.
   - Power look: an orange load ring, an orange release ring with the radius of the push, and the moving parts and dust in
     "Active look" below.
@@ -175,7 +176,7 @@ truck to truck in a crash (D075).
   - A hit of at least 20 damage between a burning truck and a different truck passes the fire on, for the time that
     remains. It does not pass on below 1 s, and never to its owner. `spread: false` turns this off.
   - A repair, a freeze or the elimination ends the fire. A frozen truck and a wreck do not catch fire.
-  - An EMP ends the power, but the fires stay. They also stay after the elimination of their owner.
+  - The fires stay after the elimination of their owner.
   - Two owners: the fire that ends later wins, and its owner gets the damage.
 - **Power look:**
   - Telegraph: the grille, the hood slots, the cabin lines and the ladle heat up one after the other, 0.1 s each.
@@ -215,25 +216,27 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 `src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
-- **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge (EMP) or the active time (Cryo, and Ignite with its telegraph). An EMP
-  sets `powerTicks` to 0 and starts the full cooldown. It also sets `powerLockTicks`.
+- **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge and then the launch (Full Send), or the active
+  time (Cryo, and Ignite with its telegraph).
+- **Full Send.** `full-send.ts` has the charge, the launch and the overspeed. `launchX` and `launchZ` keep the direction
+  from the launch until the truck is at its usual top speed again. The boost gives no start impulse in this time.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
   `chillTicks`, `frozenTicks` and `freezeImmuneTicks` are for Cryo. A frozen truck gets neutral commands.
   `fireTicks` and `fireOwner` are the one fire of a truck, and `fireDealt` counts its damage for the owner. The spread
   reads the fires from before the tick, so the order of the hits does not change the result.
 - **Trails.** `SimState.trails` is a pool of 64 segments. Cryo drops a segment each 0.2 s. A new segment
   replaces the oldest when the pool is full. A truck is immune to its own trail.
-- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white bolt) and lock (magenta bolt). `PowerParticles` adds blocks
+- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white bolt). `PowerParticles` adds blocks
   (`render.json` `powerParticles`), and each kind moves in its own way. Frost: large slow vapor creeps
   out along the floor from the truck, the trail and a frozen truck, and a cold wave goes out at the start. The vapor
   has no glow, so that it does not look like neon. The ring of Frost is see-through (opacity 0.35). A trail has no floor
   shape: only vapor rises from it.
 - **Active look.** Each type adds its own effect to the load ring while the power is on. `TruckView` shows glow
   meshes from `power-glow-geometry.ts`. `PowerParticles` takes the `TruckView` and spawns blocks at model points.
-  - Cyberpunk: the bed has a server rack with a steel frame, 4 units with 2 LEDs each, vent slots and a cable to the
-    cabin. While the EMP charges, the LEDs blink fast, cyan data streams from the slats and the antenna flashes. After
-    the pulse, glitch pixels jump off and the LEDs go dark one by one in 1 s. When the EMP is ready, the LEDs blink
-    slowly. In the cooldown they stay on.
+  - Junkburner: `JunkburnerRig` moves the jet, the blades and the flame. The flame is long and thin with a pale center,
+    so that it does not look like the wide fire of Hades. The launch leaves 2 dark scorch lines on the floor for 3 s. The
+    camera of the player zooms out by 4%. In the cooldown the nozzle becomes dark. When the power is ready, the jet
+    coughs one small flame.
   - Frost: a bright fin grows 30% larger than the ice fin, and the gills pulse cyan. Ice shards fall from the fin, and
     cold mist comes from the mouth.
   - Mammoth (`MammothRig`, D076): at the start, the trunk lifts, the eyes flash and two steam bursts come from the front.

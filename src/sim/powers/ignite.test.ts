@@ -2,9 +2,9 @@ import RAPIER, { type World } from "@dimforge/rapier3d-compat";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import combatData from "@/data/combat.json";
-import cyberpunkTruck from "@/data/trucks/default.json";
 import frostTruck from "@/data/trucks/frost.json";
 import hadesTruck from "@/data/trucks/hades.json";
+import junkburnerTruck from "@/data/trucks/junkburner.json";
 import { createCommand, createFlatArena, seconds } from "@/test-lib/run-sim";
 
 import { initRapier } from "../rapier";
@@ -46,7 +46,7 @@ let world: World | undefined;
 const createMatch = (first: TruckTuning = hadesTruck): Match => {
   const created = new RAPIER.World({ x: 0, y: 0, z: 0 });
   world = created;
-  const spawns = [first, cyberpunkTruck, cyberpunkTruck, hadesTruck].map(
+  const spawns = [first, junkburnerTruck, junkburnerTruck, hadesTruck].map(
     (tuning, i) => ({
       type: "test",
       tuning,
@@ -329,8 +329,8 @@ describe("Ignite in the sim", () => {
           point: { x: 0, y: 1.4, z: 0, yawRad: 0 },
         },
         {
-          type: "default",
-          tuning: structuredClone(cyberpunkTruck),
+          type: "junkburner",
+          tuning: structuredClone(junkburnerTruck),
           point: { x: 0, y: 1.4, z: distance, yawRad: Math.PI / 2 },
         },
       ],
@@ -366,27 +366,6 @@ describe("Ignite in the sim", () => {
     sim.dispose();
 
     expect(rival.fireTicks).toBe(0);
-  });
-
-  it("loses the power to an EMP, but the fire stays", async () => {
-    const { emp } = cyberpunkTruck;
-    const sim = await createSim(emp.radius / 2);
-    const [hades, rival] = sim.curr.trucks;
-    rival.fireTicks = BURN;
-    rival.fireOwner = HADES;
-    const charge = seconds(emp.chargeSeconds);
-    for (let i = 0; i < charge; i++) {
-      const power = i === 0;
-      sim.step([
-        createCommand({ power }),
-        createCommand({ entity: RIVAL, power }),
-      ]);
-    }
-    sim.dispose();
-
-    expect(hades.powerTicks).toBe(0);
-    expect(hades.powerCooldownTicks).toBeGreaterThan(0);
-    expect(rival.fireTicks).toBe(BURN - charge);
   });
 });
 

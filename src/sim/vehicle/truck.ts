@@ -121,19 +121,28 @@ export interface TruckTuning {
   };
   /** The power of the type. A type has one power at most. */
   thunder?: ThunderTuning;
-  emp?: EmpTuning;
+  fullSend?: FullSendTuning;
   cryo?: CryoTuning;
   stampede?: StampedeTuning;
   ignite?: IgniteTuning;
 }
 
-/** EMP Pulse: a charge, then a pulse that cancels the powers of the trucks in range and locks them. */
-export interface EmpTuning {
+/** Full Send: a short charge, then a launch in the direction of the nose. */
+export interface FullSendTuning {
   chargeSeconds: number;
+  /** The launch adds `addedSpeed` in equal steps in this time. */
+  launchSeconds: number;
+  /** In m/s. */
+  addedSpeed: number;
+  /** The launch never makes the truck faster than this, in m/s. */
+  speedLimit: number;
+  /** Above its top speed the truck loses this speed, in m/s². */
+  overspeedDrag: number;
+  /** From the launch. */
   cooldownSeconds: number;
-  /** In m. */
-  radius: number;
-  lockSeconds: number;
+  /** After a stun or a freeze in the charge. */
+  stopCooldownSeconds: number;
+  minGroundedWheels: number;
 }
 
 /** Cryo Mode: a frost trail that slows, and punches that chill and then freeze. */
@@ -318,7 +327,8 @@ export const createTruckState = (
     powerCooldownTicks: 0,
     stunTicks: 0,
     stunImmuneTicks: 0,
-    powerLockTicks: 0,
+    launchX: 0,
+    launchZ: 0,
     slowTicks: 0,
     slowShare: 0,
     chillTicks: 0,
@@ -453,7 +463,8 @@ export const copyTruckState = (
   out.powerCooldownTicks = from.powerCooldownTicks;
   out.stunTicks = from.stunTicks;
   out.stunImmuneTicks = from.stunImmuneTicks;
-  out.powerLockTicks = from.powerLockTicks;
+  out.launchX = from.launchX;
+  out.launchZ = from.launchZ;
   out.slowTicks = from.slowTicks;
   out.slowShare = from.slowShare;
   out.chillTicks = from.chillTicks;

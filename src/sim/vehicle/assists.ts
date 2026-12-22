@@ -52,7 +52,9 @@ const updateBoost = (
   } else if (held && state.boostReady && state.boostMeter > 0) {
     state.boostActive = true;
     state.boostReady = false;
-    if (state.boostRestartTicks === 0) {
+    // The limit of Full Send stays, so the boost gives no start impulse in the launch.
+    const launched = state.launchX !== 0 || state.launchZ !== 0;
+    if (state.boostRestartTicks === 0 && !launched) {
       state.boostRestartTicks = ticks(tuning.restartSeconds);
       forwardOf(state.rot, forward);
       const impulse = body.mass() * tuning.startSpeedIncrease;

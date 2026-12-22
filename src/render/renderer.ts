@@ -19,6 +19,7 @@ import {
 import truckPaint from "@/data/truck-paint/default.json";
 import frostPaint from "@/data/truck-paint/frost.json";
 import hadesPaint from "@/data/truck-paint/hades.json";
+import junkburnerPaint from "@/data/truck-paint/junkburner.json";
 import mammothPaint from "@/data/truck-paint/mammoth.json";
 import thunderPaint from "@/data/truck-paint/thunder.json";
 import { type ArenaData } from "@/sim/arena";
@@ -141,6 +142,8 @@ export interface RenderTuning {
   rearGlow: RearGlowTuning;
   groundLight: GroundLightTuning;
   tracks: TrackTuning;
+  /** The burned lines on the floor behind the jet of Junkburner. */
+  scorch: TrackTuning;
   exhaustSmoke: SmokeTuning;
   wreckFire: WreckFireTuning;
   wreckSmoke: SmokeTuning;
@@ -205,6 +208,7 @@ export class Renderer {
   private readonly arena: ArenaData;
   private readonly trucks = new Map<EntityId, TruckEntry>();
   private readonly tracks: TireTracks;
+  private readonly scorch: TireTracks;
   private readonly smoke: ExhaustSmoke;
   private readonly wreckSmoke: ExhaustSmoke;
   private readonly wreckFire: WreckFire;
@@ -302,6 +306,12 @@ export class Renderer {
       tuning.tracks,
       gridCell
     );
+    this.scorch = new TireTracks(
+      this.surfaces,
+      environment.ground[0],
+      tuning.scorch,
+      gridCell
+    );
     this.smoke = new ExhaustSmoke(
       ramps.chrome[0],
       ramps.navy[2],
@@ -343,6 +353,7 @@ export class Renderer {
       this.movablesView.object,
       this.lightBudget.object,
       this.tracks.object,
+      this.scorch.object,
       this.groundLights,
       this.shafts.object,
       this.smoke.object,
@@ -355,6 +366,7 @@ export class Renderer {
       this.arenaView.floor,
       this.arenaView.outerGround,
       this.tracks.object,
+      this.scorch.object,
       this.groundLights,
       this.shafts.object,
       this.rain.object
@@ -373,14 +385,18 @@ export class Renderer {
       ...truckPaint,
       legend: { ...truckPaint.legend, ...mammothPaint.legend },
     };
-    // AIDEV-NOTE: Frost and Hades have their own maps. They must have the sizes and the order of the default maps, because all
+    // AIDEV-NOTE: Frost, Hades and Junkburner have their own maps. They must have the sizes and the order of the default maps, because all
     // geometries take their paint areas from `paintAtlas`.
     const hades = {
       legend: { ...truckPaint.legend, ...hadesPaint.legend },
       maps: { ...truckPaint.maps, ...hadesPaint.maps },
     };
+    const junkburner = {
+      legend: { ...truckPaint.legend, ...junkburnerPaint.legend },
+      maps: { ...truckPaint.maps, ...junkburnerPaint.maps },
+    };
     this.paints = {
-      default: this.createPaint(this.paintAtlas),
+      junkburner: this.createPaint(composePaintAtlas(junkburner, ramps)),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
       frost: this.createPaint(composePaintAtlas(frost, ramps)),
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
@@ -474,7 +490,7 @@ export class Renderer {
     activeTicks: number
   ): void {
     this.removeTruck(id);
-    const paint = this.paints[type] ?? this.paints.default;
+    const paint = this.paints[type] ?? this.paints.junkburner;
     const groundLight = new GroundLight(
       size,
       this.ramps,
@@ -506,6 +522,7 @@ export class Renderer {
     this.rearGlows.push(view.rearGlow);
     this.groundLights.add(groundLight.object);
     this.tracks.clear();
+    this.scorch.clear();
     this.smoke.clear();
     this.wreckSmoke.clear();
     this.wreckFire.clear();
@@ -532,6 +549,8 @@ export class Renderer {
       const { view, size } = entry;
       view.update(prev.trucks[i], truck, alpha, curr.tick);
       this.tracks.update(truck, size, curr.tick);
+      if (view.junkburner?.kicking) this.scorch.update(truck, size, curr.tick);
+      else this.scorch.stop(truck.id);
       if (truck.hp > 0) this.smoke.emit(truck, view.exhaust, curr.tick);
       this.showDamage(entry, truck, seconds, curr.tick);
       this.powerups.updateTruck(
@@ -594,6 +613,7 @@ export class Renderer {
     this.powerView.dispose();
     this.lightBudget.dispose();
     this.tracks.dispose();
+    this.scorch.dispose();
     this.smoke.dispose();
     this.wreckSmoke.dispose();
     this.wreckFire.dispose();
@@ -694,6 +714,10 @@ export class Renderer {
   ): void {
     this.powerView.strike(power, pos, radius, tick * DT);
     this.powerParticles.release(power, pos, radius, tick * DT);
+    // The first truck is the player.
+    if (power === "fullSend" && owner === this.trucks.keys().next().value) {
+      this.followCamera.kick();
+    }
     if (power !== "stampede") return;
     const view = this.trucks.get(owner)?.view;
     if (!view) return;

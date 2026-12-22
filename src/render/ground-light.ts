@@ -50,7 +50,7 @@ export interface GroundLightTuning {
   fadeHeight: number;
 }
 
-/** The rune circle (or the Thunder hex ring) and the beams of one truck on the floor. The front is +Z. */
+/** The ground symbol of the type and the beams of one truck on the floor. The front is +Z. */
 export class GroundLight {
   readonly object: Mesh;
   private readonly forward = new Vector3();
@@ -90,7 +90,7 @@ export class GroundLight {
               ? ramps.chrome[1]
               : mammoth || hades
                 ? ramps.hazard[1]
-                : ramps.magenta[1]
+                : ramps.hazard[0]
         ),
       },
       uRingColor: {
@@ -106,7 +106,7 @@ export class GroundLight {
               ? ramps.cyan[0]
               : mammoth || hades
                 ? ramps.hazard[0]
-                : ramps.magenta[0]
+                : ramps.blood[0]
         ),
       },
       uOuterColor: {
@@ -119,16 +119,19 @@ export class GroundLight {
                 ? ramps.brown[1]
                 : hades
                   ? ramps.hazard[0]
-                  : ramps.violet[1]
+                  : ramps.brown[1]
         ),
       },
       // 0: the rune circle. 1: the Thunder hex ring with a bolt. 2: the Frost crystal hexagon with a snowflake.
       // 3: the Hades ring, broken by eight cracks. 4: the rune circle, but one dim ring while Mammoth is idle.
+      // 5: only the beams (Junkburner).
       uSymbol: {
-        value: thunder ? 1 : frost ? 2 : hades ? 3 : mammoth ? 4 : 0,
+        value: thunder ? 1 : frost ? 2 : hades ? 3 : mammoth ? 4 : 5,
       },
       uLoad: { value: 0 },
-      uBeamColor: { value: new Color(ramps.cyan[1]) },
+      uBeamColor: {
+        value: new Color(type === "junkburner" ? ramps.volt[0] : ramps.cyan[1]),
+      },
       uLineStrength: { value: 0 },
       uGlowStrength: { value: 0 },
       uBeamStrength: { value: 0 },

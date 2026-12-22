@@ -16,6 +16,11 @@
     "fadeSeconds": 9,
     "widthShare": 0.8
   },
+  "scorch": {
+    "segmentLength": 1.8,
+    "fadeSeconds": 3,
+    "widthShare": 0.35
+  },
   "exhaustSmoke": {
     "intervalSeconds": 0.12,
     "lifeSeconds": 0.8,
@@ -79,12 +84,19 @@
       "speed": 4,
       "releaseCount": 28
     },
-    "glitch": {
-      "intervalSeconds": 0.02,
-      "lifeSeconds": 0.6,
-      "blockSize": 0.16,
-      "speed": 3,
-      "releaseCount": 20
+    "soot": {
+      "intervalSeconds": 1.2,
+      "lifeSeconds": 1,
+      "blockSize": 0.4,
+      "speed": 1.2,
+      "releaseCount": 10
+    },
+    "send": {
+      "intervalSeconds": 0.03,
+      "lifeSeconds": 0.22,
+      "blockSize": 0.2,
+      "speed": 6,
+      "releaseCount": 16
     },
     "fire": {
       "intervalSeconds": 0.05,

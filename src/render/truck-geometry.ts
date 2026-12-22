@@ -1,6 +1,5 @@
 import { type BufferGeometry, MathUtils, Matrix4 } from "three";
 
-import { addCyberFront, addCyberRig } from "./cyber-geometry";
 import {
   addClosedBed,
   addFrostCrystals,
@@ -9,6 +8,11 @@ import {
   FROST_BACK,
 } from "./frost-geometry";
 import { addHadesBody, addHadesTail, createHadesZones } from "./hades-geometry";
+import {
+  addJunkburnerBody,
+  addJunkburnerTail,
+  steelOf,
+} from "./junkburner-geometry";
 import { addMammothBody, addMammothTail } from "./mammoth-geometry";
 import {
   type BodySize,
@@ -36,8 +40,9 @@ const BRAKE_Z = [-2.45, -2.43] as const;
 const ROOF_LAMPLESS = {
   thunder: true,
   hades: true,
+  junkburner: true,
 };
-/** The tail lights of a type. Cyberpunk has none, because its rear paint map and spoiler have them. */
+/** The tail lights of a type. */
 const TAILS: Record<
   string,
   (mesh: MeshBuilder, tones: Tones, z: readonly [number, number]) => void
@@ -46,6 +51,7 @@ const TAILS: Record<
   frost: addFrostTail,
   mammoth: addMammothTail,
   hades: addHadesTail,
+  junkburner: addJunkburnerTail,
 };
 const SPOKES = 5;
 
@@ -132,7 +138,8 @@ const addFront = (
   mesh: MeshBuilder,
   tones: TruckTones,
   shoulder: Surface,
-  wheelZ: number
+  wheelZ: number,
+  type: string
 ): void => {
   // The hood goes down in a curve and drops at the nose.
   const sections = [...range(HALF, 2.1, 2), ...range(1.95, COWL_Z, 7)].map(
@@ -157,6 +164,7 @@ const addFront = (
     ],
     "front"
   );
+  if (type === "junkburner") return;
   // Supercharger with an air intake
   mesh.block({
     x: [-0.26, 0.26],
@@ -179,8 +187,7 @@ const addDoors = (
   mesh: MeshBuilder,
   tones: TruckTones,
   shoulder: Surface,
-  wheelZ: number,
-  cyber: boolean
+  wheelZ: number
 ): void => {
   mesh.shell({
     sections: range(COWL_Z, BED_Z, 8).map((z) => bodySection(z, wheelZ, 0.8)),
@@ -195,7 +202,7 @@ const addDoors = (
     topX: [0.98, 1.2],
     tones: tones.chrome,
   });
-  // Side skirts with a neon line
+  // Side skirts
   mesh.mirrored({
     x: [0.8, 1.14],
     y: [-0.36, -0.08],
@@ -204,20 +211,13 @@ const addDoors = (
     topZ: [-0.78, 0.78],
     tones: tones.body,
   });
-  if (!cyber) return;
-  mesh.mirrored({
-    x: [1.04, 1.17],
-    y: [-0.4, -0.3],
-    z: [-0.68, 0.68],
-    tones: tones.neon,
-  });
 };
 
 const addCabin = (
   mesh: MeshBuilder,
   tones: TruckTones,
   shoulder: Surface,
-  lampless: boolean
+  type: string
 ): void => {
   // The side view of the cabin, from the windshield to the rear window
   const profile = [
@@ -261,6 +261,7 @@ const addCabin = (
       },
     });
   }
+  if (type === "junkburner") return;
   // AIDEV-NOTE: The light bar is not higher than the roof, because `shell` in the truck data does not include it.
   mesh.block({
     x: [-0.62, 0.62],
@@ -268,7 +269,7 @@ const addCabin = (
     z: [0.36, 0.56],
     tones: tones.frame,
   });
-  if (lampless) return;
+  if (type in ROOF_LAMPLESS) return;
   for (const x of [0.06, 0.36]) {
     mesh.mirrored({
       x: [x, x + 0.22],
@@ -283,8 +284,7 @@ const addBed = (
   mesh: MeshBuilder,
   tones: TruckTones,
   shoulder: Surface,
-  wheelZ: number,
-  cyber: boolean
+  wheelZ: number
 ): void => {
   const sections = range(BED_Z, -HALF, 11).map((z) => {
     const { outline } = bodySection(z, wheelZ, 0.8);
@@ -319,74 +319,11 @@ const addBed = (
   mesh.mirroredTube([0.62, 1.4, -0.5], [0.7, 0.72, -2], 0.06, tones.chrome);
   mesh.mirroredTube([0.66, 1.08, -1.2], [0.7, 0.5, -0.85], 0.05, tones.chrome);
   mesh.tube([-0.66, 1.08, -1.2], [0.66, 1.08, -1.2], 0.06, tones.chrome);
-  if (!cyber) return;
-  // A long, high spoiler on two slanted struts, with end plates. Not higher than the roof, see `addCabin`.
-  mesh.mirrored({
-    x: [0.5, 0.6],
-    y: [0.78, 1.26],
-    z: [-2.2, -2.02],
-    topZ: [-2.42, -2.26],
-    tones: tones.frame,
-  });
-  mesh.block({
-    x: [-1.16, 1.16],
-    y: [1.26, 1.34],
-    z: [-2.66, -2.06],
-    topZ: [-2.66, -2.16],
-    tones: tones.body,
-  });
-  mesh.mirrored({
-    x: [1.08, 1.16],
-    y: [1.1, 1.44],
-    z: [-2.7, -2.14],
-    topZ: [-2.7, -2.36],
-    tones: tones.frame,
-  });
-  mesh.block({
-    x: [-1.08, 1.08],
-    y: [1.34, 1.37],
-    z: [-2.64, -2.6],
-    tones: tones.neon,
-  });
-  // Linear tail lights: thin stacked lines over the full width
-  for (const [y, half] of [
-    [0.24, 0.8],
-    [0.3, 0.84],
-    [0.66, 0.84],
-    [0.72, 0.8],
-  ] as const) {
-    mesh.block({
-      x: [-half, half],
-      y: [y, y + 0.03],
-      z: [-2.41, -2.38],
-      tones: tones.neon,
-    });
-  }
-  // Antenna
-  mesh.tube([-0.8, 0.78, -0.85], [-0.8, 1.7, -1.2], 0.035, tones.chrome);
-  mesh.block({
-    x: [-0.86, -0.74],
-    y: [1.66, 1.8],
-    z: [-1.28, -1.14],
-    tones: tones.neon,
-  });
-  // Glowing tank
-  const outer = mesh.transform.clone();
-  mesh.transform.multiply(new Matrix4().makeTranslation(0, 0.56, -1.55));
-  mesh.lathe([
-    [-0.5, 0, tones.chrome[1]],
-    [-0.5, 0.2, tones.chrome[1]],
-    [-0.36, 0.22, tones.glow[1]],
-    [0.36, 0.22, tones.chrome[1]],
-    [0.5, 0.2, tones.chrome[1]],
-    [0.5, 0, tones.chrome[1]],
-  ]);
-  mesh.transform.copy(outer);
 };
 
 const addBumpers = (mesh: MeshBuilder, tones: TruckTones): void => {
   const bumpers = [[-2.44, 0.04, -1]];
-  // The front belongs to the type: the Thunder ram or the Cyberpunk splitter.
+  // The front belongs to the type: the Thunder ram or the Junkburner plow.
   for (const [z, y, side] of bumpers) {
     mesh.tube([-0.7, y, z], [0.7, y, z], 0.1, tones.chrome);
     mesh.mirroredTube(
@@ -412,7 +349,6 @@ export const createBodyGeometry = (
 ): BufferGeometry => {
   const mesh = new MeshBuilder(atlas);
   const tones = createTones(ramps, type);
-  const cyber = !(type in TAILS);
   const scaleZ = size.halfLength / MODEL_HALF_SIZE.z;
   const wheelZ = size.wheelZ / scaleZ;
   mesh.transform.makeScale(
@@ -429,10 +365,10 @@ export const createBodyGeometry = (
   // The narrow strip between the sides and the top
   const shoulder = ({ body }: TruckTones): Surface =>
     type === "frost" ? FROST_BACK : body[2];
-  addFront(mesh, zones.front, shoulder(zones.front), wheelZ);
-  addDoors(mesh, zones.cabin, shoulder(zones.cabin), wheelZ, cyber);
-  addCabin(mesh, zones.cabin, shoulder(zones.cabin), type in ROOF_LAMPLESS);
-  addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ, cyber);
+  addFront(mesh, zones.front, shoulder(zones.front), wheelZ, type);
+  addDoors(mesh, zones.cabin, shoulder(zones.cabin), wheelZ);
+  addCabin(mesh, zones.cabin, shoulder(zones.cabin), type);
+  addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ);
   addBumpers(mesh, tones);
   if (!hades) addExhausts(mesh, tones);
   if (type === "thunder") {
@@ -447,10 +383,9 @@ export const createBodyGeometry = (
   } else if (hades) {
     addHadesBody(mesh, tones, ramps);
   } else {
-    addCyberFront(mesh, tones);
-    addCyberRig(mesh, tones);
+    addJunkburnerBody(mesh, tones, ramps);
   }
-  TAILS[type]?.(mesh, tones.lamp, TAIL_Z);
+  TAILS[type](mesh, tones.lamp, TAIL_Z);
   return mesh.build();
 };
 
@@ -466,24 +401,40 @@ interface WheelStyle {
   /** The side and the tread of the tire, if they are not the usual blue-gray. */
   wall?: string;
   tread?: string;
+  /** A closed disc in place of the deep rim, and a square plate with four bolts on it. */
+  disc?: string;
+  plate?: Tones;
+  /** Deep gaps in the tread, so that the blocks show in the outline. The scrap tires always have them. */
+  deep?: boolean;
+  /** Mammoth: a small nail on the shoulder of each block, on both sides. */
+  nails?: Tones;
+  /** Thunder: V bars in place of the blocks. */
+  chevrons?: boolean;
+  /** Junkburner: the parts that the owner put on the tire. */
+  scrap?: Scrap;
 }
 
-const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
-  const {
-    ink,
-    navy,
-    chrome,
-    cyan,
-    magenta,
-    volt,
-    blue,
-    blood,
-    brown,
-    bone,
-    hazard,
-  } = ramps;
+/** Repairs of a tire. Each part is large, because small parts become noise at 480×270. */
+interface Scrap {
+  /** The tread blocks that are gone. */
+  missing?: readonly number[];
+  /** Turns the blocks to the left and to the right in turn, in rad. */
+  skew?: number;
+  /** The blocks with a steel plate over the tread and the side. */
+  cleats?: readonly number[];
+  cleat?: Tones;
+  /** Bands of chain across the tire. */
+  chains?: number;
+  chain?: Tones;
+  /** Boards on the side of the tire, at these angles in rad. */
+  patches?: readonly number[];
+  patch?: Tones;
+}
+
+const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
+  const { ink, chrome, cyan, volt, blue, blood, brown, bone, hazard } = ramps;
   switch (type) {
-    // Thunder: amber hub, yellow ring, blue rim, more and narrower tread blocks
+    // Thunder: amber hub, yellow ring, blue rim, and V bars
     case "thunder":
       return {
         hub: volt[0],
@@ -491,6 +442,8 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         spoke: [blue[0], blue[2], blue[0]],
         spokes: 6,
         treadBlocks: 9,
+        deep: true,
+        chevrons: true,
       };
     // Frost: white rim, cyan ring, six spokes like a snowflake, and ice studs in the tread
     case "frost":
@@ -502,7 +455,7 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         treadBlocks: TREAD_BLOCKS,
         studs: [cyan[1], cyan[2], cyan[2]],
       };
-    // Mammoth: a bone hub, an amber ring and a brown rim with four thick spokes, and few large tread blocks
+    // Mammoth: a bone hub, an amber ring, a brown rim with four thick spokes, and small nails on the tires
     case "mammoth":
       return {
         hub: bone[0],
@@ -510,6 +463,8 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         spoke: [brown[0], brown[2], brown[0]],
         spokes: 4,
         treadBlocks: 6,
+        deep: true,
+        nails: [brown[0], brown[2], brown[2]],
       };
     // Hades: an almost closed iron disc with a glowing ring
     case "hades":
@@ -523,13 +478,119 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         tread: brown[0],
       };
     default:
+      return junkburnerWheel(ramps, index);
+  }
+};
+
+/**
+ * Each wheel of Junkburner comes from a different truck: a bald tire with rusty plates, a tractor tire, a tire with
+ * chains and a brown tire with patches.
+ */
+const junkburnerWheel = (ramps: Ramps, index: number): WheelStyle => {
+  const { ink, navy, chrome, brown, hazard } = ramps;
+  const metal = steelOf(ramps);
+  const steel: Tones = [ink[0], metal, chrome[0]];
+  const rust: Tones = [brown[0], brown[1], hazard[0]];
+  const wheel = {
+    hub: ink[0],
+    ring: brown[1],
+    spoke: rust,
+    spokes: 0,
+    treadBlocks: TREAD_BLOCKS,
+    wall: ink[0],
+    tread: navy[0],
+  };
+  switch (index) {
+    case 0:
       return {
-        hub: magenta[1],
-        ring: cyan[1],
-        spoke: [navy[2], chrome[0], navy[2]],
-        spokes: SPOKES,
-        treadBlocks: TREAD_BLOCKS,
+        ...wheel,
+        disc: metal,
+        treadBlocks: 6,
+        scrap: { missing: [4], cleats: [0, 2], cleat: rust },
       };
+    case 2:
+      return {
+        ...wheel,
+        disc: brown[1],
+        ring: hazard[0],
+        scrap: { chains: 4, chain: steel },
+      };
+    case 3:
+      return {
+        ...wheel,
+        disc: ink[0],
+        plate: steel,
+        wall: brown[0],
+        tread: brown[0],
+        treadBlocks: 8,
+        scrap: { missing: [1, 5], patches: [0.6, 3.4], patch: steel },
+      };
+    default:
+      // The tractor tire has few and high bars, and spokes from a wagon.
+      return { ...wheel, spokes: SPOKES, treadBlocks: 8, scrap: { skew: 0.5 } };
+  }
+};
+
+/** The number of different wheels. They have the same order as the wheels of the truck. */
+export const wheelCount = (type: string): number =>
+  type === "junkburner" ? 4 : 1;
+
+/** The plates, the chains and the patches on a tire. They go over the tread by 2% of the radius at most. */
+const addScrap = (
+  mesh: MeshBuilder,
+  scrap: Scrap,
+  radius: number,
+  halfWidth: number,
+  treadBlocks: number
+): void => {
+  const across = (angle: number, inner: number, z: number, tones: Tones) => {
+    mesh.transform.makeRotationX(angle);
+    mesh.block({
+      x: [-halfWidth - 0.04, halfWidth + 0.04],
+      y: [radius * inner, radius * 1.02],
+      z: [-radius * z, radius * z],
+      tones,
+    });
+  };
+  const { cleats = [], cleat, chains = 0, chain, patches = [], patch } = scrap;
+  if (cleat) {
+    for (const i of cleats)
+      across((i / treadBlocks) * Math.PI * 2, 0.6, 0.2, cleat);
+  }
+  if (chain) {
+    for (let i = 0; i < chains; i++)
+      across(((i + 0.5) / chains) * Math.PI * 2, 0.5, 0.08, chain);
+  }
+  if (patch) {
+    for (const angle of patches) {
+      mesh.transform.makeRotationX(angle);
+      mesh.block({
+        x: [-halfWidth - 0.03, halfWidth + 0.03],
+        y: [radius * 0.5, radius * 0.8],
+        z: [-radius * 0.22, radius * 0.22],
+        tones: patch,
+      });
+    }
+  }
+};
+
+/** One V bar of the Thunder tread, at the current angle of the mesh. */
+const addChevron = (
+  mesh: MeshBuilder,
+  radius: number,
+  halfWidth: number,
+  tones: Tones
+): void => {
+  const angle = mesh.transform.clone();
+  const turn = new Matrix4();
+  for (const side of [-1, 1]) {
+    mesh.transform.copy(angle).multiply(turn.makeRotationY(side * 0.5));
+    mesh.block({
+      x: side < 0 ? [-halfWidth, 0.03] : [-0.03, halfWidth],
+      y: [radius * 0.74, radius * 0.96],
+      z: [-radius * 0.13, radius * 0.13],
+      tones,
+    });
   }
 };
 
@@ -538,24 +599,27 @@ export const createWheelGeometry = (
   size: BodySize,
   ramps: Ramps,
   atlas: PaintAtlas,
-  type: string
+  type: string,
+  index: number
 ): BufferGeometry => {
   const { wheelRadius: radius } = size;
   const halfWidth = size.wheelWidth / 2;
   const { ink, navy } = ramps;
-  const style = wheelStyle(ramps, type);
+  const style = wheelStyle(ramps, type, index);
+  const { scrap } = style;
+  const deep = style.deep ?? scrap !== undefined;
   const mesh = new MeshBuilder(atlas);
 
   // From the hub to the tread: hub, deep rim, bright ring, then the side of the tire, which bulges out over the rim
   const rimX = halfWidth * 0.72;
   const half = [
     [rimX, 0, style.hub],
-    [rimX, radius * 0.1, ink[0]],
-    [rimX - 0.08, radius * 0.34, style.ring],
+    [rimX, radius * 0.1, style.disc ?? ink[0]],
+    [style.disc ? rimX : rimX - 0.08, radius * 0.34, style.ring],
     [rimX + 0.04, radius * 0.46, ink[0]],
     [halfWidth, radius * 0.62, ink[0]],
-    [halfWidth, radius * 0.82, style.wall ?? navy[2]],
-    [halfWidth * 0.86, radius * 0.92, ink[0]],
+    [halfWidth, radius * (deep ? 0.74 : 0.82), style.wall ?? navy[2]],
+    [halfWidth * 0.86, radius * (deep ? 0.82 : 0.92), ink[0]],
   ] as const;
   // A profile goes from -X to +X. The color of a point belongs to the surface after it.
   mesh.lathe([
@@ -565,17 +629,38 @@ export const createWheelGeometry = (
       .reverse(),
   ]);
 
+  const turn = new Matrix4();
   // Large tread blocks. The gaps between them are the notches.
   for (let i = 0; i < style.treadBlocks; i++) {
+    if (scrap?.missing?.includes(i)) continue;
     mesh.transform.makeRotationX((i / style.treadBlocks) * Math.PI * 2);
+    if (scrap?.skew) {
+      turn.makeRotationY(i % 2 === 0 ? scrap.skew : -scrap.skew);
+      mesh.transform.multiply(turn);
+    }
+    if (style.chevrons) {
+      addChevron(mesh, radius, halfWidth, [ink[0], navy[0], navy[0]]);
+      continue;
+    }
+    const length = radius * (scrap?.skew ? 0.15 : scrap ? 0.27 : 0.34);
     mesh.block({
       x: [-halfWidth * 0.88, halfWidth * 0.88],
-      y: [radius * 0.84, radius * 0.97],
-      z: [-radius * 0.34, radius * 0.34],
+      y: [radius * (deep ? 0.74 : 0.84), radius * 0.97],
+      z: [-length, length],
       topX: [-halfWidth * 0.76, halfWidth * 0.76],
-      topZ: [-radius * 0.3, radius * 0.3],
+      topZ: [-length * 0.88, length * 0.88],
       tones: [ink[0], style.tread ?? navy[0], style.tread ?? navy[0]],
     });
+    if (style.nails) {
+      mesh.block({
+        x: [-halfWidth - 0.04, halfWidth + 0.04],
+        y: [radius * 0.68, radius * 0.86],
+        z: [-radius * 0.13, radius * 0.13],
+        topX: [-halfWidth * 0.86, halfWidth * 0.86],
+        topZ: [-radius * 0.08, radius * 0.08],
+        tones: style.nails,
+      });
+    }
     if (style.studs) {
       for (const x of [-0.45, 0, 0.45]) {
         mesh.block({
@@ -597,7 +682,27 @@ export const createWheelGeometry = (
       tones: style.spoke,
     });
   }
+  if (scrap) addScrap(mesh, scrap, radius, halfWidth, style.treadBlocks);
   mesh.transform.identity();
+  if (style.plate) {
+    const half = radius * 0.3;
+    mesh.block({
+      x: [-rimX - 0.04, rimX + 0.04],
+      y: [-half, half],
+      z: [-half, half],
+      tones: style.plate,
+    });
+    for (const y of [-0.17, 0.17]) {
+      for (const z of [-0.17, 0.17]) {
+        mesh.block({
+          x: [-rimX - 0.08, rimX + 0.08],
+          y: [radius * y - 0.06, radius * y + 0.06],
+          z: [radius * z - 0.06, radius * z + 0.06],
+          tones: [ink[0], ink[0], ink[0]],
+        });
+      }
+    }
+  }
   return mesh.build();
 };
 
@@ -612,18 +717,23 @@ export const exhaustZ = (size: BodySize): number =>
 export const createFlameGeometry = (
   size: BodySize,
   ramps: Ramps,
-  atlas: PaintAtlas
+  atlas: PaintAtlas,
+  type: string
 ): BufferGeometry => {
-  const { cyan, magenta } = ramps;
+  const { cyan, magenta, hazard, volt } = ramps;
+  const [base, light, dark] =
+    type === "junkburner"
+      ? [volt[1], hazard[1], hazard[0]]
+      : [cyan[2], magenta[2], magenta[1]];
   const mesh = new MeshBuilder(atlas);
   const x = exhaustX(size);
   const y = exhaustY(size);
   // Blocks with clear steps look like pixel art. The last one is a separate spark.
   const steps = [
-    { from: 0, to: 0.22, half: 0.16, color: cyan[2] },
-    { from: 0.22, to: 0.48, half: 0.24, color: magenta[2] },
-    { from: 0.48, to: 0.72, half: 0.15, color: magenta[1] },
-    { from: 0.86, to: 1, half: 0.08, color: magenta[1] },
+    { from: 0, to: 0.22, half: 0.16, color: base },
+    { from: 0.22, to: 0.48, half: 0.24, color: light },
+    { from: 0.48, to: 0.72, half: 0.15, color: dark },
+    { from: 0.86, to: 1, half: 0.08, color: dark },
   ];
   for (const { from, to, half, color } of steps) {
     mesh.mirrored({
@@ -636,36 +746,29 @@ export const createFlameGeometry = (
   return mesh.build();
 };
 
-/** The bright rear strips. They cover the strips in the `rear` paint map, or the tail lights of the type. */
+/** The bright brake lamps. They cover the tail lights of the type. */
 export const createBrakeLampGeometry = (
   size: BodySize,
   ramps: Ramps,
   atlas: PaintAtlas,
   type: string
 ): BufferGeometry => {
-  const { magenta, volt, cyan, hazard } = ramps;
+  const { volt, cyan, hazard, blood } = ramps;
   const mesh = new MeshBuilder(atlas);
   mesh.transform.makeScale(
     size.halfWidth / MODEL_HALF_SIZE.x,
     size.halfHeight / MODEL_HALF_SIZE.y,
     size.halfLength / MODEL_HALF_SIZE.z
   );
-  const tail = TAILS[type];
-  if (tail) {
-    const colors: Record<string, string> = {
-      thunder: volt[1],
-      frost: cyan[2],
-      mammoth: hazard[1],
-      hades: hazard[1],
-    };
-    const color = colors[type];
-    tail(mesh, [color, color, color], BRAKE_Z);
-    return mesh.build();
-  }
-  const core: Tones = [magenta[2], magenta[2], magenta[2]];
-  const z = [-2.42, -2.36] as const;
-  mesh.block({ x: [-0.86, 0.86], y: [0.49, 0.58], z, tones: core });
-  mesh.mirrored({ x: [0.4, 0.87], y: [0.32, 0.41], z, tones: core });
+  const colors: Record<string, string> = {
+    thunder: volt[1],
+    frost: cyan[2],
+    mammoth: hazard[1],
+    hades: hazard[1],
+    junkburner: blood[3],
+  };
+  const color = colors[type];
+  TAILS[type](mesh, [color, color, color], BRAKE_Z);
   return mesh.build();
 };
 
