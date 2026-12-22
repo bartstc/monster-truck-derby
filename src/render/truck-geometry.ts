@@ -7,7 +7,9 @@ import {
   addFrostCrystals,
   addFrostJaw,
   addFrostTail,
+  FROST_BACK,
 } from "./frost-geometry";
+import { addHadesBody, addHadesTail, createHadesZones } from "./hades-geometry";
 import { addMammothBody, addMammothTail } from "./mammoth-geometry";
 import {
   type BodySize,
@@ -33,7 +35,12 @@ const TREAD_BLOCKS = 7;
 const TAIL_Z = [-2.42, -2.38] as const;
 const BRAKE_Z = [-2.45, -2.43] as const;
 /** Types with their own roof parts in place of the roof lamps. */
-const ROOF_LAMPLESS = { thunder: true, dracula: true, toxic: true };
+const ROOF_LAMPLESS = {
+  thunder: true,
+  dracula: true,
+  toxic: true,
+  hades: true,
+};
 /** The tail lights of a type. Cyberpunk has none, because its rear paint map and spoiler have them. */
 const TAILS: Record<
   string,
@@ -44,6 +51,7 @@ const TAILS: Record<
   dracula: addDraculaTail,
   toxic: addToxicTail,
   mammoth: addMammothTail,
+  hades: addHadesTail,
 };
 const SPOKES = 5;
 /** Toxic: acid marks on the tire. A share of the turn, the inner and outer radius, and the half width, by radius. */
@@ -71,6 +79,9 @@ const SIDE: Projection = {
   z: [HALF, -HALF],
   across: [0.75, -0.1],
 };
+
+/** A flat color or a paint map. */
+type Surface = string | Projection;
 
 /** The outline of the body at `z`: wheel arch, fender, shoulder and top edge. */
 const bodySection = (z: number, wheelZ: number, topY: number): Section => {
@@ -136,6 +147,7 @@ const addFrame = (
 const addFront = (
   mesh: MeshBuilder,
   tones: TruckTones,
+  shoulder: Surface,
   wheelZ: number
 ): void => {
   // The hood goes down in a curve and drops at the nose.
@@ -147,7 +159,7 @@ const addFront = (
   );
   mesh.shell({
     sections,
-    strips: [SIDE, SIDE, SIDE, tones.body[2]],
+    strips: [SIDE, SIDE, SIDE, shoulder],
     top: { map: "hood", z: [HALF, COWL_Z], across: [0.9, -0.9] },
   });
   mesh.cap(sections[0], tones.body[0], 1);
@@ -182,12 +194,13 @@ const addFront = (
 const addDoors = (
   mesh: MeshBuilder,
   tones: TruckTones,
+  shoulder: Surface,
   wheelZ: number,
   cyber: boolean
 ): void => {
   mesh.shell({
     sections: range(COWL_Z, BED_Z, 8).map((z) => bodySection(z, wheelZ, 0.8)),
-    strips: [SIDE, SIDE, SIDE, tones.body[2]],
+    strips: [SIDE, SIDE, SIDE, shoulder],
     top: tones.body[1],
   });
   // Mirrors
@@ -219,6 +232,7 @@ const addDoors = (
 const addCabin = (
   mesh: MeshBuilder,
   tones: TruckTones,
+  shoulder: Surface,
   lampless: boolean
 ): void => {
   // The side view of the cabin, from the windshield to the rear window
@@ -249,13 +263,13 @@ const addCabin = (
   };
   mesh.shell({
     sections: sections.slice(1, 5),
-    strips: [side, tones.body[2]],
+    strips: [side, shoulder],
     top: { map: "roof", z: [0.45, -0.45], across: [0.7, -0.7] },
   });
   for (const i of [0, 4]) {
     mesh.shell({
       sections: sections.slice(i, i + 2),
-      strips: [side, tones.body[2]],
+      strips: [side, shoulder],
       top: {
         map: i === 0 ? "windshield" : "rearWindow",
         z: i === 0 ? [0.45, 1.15] : [-0.45, BED_Z],
@@ -284,6 +298,7 @@ const addCabin = (
 const addBed = (
   mesh: MeshBuilder,
   tones: TruckTones,
+  shoulder: Surface,
   wheelZ: number,
   cyber: boolean
 ): void => {
@@ -294,7 +309,7 @@ const addBed = (
   });
   mesh.shell({
     sections,
-    strips: [SIDE, SIDE, SIDE, tones.body[2], tones.body[0]],
+    strips: [SIDE, SIDE, SIDE, shoulder, tones.body[0]],
     top: tones.frame[0],
   });
   // Tailgate
@@ -422,12 +437,20 @@ export const createBodyGeometry = (
     scaleZ
   );
   addFrame(mesh, tones, wheelZ);
-  addFront(mesh, tones, wheelZ);
-  addDoors(mesh, tones, wheelZ, cyber);
-  addCabin(mesh, tones, type in ROOF_LAMPLESS);
-  addBed(mesh, tones, wheelZ, cyber);
+  const hades = type === "hades";
+  // Only Hades has a different material for each part of the body.
+  const zones = hades
+    ? createHadesZones(tones, ramps)
+    : { front: tones, cabin: tones, bed: tones };
+  // The narrow strip between the sides and the top
+  const shoulder = ({ body }: TruckTones): Surface =>
+    type === "frost" ? FROST_BACK : body[2];
+  addFront(mesh, zones.front, shoulder(zones.front), wheelZ);
+  addDoors(mesh, zones.cabin, shoulder(zones.cabin), wheelZ, cyber);
+  addCabin(mesh, zones.cabin, shoulder(zones.cabin), type in ROOF_LAMPLESS);
+  addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ, cyber);
   addBumpers(mesh, tones);
-  addExhausts(mesh, tones);
+  if (!hades) addExhausts(mesh, tones);
   if (type === "thunder") {
     addThunderRam(mesh, tones);
     addThunderRig(mesh, tones);
@@ -441,6 +464,8 @@ export const createBodyGeometry = (
   } else if (type === "mammoth") {
     addClosedBed(mesh, tones);
     addMammothBody(mesh, tones);
+  } else if (hades) {
+    addHadesBody(mesh, tones, ramps);
   } else {
     addCyberFront(mesh, tones);
     addCyberRig(mesh, tones);
@@ -460,6 +485,9 @@ interface WheelStyle {
   studs?: Tones;
   /** Acid splashes on both sides of the tire. */
   splashes?: Tones;
+  /** The side and the tread of the tire, if they are not the usual blue-gray. */
+  wall?: string;
+  tread?: string;
 }
 
 const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
@@ -526,6 +554,17 @@ const wheelStyle = (ramps: Ramps, type: string): WheelStyle => {
         spokes: 4,
         treadBlocks: 6,
       };
+    // Hades: an almost closed iron disc with a glowing ring
+    case "hades":
+      return {
+        hub: brown[2],
+        ring: hazard[1],
+        spoke: [ink[0], blood[0], ink[0]],
+        spokes: 8,
+        treadBlocks: 8,
+        wall: brown[1],
+        tread: brown[0],
+      };
     default:
       return {
         hub: magenta[1],
@@ -558,7 +597,7 @@ export const createWheelGeometry = (
     [rimX - 0.08, radius * 0.34, style.ring],
     [rimX + 0.04, radius * 0.46, ink[0]],
     [halfWidth, radius * 0.62, ink[0]],
-    [halfWidth, radius * 0.82, navy[2]],
+    [halfWidth, radius * 0.82, style.wall ?? navy[2]],
     [halfWidth * 0.86, radius * 0.92, ink[0]],
   ] as const;
   // A profile goes from -X to +X. The color of a point belongs to the surface after it.
@@ -578,7 +617,7 @@ export const createWheelGeometry = (
       z: [-radius * 0.34, radius * 0.34],
       topX: [-halfWidth * 0.76, halfWidth * 0.76],
       topZ: [-radius * 0.3, radius * 0.3],
-      tones: [ink[0], navy[0], navy[0]],
+      tones: [ink[0], style.tread ?? navy[0], style.tread ?? navy[0]],
     });
     if (style.studs) {
       for (const x of [-0.45, 0, 0.45]) {
@@ -674,6 +713,7 @@ export const createBrakeLampGeometry = (
       dracula: blood[2],
       toxic: hazard[1],
       mammoth: hazard[1],
+      hades: hazard[1],
     };
     const color = colors[type];
     tail(mesh, [color, color, color], BRAKE_Z);

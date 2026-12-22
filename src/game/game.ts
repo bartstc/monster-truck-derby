@@ -1,8 +1,10 @@
+import { BurningSound } from "@/audio/burning-sound";
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
 import { PowerSound } from "@/audio/power-sound";
 import { TruckSounds } from "@/audio/truck-sounds";
 import aiData from "@/data/ai.json";
+import burningSoundData from "@/data/burning-sound.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
 import engineSoundData from "@/data/engine-sound.json";
@@ -19,11 +21,7 @@ import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { winnerOf } from "@/sim/match/winner-of";
-import {
-  activeSecondsOf,
-  cooldownOf,
-  powerOf,
-} from "@/sim/powers/update-powers";
+import { cooldownOf, powerOf } from "@/sim/powers/update-powers";
 import { Sim } from "@/sim/sim";
 import {
   type InputCommand,
@@ -43,7 +41,7 @@ import { useSoundStore } from "@/ui/stores/sound-store";
 import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
-import { POWER_SOUNDS } from "./power-sounds";
+import { loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
 import { TRUCK_TYPES } from "./truck-types";
 
 const PLAYER_ID = 1;
@@ -84,6 +82,8 @@ export class Game {
   private playerLoop: { type: string; sound: PowerSound } | null = null;
   /** The strike layer of each power in the match. Cryo and Toxic have none. */
   private readonly strikeSounds: Partial<Record<PowerId, PowerSound>> = {};
+  /** The crackle of the burning trucks. Null in a match without Ignite. */
+  private burningSound: BurningSound | null = null;
   /** The picture stays the same until this time, in ms. */
   private hitstopUntilMs = 0;
   private nowMs = 0;
@@ -152,6 +152,7 @@ export class Game {
     this.truckSounds.dispose();
     this.playerLoop?.sound.dispose();
     for (const sound of Object.values(this.strikeSounds)) sound.dispose();
+    this.burningSound?.dispose();
     this.engineSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
@@ -209,8 +210,11 @@ export class Game {
     // The bots first, because the last spawn moves the camera.
     for (const id of [...botIds, PLAYER_ID]) {
       const type = typeOf(id - 1);
-      const { body } = this.truckTunings[type];
-      this.renderer.spawnTruck(id, structuredClone(body), type);
+      const { body, ignite, stampede } = this.truckTunings[type];
+      const activeTicks = ticks(
+        ignite?.activeSeconds ?? stampede?.loadSeconds ?? 0
+      );
+      this.renderer.spawnTruck(id, structuredClone(body), type, activeTicks);
     }
   }
 
@@ -227,6 +231,7 @@ export class Game {
         draculaTruck: this.truckTunings.dracula,
         toxicTruck: this.truckTunings.toxic,
         mammothTruck: this.truckTunings.mammoth,
+        hadesTruck: this.truckTunings.hades,
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,
@@ -355,7 +360,7 @@ export class Game {
         place: 0,
         kos: this.kos[i],
         crushes: this.crushes[i],
-        damage: this.damage[i] + truck.poisonDealt,
+        damage: this.damage[i] + truck.poisonDealt + truck.fireDealt,
       }))
       .sort(
         (a, b) =>
@@ -400,7 +405,7 @@ export class Game {
       const tuning = this.truckTunings[truck.type];
       const power = powerOf(tuning);
       if (!power) continue;
-      const recipe = POWER_SOUNDS[power].recipe(activeSecondsOf(tuning));
+      const recipe = POWER_SOUNDS[power].recipe(loopSecondsOf(tuning));
       if (truck.id === PLAYER_ID && this.playerLoop?.type !== truck.type) {
         this.playerLoop?.sound.dispose();
         const takes = { ...recipe.takes, strike: 0 };
@@ -415,6 +420,24 @@ export class Game {
         });
       }
     }
+    this.burningSound?.dispose();
+    this.burningSound = trucks.some((t) => this.truckTunings[t.type].ignite)
+      ? new BurningSound(context, burningSoundData, trucks.length)
+      : null;
+  }
+
+  /** The crackle of each burning truck, for the full time of its fire. */
+  private updateBurning(
+    trucks: readonly Readonly<TruckState>[],
+    muted: boolean
+  ): void {
+    if (!this.burningSound) return;
+    const silent = muted || this.finished;
+    for (let i = 0; i < trucks.length; i++) {
+      const { fireTicks, pos } = trucks[i];
+      const burning = !silent && fireTicks > 0;
+      this.burningSound.update(i, burning, this.playerDistance(pos));
+    }
   }
 
   /** The strike layer of a power. The normal crash of the strike comes from its `hit` event. */
@@ -424,13 +447,14 @@ export class Game {
   ): void {
     // The power events of Cryo and Toxic come at the start or at a punch. These powers have no layer.
     const sound = this.strikeSounds[event.power];
+    const spec = POWER_SOUNDS[event.power];
     if (!sound) return;
     const distance = this.playerDistance(event.pos);
     const own = event.e === PLAYER_ID;
-    if (own) this.playerLoop?.sound.stop();
+    if (own && spec.strikeEndsLoop) this.playerLoop?.sound.stop();
     sound.strike(distance, muted);
     if (!own && distance > event.radius) return;
-    const { duck } = POWER_SOUNDS[event.power];
+    const { duck } = spec;
     this.engineSound.duck(duck.db, duck.seconds);
   }
 
@@ -449,7 +473,8 @@ export class Game {
     }
     if (event.t === "pickup") this.renderer.pickup(event.e, event.kind, tick);
     if (event.t === "power") {
-      this.renderer.power(event.power, event.pos, event.radius, tick);
+      const { e, power, pos, radius } = event;
+      this.renderer.power(e, power, pos, radius, tick);
       if (event.power === "drain") this.bite(event.e, tick);
       this.powerStrike(event, muted);
     }
@@ -503,7 +528,10 @@ export class Game {
       this.engineSound.rpmShare,
       muted
     );
-    this.playerLoop?.sound.update(truck.powerTicks > 0, silent);
+    const loopTicks = ticks(loopSecondsOf(this.truckTunings[truck.type]));
+    const looping = truck.powerTicks > 0 && truck.powerTicks <= loopTicks;
+    this.playerLoop?.sound.update(looping, silent);
+    this.updateBurning(this.sim.curr.trucks, muted);
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();

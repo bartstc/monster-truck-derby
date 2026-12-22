@@ -98,7 +98,8 @@ The randomness here uses `Math.random`, never the generator of the sim.
 - **Power sounds (D070, D071):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
-  (`thunder-sound.ts`, `emp-sound.ts`, `cryo-sound.ts`, `drain-sound.ts`, `toxic-sound.ts`, `stampede-sound.ts`).
+  (`thunder-sound.ts`, `emp-sound.ts`, `cryo-sound.ts`, `drain-sound.ts`, `toxic-sound.ts`, `stampede-sound.ts`,
+  `ignite-sound.ts`).
   The values are in `thunder-sound.json` and `power-sounds.json`.
   - **Loops:** each loop starts loud and grows only some 3 dB, so the engine does not hide it. The last 1 s has more
     events. The time of the loop is the load, charge or active time of the power.
@@ -111,6 +112,12 @@ The randomness here uses `Math.random`, never the generator of the sim.
   - **The other powers (D071):** they play in the match with the same rules as Thunder. EMP has no crash. Cryo and
     Toxic have no strike layer, so their `power` events play no layer and do not duck the engine. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
     Toxic loop does not stop at a punch. The Stampede layer has `strikeDb` +6 dB, so it is louder than the other layers.
+  - **Ignite (Hades, D075):** the loop is a burner: a roar, a jet, a crackle and a hiss. It plays only in the active
+    time, so the telegraph is silent, and a punch does not stop it. The strike layer is a whoomph, a thump and a
+    crackle. It plays only at a new fire from a punch, not when a crash passes the fire on.
+  - **Burning trucks:** [burning-sound.ts](../../src/audio/burning-sound.ts) plays a quiet crackle on each burning
+    truck for the full time of its fire. It is quieter with the distance, and silent from 30 m. The values are in
+    `src/data/burning-sound.json`.
   - The class renders `takes` of each sound when it starts, and plays them in turn. The match renders the loop only
     for the power of the player, and the strike layer one time for each power of the trucks in the match.
   - **Bench:** the garage has a dev-only lil-gui panel ([power-sound-bench.ts](../../src/game/power-sound-bench.ts))

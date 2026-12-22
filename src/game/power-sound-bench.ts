@@ -1,14 +1,20 @@
+import { BurningSound } from "@/audio/burning-sound";
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
 import { PowerSound } from "@/audio/power-sound";
+import burningSoundData from "@/data/burning-sound.json";
 import engineSoundData from "@/data/engine-sound.json";
 import impactSoundData from "@/data/impact-sound.json";
 import { createPowerSoundBenchPanel } from "@/debug/power-sound-bench-panel";
-import { activeSecondsOf, powerOf } from "@/sim/powers/update-powers";
+import { powerOf } from "@/sim/powers/update-powers";
 import { type TruckState } from "@/sim/types";
 import { useSoundStore } from "@/ui/stores/sound-store";
 
-import { POWER_SOUNDS, type PowerSoundSpec } from "./power-sounds";
+import {
+  loopSecondsOf,
+  POWER_SOUNDS,
+  type PowerSoundSpec,
+} from "./power-sounds";
 import { TRUCK_TYPES } from "./truck-types";
 
 /** The time of the loop in the full sequence, in s. A shorter power plays its full time. */
@@ -34,6 +40,11 @@ export class PowerSoundBench {
   private power: PowerSoundSpec | null = null;
   private sound: PowerSound | null = null;
   private seconds = 0;
+  /** The crackle of the target. Only Ignite has it. */
+  private burning: BurningSound | null = null;
+  private burnSeconds = 0;
+  /** The target burns until this time, in ms of `performance.now()`. */
+  private burnUntilMs = 0;
   private disposePanel: (() => void) | null = null;
   private engineOn = false;
   /** The power is loaded or active until this time, in ms of `performance.now()`. */
@@ -50,6 +61,7 @@ export class PowerSoundBench {
     const muted = this.muted();
     this.engine.update(prev, curr, 0, muted || !this.engineOn);
     this.sound?.update(performance.now() < this.activeUntilMs, muted);
+    this.burning?.update(0, !muted && performance.now() < this.burnUntilMs, 0);
   }
 
   dispose(): void {
@@ -65,9 +77,13 @@ export class PowerSoundBench {
     if (!id) return;
     const power = POWER_SOUNDS[id];
     this.power = power;
-    this.seconds = activeSecondsOf(tuning);
+    this.seconds = loopSecondsOf(tuning);
     const recipe = power.recipe(this.seconds);
     this.sound = new PowerSound(this.engine.context, recipe);
+    if (tuning.ignite) {
+      this.burnSeconds = tuning.ignite.burnSeconds;
+      this.burning = new BurningSound(this.engine.context, burningSoundData, 1);
+    }
     this.disposePanel = createPowerSoundBenchPanel({
       title: `Power sound bench: ${type} (${id})`,
       loopSeconds: this.seconds,
@@ -88,6 +104,9 @@ export class PowerSoundBench {
     this.disposePanel = null;
     this.sound?.dispose();
     this.sound = null;
+    this.burning?.dispose();
+    this.burning = null;
+    this.burnUntilMs = 0;
     this.power = null;
   }
 
@@ -112,6 +131,7 @@ export class PowerSoundBench {
       sound.stop();
     }
     sound.strike(0, muted);
+    this.burnUntilMs = performance.now() + this.burnSeconds * 1000;
     if (power.crash) this.impact.hit(null, STRIKE_CRASH_IMPULSE, 0, muted);
     this.engine.duck(power.duck.db, power.duck.seconds);
   }

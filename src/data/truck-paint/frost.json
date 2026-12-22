@@ -1,11 +1,102 @@
 {
   "legend": {
-    "1": { "ramp": "navy", "step": 2 },
-    "2": { "ramp": "chrome", "step": 0 },
-    "3": { "ramp": "chrome", "step": 0 },
-    "4": { "ramp": "chrome", "step": 1 },
-    "p": { "ramp": "cyan", "step": 1 },
-    "P": { "ramp": "cyan", "step": 2 },
-    "m": { "ramp": "cyan", "step": 0 }
+    "w": {
+      "ramp": "chrome",
+      "step": 1
+    },
+    "n": {
+      "ramp": "cyan",
+      "step": 0
+    },
+    "b": {
+      "ramp": "chrome",
+      "step": 1
+    },
+    "B": {
+      "ramp": "blue",
+      "step": 2
+    },
+    "c": {
+      "ramp": "blue",
+      "step": 2
+    },
+    "G": {
+      "ramp": "blue",
+      "step": 0
+    },
+    "m": {
+      "ramp": "cyan",
+      "step": 0
+    },
+    "q": {
+      "ramp": "blue",
+      "step": 2
+    },
+    "l": {
+      "ramp": "blue",
+      "step": 2
+    }
+  },
+  "maps": {
+    "side": [
+      "bbqbbbBBbbbBbbbbqbbnbqqbbbbbbbbbnBBbbbbqbbbnbbqbbbbBBbqqbbqbbbbqbb",
+      "bbbbbbBbbqqbBBbbbbbnqBBbbbbbbbbbnqBbbbbqBBbnbqqbbbbBbbbqbbbbbbbBBb",
+      "bbbBBbqqqqqqbBbbbbbnBBbbbbbbbqqbnqbbbbbqBBBnqqbbqqqqbbbbbbbbbbbBBb",
+      "lqqBqqlqqqllbbbbbbbnlqbbbblbbqllnqbbBBbllBqnbblbqbllbbbbbbbllqqbbb",
+      "wlqqqlwlqlwllbbqqllnwlbbblwlblwlnBbbblllwlbnBlwlblwllqbbblllwlqbbl",
+      "lwlblwlwlwlwllbqlwlnlwlblwlwlwlwnlbBlwlwlwlnlwlwlwlwllbblwlwlwlblw",
+      "wlwlwlwlwlwwwlllwlwnwlwlwlwlwlwwnlllwlwwwlwnwlwlwlwwwlllwlwwwlwlwl",
+      "wwlwlwwwlwwwwwlwlwwnwwlwlwwwlwwwnwlwlwwwwwlnlwwwlwwwwwlwlwwwwwlwlw",
+      "wwwlwwwwwwwwwwwlwwwnwwwlwwwwwwwwnwwlwwwwwwwnwwwwwwwwwwwlwwwwwwwlww",
+      "wwwwwwwwwwwwwwwwwwwnwwwwwwwwwwwwnwwwwwwwwwwnwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwnwwwwwwwwwwwwnwwwwwwwwwwnwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwnwwwwwwwwwwwwnwwwwwwwwwwnwwwwwwwwwwwwwwwwwwwwww"
+    ],
+    "cabinSide": [
+      "bbqqbbqbbbqqbbbbbqqbqqbbbbqb",
+      "bbBBbbbbbbbqqbbbbqqqbbbbbbbb",
+      "qbbBbbqqbbbBBbbbbbbqqbbbbbbq",
+      "qbbbbbqbbbbBssssbbsCssbbqqbb",
+      "qqqqbbbbbbqCssssbbsCCssbqqbq",
+      "bbqbbbbbbBGCCsssbbssCssbqbbq",
+      "BqqbbbbbbsGGCsssBBssCCsbbbqB",
+      "BqbbbbbbssGGCCssqBsssCssbbBB",
+      "bbBBBbbssssGGCssqbsssCCsbbqB",
+      "bbbBbbsssssGGCCsqbssssCssbbq",
+      "bbbbbqqbbbbbbbbbbbbbqqbbbqqb"
+    ],
+    "hood": [
+      "bbbBBbbbbbBbbbbbbbbb",
+      "bqqBbbbbqqbqqbbbbbbb",
+      "bqqbbbbbqqBBqbbbbbbb",
+      "bqqbbqqbqqqBbbbbqBBb",
+      "qqqbbqqqqqbbbbqqbqBb",
+      "BBBBBbqqqbbbbbqbbbbb",
+      "bBqBbbbbbbbBBbbbbbbb",
+      "bbqbbbbbbBBbBqqbbbbb",
+      "bbbbbbbbbBbbqqbbqqbb",
+      "bbbbbbbbBBbbqqqbbqbb",
+      "bbbbbbbbBbbbbbqqbbbb",
+      "bbbbbbbbbBBbbbbqbbbb"
+    ],
+    "rear": [
+      "wwwwwwwwwwwwwwwwwwwwww",
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "nnnnnnnnnnnnnnnnnnnnnn",
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "nnnnnnkkkkkkkkkknnnnnn",
+      "kkkkkkknnnnnnnnkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "roof": [
+      "bqqqbbbbbbqqbBbb",
+      "bqqbbbbbbbbqbbbb",
+      "bbqbbqqbbbbbbbbb",
+      "BbbbbqBBbbbbbqqB",
+      "qbqqbbbBbbbbbqqB",
+      "bbqbbbbbbbbqqbqb",
+      "bbbbbbbBBqbbqbbb",
+      "bqqqqbbBBbbbbBBb"
+    ]
   }
 }

@@ -57,6 +57,7 @@ export const collectPowerups = (
       if (dx * dx + dz * dz > radiusSq) continue;
       if (pad.kind === "boost") truck.boostMeter = 1;
       if (pad.kind === "repair") {
+        truck.fireTicks = 0;
         // Poison stops the heal, but the truck takes the repair.
         const blocked = heal(truck, tuning.repairHp);
         if (blocked > 0) {

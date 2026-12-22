@@ -108,13 +108,16 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
 - **Telegraph:** icy mist and sparkles around the truck. The trail shows on the ground.
 - **Weakness:** needs two hits in a time window. Weak against groups.
 - **Look (built, no power yet):** an original ice shark. Do not copy a real shark truck.
-  - Body: ice white and pale blue (`src/data/truck-paint/frost.json`), cyan stripes and cyan neon.
-  - Front: a long, low snout that goes down, a dark mouth with icicle teeth up and down, a frozen lower jaw as the ram,
-    and narrow ice eyes.
+  - Body: pale icy blue on the hood, the roof and the top of the box, and white on the lower sides and the bumper. A
+    jagged, dithered frost line separates them (`src/data/truck-paint/frost.json`, D076).
+  - Front: a long snout over a wide, very dark mouth with 5 thick icicle teeth, a long lower jaw as the ram, and two
+    small, angled cyan eyes in dark sockets.
   - Rear: a closed, streamlined box over the bed, from the cabin roof to the tailgate, with a dark side window. Its roof
-    goes down in a curve to the rear. A big, swept crystal dorsal fin with flat faces and two smaller shards stand on
-    the box. The fin is higher than the collision shell.
-  - Sides: three glowing frost cracks on each door.
+    goes down in a curve to the rear. A big, swept dorsal fin of faceted ice stands on the box. It has a light face, a
+    darker blue face and a white edge with two chips. A white frost patch is at its base. The fin is higher than the
+    collision shell.
+  - Tail: a small, upright ice tail fin at the rear end of the box.
+  - Sides: three thick, dark gills on each side. They glow in Cryo Mode.
   - Wheels: a white rim with six spokes like a snowflake, a cyan hub and ring, and cyan ice studs in the tread.
   - Tail lights: a row of cyan icicles that hang from one line on each side.
   - Ground symbol: a white crystal hexagon with spikes on its corners and a snowflake of six arms inside.
@@ -199,18 +202,61 @@ A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away
 - **Look:** an original design. The body of Frost with the closed box, but without the fin.
   - Body: brown (`src/data/truck-paint/mammoth.json`, the `brown` ramp), with orange accents and amber lamps.
   - Front: a round brow over the grille, a short dark trunk over the bumper, small amber eyes, and two bone tusks
-    that curve forward and up past the bumper.
-  - Fur: a rough ridge of brown blocks along the roof and the box.
+    that curve forward and up past the bumper. The tusks are thick and have one smooth
+    curve. The trunk, the tusks and the ridge are separate meshes in `MammothRig`.
+  - Fur: a ridge of six thick brown tufts that lean back, along the roof and the box.
+  - Strips: orange and bone, without cyan.
+  - Ground symbol: one dim orange ring. The bright rune circle shows only during the power.
   - Side pipes: a thick chrome pipe on each side skirt, with four bronze heat rings and a dark open end at the rear (idea 4
     of "Truck Detail Ideas").
   - Wheels: a bone hub, an orange ring, a brown rim with four thick spokes and 6 tread blocks.
   - Tail lights: two round amber lamps on each side.
-  - Power look: an orange load ring, an orange release ring with the radius of the push, and a low ring of brown dust
-    at the target.
+  - Power look: an orange load ring, an orange release ring with the radius of the push, and the moving parts and dust in
+    "Active look" below.
+
+## Hades (`hades`) — look, power and sounds built
+
+A truck of hot cast metal. Role: pressure and contagion. The power Ignite sets trucks on fire, and the fire goes from
+truck to truck in a crash (D075).
+
+- **Tuning:** a copy of `default.json` with its own power: 3200 kg, a top speed of 31 m/s, and 19200 N for each rear
+  wheel, so that it speeds up like the others.
+- **Look:** the model is in `src/render/hades-geometry.ts`. It has its own paint maps in
+  `src/data/truck-paint/hades.json`, with the sizes of the default maps.
+  - Body: an orange hood that is hottest at the nose, a dark red cabin and a dark brown bed.
+    The metal parts are copper, rust brown and red. They do not use `chrome` or `navy`, because the palettes of the
+    arenas make these ramps blue and violet.
+  - Front: a firebox grille with five glowing gaps, and a red cast bumper. A red heat shield is above the roof.
+  - Side pipes: two copper pipes on each side. They come out behind the cab and bend up (idea 4 of "Truck Detail Ideas"). The smoke
+    and the boost flames come from their ends.
+  - Bed: a ladle of molten metal between two posts, a spout above the tailgate, and four cooling fins on each side.
+  - Wheels: a copper hub, a glowing orange ring and brown-black tires. Tail lights: a tall red slot on each side.
+  - Ground light: an orange ring that eight cracks break, and a red inner ring.
+  - Idle: the grille and the molten metal pulse in 2 s.
+- **Power: Ignite (D075).** A telegraph of 0.4 s, then 5 s in which each punch of at least 20 damage sets the target on
+  fire. Cooldown 14 s.
+  - The fire takes 1.8% of the maximum HP each second for 5 s (9%). A new punch moves its end to 5 s from then.
+  - A hit of at least 20 damage between a burning truck and a different truck passes the fire on, for the time that
+    remains. It does not pass on below 1 s, and never to its owner. `spread: false` turns this off.
+  - A repair (also with poison), a freeze or the elimination ends the fire. A frozen truck and a wreck do not catch fire.
+  - An EMP ends the power, but the fires stay. They also stay after the elimination of their owner.
+  - Two owners: the fire that ends later wins, and its owner gets the damage.
+- **Power look:**
+  - Telegraph: the grille, the hood slots, the cabin lines and the ladle heat up one after the other, 0.1 s each.
+  - Active: all these parts glow, flames come from the side pipes and sparks fall from the spout. In the last second
+    the parts and the pipe flames flicker at 6 Hz.
+    The ladle is a volcano: one large eruption at the start, then a burst of lava each 0.8 s. Small lava puddles appear
+    around the truck. They are only a look and do no damage. They use the 16 puddle slots of the Venom splash. In the cooldown the grille is dark red.
+  - New fire: a yellow disc, a ring of 4 m and 12 sparks at the target.
+  - Burning truck: pixel flames on the hood, the roof and the bed, embers that rise, and an orange flame icon. The paint
+    does not change. A brown puff shows the end of the fire.
+- **Sounds:** a burner loop, a whoomph at each new fire, and a crackle on each burning truck ([audio.md](audio.md)).
+- **Not built:** the bot tuning and the debug panel.
 
 ## Truck Detail Ideas
 
-These are ideas of the dev. Idea 4 is built (Mammoth). The dev keeps ideas 1, 2, 3 and 5 for the next trucks.
+These are ideas of the dev. Idea 4 is built on Mammoth with horizontal pipes. Hades gets the version with pipes that
+bend up. The dev keeps ideas 1, 2, 3 and 5 for the next trucks.
 
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
@@ -230,18 +276,20 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 
 ## Power Implementation
 
-`src/sim/powers/update-powers.ts` has all five powers. The numbers are in the power field of each file in
+`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
-- **Timers.** `powerTicks` counts the load (Thunder, Drain), the charge (EMP) or the active time (Cryo, Toxic). An EMP
+- **Timers.** `powerTicks` counts the load (Thunder, Drain), the charge (EMP) or the active time (Cryo, Toxic, and Ignite with its telegraph). An EMP
   sets `powerTicks` to 0 and starts the full cooldown. It also sets `powerLockTicks`.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
   `chillTicks`, `frozenTicks` and `freezeImmuneTicks` are for Cryo. A frozen truck gets neutral commands.
   `poisonTicks` and `poisonOwners` are the 3 Venom Strike stacks (`POISON_SLOTS`). A stack stops the repair pad and the
   drain heal. `poisonDealt` and `healBlocked` count the results of the owner.
+  `fireTicks` and `fireOwner` are the one fire of a truck, and `fireDealt` counts its damage for the owner. The spread
+  reads the fires from before the tick, so the order of the hits does not change the result.
 - **Trails.** `SimState.trails` is a pool of 64 segments. Cryo drops a segment each 0.2 s. A new segment
   replaces the oldest when the pool is full. A truck is immune to its own trail.
-- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white bolt), freeze (white snowflake), chill or slow (cyan snowflake) and lock (magenta bolt). `PowerParticles` adds blocks
+- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white bolt) and lock (magenta bolt). `PowerParticles` adds blocks
   (`render.json` `powerParticles`), and each kind moves in its own way. Dracula: drops fall straight down from the
   body while the drain is loaded, and a flat splatter goes out on the floor at the heal. Toxic: small glowing bubbles
   rise from the truck in Venom Strike and from a poisoned truck, and a low gas wave goes out at the start. Frost: large slow vapor creeps
@@ -254,19 +302,24 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
     cabin. While the EMP charges, the LEDs blink fast, cyan data streams from the slats and the antenna flashes. After
     the pulse, glitch pixels jump off and the LEDs go dark one by one in 1 s. When the EMP is ready, the LEDs blink
     slowly. In the cooldown they stay on.
-  - Frost: the fin and the door cracks pulse white-cyan. Ice shards fall from the fin, and white frost smoke comes
-    from the exhaust.
+  - Frost: a bright fin grows 30% larger than the ice fin, and the gills pulse cyan. Ice shards fall from the fin, and
+    cold mist comes from the mouth.
   - Dracula: the throat, the eyes and the fangs glow crimson without a pulse. 3 pixel bats circle above the truck.
     Blood drips from the fangs.
   - Toxic: acid jets shoot up from the barrel lid in bursts, and small acid puddles appear around the truck. They use
     the 16 puddle slots of the Venom splash, so many puddles can replace old splash puddles.
-  - Mammoth: the eyes pulse amber, the side pipes blow hot puffs, and the rear wheels kick up dust.
-- **Status look.** A frozen truck has ice-white paint and a white snowflake icon. A chilled or slowed truck has pale
-  paint and a cyan snowflake icon. Small amber bolts jump around a stunned truck, besides the bolt icon. A Dracula bite
+  - Mammoth (`MammothRig`, D076): at the start, the trunk lifts, the eyes flash and two steam bursts come from the front.
+    While the power is loaded, the ridge is 0.2 m higher and the tusks glow from the base to the tip as the time passes.
+    The truck stomps 2 times per second, and each stomp makes a dust ring and a body dip of 0.05 m. In the last second it
+    stomps 4 times per second and the tusks flicker. At a hit, the tusks move 0.3 m forward and flash, a dust ring grows
+    to the radius of the push, and 12 dirt chunks fly in the direction of the target. Without a hit, one steam puff comes
+    out, the trunk drops and the glow fades in 0.3 s. The body dip is only in the render.
+- **Status look.** A frozen truck has ice-white paint and no status icon. A chilled or slowed truck has pale
+  paint and no status icon. Small amber bolts jump around a stunned truck, besides the bolt icon. A Dracula bite
   throws blood up from the bitten truck and leaves blood puddles for 3 s, like the Venom Strike acid. The game finds
   the place of the bite from the `hit` event of the same tick. These looks are only in `render/` and `game/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
-  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (Hades: 8.9 s, because it shows the real time of Ignite) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 
