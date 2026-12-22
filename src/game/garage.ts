@@ -143,6 +143,7 @@ export class Garage {
           tuning.stampede?.loadSeconds ??
           tuning.fullSend?.launchSeconds ??
           tuning.brace?.activeSeconds ??
+          tuning.sting?.loadSeconds ??
           0) / DT
       )
     );
@@ -213,8 +214,8 @@ export class Garage {
     } = garageData.demo;
     const { yaw } = this;
     // These powers have steps in their look, so they run for their real time.
-    const { fullSend, brace } = tuning;
-    const real = tuning.ignite ?? tuning.stampede ?? fullSend ?? brace;
+    const { fullSend, brace, sting } = tuning;
+    const real = tuning.ignite ?? tuning.stampede ?? fullSend ?? brace ?? sting;
     const loadSeconds = real ? activeSecondsOf(tuning) : baseLoad;
     const demoSeconds = baseSeconds - baseLoad + loadSeconds;
     const phase = seconds % demoSeconds;
@@ -256,8 +257,8 @@ export class Garage {
     if (tuning.ignite) return;
     const radius = tuning.thunder?.radius ?? tuning.stampede?.radius ?? 0;
     const { pos } = this;
-    // The contact of Brace is at the nose.
-    const reach = brace ? tuning.body.halfLength : 0;
+    // The contact of Brace and Sting is at the nose.
+    const reach = brace || sting ? tuning.body.halfLength : 0;
     pos.x = truck.pos.x + Math.sin(yaw) * reach;
     pos.y = truck.pos.y;
     pos.z = truck.pos.z + Math.cos(yaw) * reach;

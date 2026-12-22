@@ -955,11 +955,26 @@ truck.
 
 **Look at it again when:** Bunker wins more than 24% of the bot matches, or a match with two of them is slow.
 
+## D081 — Hornet with Sting is the hit-and-run type
+
+2026-12-22 · Proposed
+
+**Why:** the dev gave the brief for "Hornet". It rewards the angle of an attack, and no other power does that.
+
+- The name is Hornet. The dev selected it, although car makers used it for real cars. The look has no insect parts.
+- Sting makes one punch into the side or the rear 50% stronger, and it fills the boost for the escape.
+- A front hit is a normal punch, but it uses the power. Thus, a bad angle has a price. A hit below 20 damage does not use it.
+- The bonus comes before the shield and Brace, so both reduce it. A crush gets no bonus.
+- The player sees an arc on the ground around each enemy while Sting is loaded. The gap of the arc is the safe front.
+- `PowerId` gets `sting`. The `power` event has no new field.
+
+**Look at it again when:** Hornet wins more than 24% of the bot matches, or one Sting takes more than 45% of the HP.
+
 ## D082 — A paint color can be a dark share of a ramp color
 
 2026-12-22 · Proposed
 
-**Why:** the light made the concrete of Bunker white.
+**Why:** the light made the concrete of Bunker white, and pure `volt` on the full body of Hornet glowed as neon.
 
 - A legend entry has an optional `brightness`, and `dim` in `paint-map.ts` does the same for the geometry. The palette pass
   still maps each pixel to the palette (D041).
@@ -976,7 +991,7 @@ truck.
   the glow around the truck are hidden too.
 - The same switch hides the crackling hex ring around a truck with an active power, and the release rings of the powers
   (`power-view.ts`). Only the shock ring of Thunder stays, because it shows the area of the strike.
-- The beams of the lamps stay.
+- The beams of the lamps stay. The side arc of Sting around the enemies stays, because it shows where to hit.
 - We did not remove the code, because the dev wants to find a use for the symbols later.
 - This hides the symbols of D033 and of the later truck decisions.
 

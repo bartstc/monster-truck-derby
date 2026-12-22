@@ -19,7 +19,7 @@ export type PowerupKind = "boost" | "repair" | "shield";
 
 /** The active power of a truck type. */
 export type PowerId =
-  "thunder" | "fullSend" | "cryo" | "stampede" | "ignite" | "brace";
+  "thunder" | "fullSend" | "cryo" | "stampede" | "ignite" | "brace" | "sting";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {

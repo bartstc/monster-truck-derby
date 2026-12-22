@@ -18,6 +18,7 @@ import {
   Vector3,
 } from "three";
 
+import hornetData from "@/data/trucks/hornet.json";
 import { type PowerId, type TruckState, type Vec3 } from "@/sim/types";
 
 import { SHOW_SYMBOLS } from "./ground-light";
@@ -60,6 +61,10 @@ const PUDDLE_SLOTS = 16;
 const PUDDLE_SECONDS = 3;
 const PUDDLE_SPREAD = 2.4;
 const FLASH_SIZE = 6;
+/** Sting: the arc around a target. It is open at the front, where a hit has no bonus. In m and rad. */
+const SIDE_ARC_RADIUS = 2.9;
+const SIDE_ARC_WIDTH = 0.4;
+const SIDE_ARC_GAP = Math.acos(hornetData.sting.frontDot);
 /** In seconds. */
 const RING_SECONDS = 0.35;
 const FLASH_SECONDS = 0.05;
@@ -207,6 +212,8 @@ interface TruckMarks {
   fireIcon: Sprite;
   /** Hades: the time of the next lava puddle, in seconds. */
   nextDrop: number;
+  /** Sting of the player: the good side of this target. */
+  sideArc: Mesh;
 }
 
 /** The two colors of the load ring of each type, and the color of the release ring of each power. */
@@ -236,6 +243,18 @@ export class PowerView {
     1,
     24
   ).rotateX(-Math.PI / 2);
+  private readonly sideArcGeometry = new RingGeometry(
+    SIDE_ARC_RADIUS - SIDE_ARC_WIDTH,
+    SIDE_ARC_RADIUS,
+    18,
+    1,
+    -Math.PI / 2 + SIDE_ARC_GAP,
+    Math.PI * 2 - SIDE_ARC_GAP * 2
+  ).rotateX(-Math.PI / 2);
+  private readonly sideArcMaterial: MeshBasicMaterial;
+  /** True while the player has a loaded Sting. */
+  private stingLoaded = false;
+  private readonly forward = new Vector3();
   private readonly bolt = createIcon(BOLT);
   private readonly flame = createIcon(FLAME);
   private readonly disc = createIcon(DISC);
@@ -280,6 +299,10 @@ export class PowerView {
     this.white = new MeshBasicMaterial({ color: ramps.chrome[1] });
     this.cyan = new MeshBasicMaterial({ color: ramps.volt[0] });
     this.ringMaterial = new MeshBasicMaterial({ color: ramps.volt[1] });
+    this.sideArcMaterial = new MeshBasicMaterial({
+      color: ramps.volt[1],
+      depthWrite: false,
+    });
     const basic = (color: string) => new MeshBasicMaterial({ color });
     const subtle = (color: string) =>
       new MeshBasicMaterial({
@@ -305,6 +328,7 @@ export class PowerView {
         stampede: stampedeRing,
         ignite: igniteRing,
         brace: basic(ramps.bone[0]),
+        sting: basic(ramps.volt[1]),
       },
     };
     this.boltMaterial = new LineBasicMaterial({ color: ramps.volt[1] });
@@ -451,6 +475,17 @@ export class PowerView {
       load.material = pair[Math.random() < 0.5 ? 0 : 1];
     } else load.visible = false;
     load.position.set(position.x, 0.12, position.z);
+    // The first truck is the player, and it comes first in each frame.
+    if (index === 0) this.stingLoaded = loaded && truck.type === "hornet";
+    const { sideArc } = marks;
+    sideArc.visible = index > 0 && this.stingLoaded && truck.hp > 0;
+    if (sideArc.visible) {
+      const { x, z } = this.forward
+        .set(0, 0, 1)
+        .applyQuaternion(object.quaternion);
+      sideArc.rotation.y = Math.atan2(x, z);
+      sideArc.position.set(position.x, 0.16, position.z);
+    }
     const status = truck.frozenTicks === 0 && truck.stunTicks > 0;
     this.updateSparks(sparks, sparkOffsets, position, truck);
     stun.visible =
@@ -537,6 +572,8 @@ export class PowerView {
 
   dispose(): void {
     this.hex.dispose();
+    this.sideArcGeometry.dispose();
+    this.sideArcMaterial.dispose();
     this.ringGeometry.dispose();
     this.bolt.dispose();
     this.flame.dispose();
@@ -624,6 +661,9 @@ export class PowerView {
         spark.visible = false;
         return spark;
       });
+      const sideArc = onEffectLayer(
+        new Mesh(this.sideArcGeometry, this.sideArcMaterial)
+      );
       const sparkOffsets = sparks.map(() => new Vector3());
       this.marks.push({
         load,
@@ -633,8 +673,9 @@ export class PowerView {
         sparks,
         sparkOffsets,
         nextDrop: 0,
+        sideArc,
       });
-      this.object.add(load, stun, ...sparks);
+      this.object.add(load, stun, sideArc, ...sparks);
       this.object.add(...fire, fireIcon);
     }
     return this.marks[index];

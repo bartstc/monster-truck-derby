@@ -51,6 +51,12 @@
       "name": "Bunker",
       "power": "Brace",
       "powerText": "For 3 s, the armor blocks most of each ram and hits back."
+    },
+    {
+      "type": "hornet",
+      "name": "Hornet",
+      "power": "Sting",
+      "powerText": "The next hit in 4 s: more damage at a side or the rear, and a full boost. The nose is safe."
     }
   ]
 }

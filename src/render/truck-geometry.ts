@@ -9,6 +9,7 @@ import {
   FROST_BACK,
 } from "./frost-geometry";
 import { addHadesBody, addHadesTail, createHadesZones } from "./hades-geometry";
+import { addHornetBody, addHornetTail } from "./hornet-geometry";
 import {
   addJunkburnerBody,
   addJunkburnerTail,
@@ -25,16 +26,16 @@ import {
   type Section,
   type Tones,
 } from "./mesh-builder";
-import { type PaintAtlas, type Ramps } from "./paint-map";
+import { dim, type PaintAtlas, type Ramps } from "./paint-map";
 import {
   addThunderRam,
   addThunderRig,
   addThunderTail,
 } from "./thunder-geometry";
-import { createTones, type TruckTones } from "./truck-tones";
+import { createTones, type TruckTones, YELLOW } from "./truck-tones";
 
 /** Types with their own parts on the hood and in front of the roof. */
-const BARE = { junkburner: true, bunker: true };
+const BARE = { junkburner: true, bunker: true, hornet: true };
 const TREAD_BLOCKS = 7;
 /** The tail lights stand on the tailgate. The brake lamps are a bright copy in front of them. */
 const TAIL_Z = [-2.42, -2.38] as const;
@@ -56,8 +57,30 @@ const TAILS: Record<
   hades: addHadesTail,
   junkburner: addJunkburnerTail,
   bunker: addBunkerTail,
+  hornet: addHornetTail,
 };
 const SPOKES = 5;
+/** The side view of the cabin, from the windshield to the rear window: z and y. */
+const CABIN = [
+  [1.15, 0.79],
+  [0.45, 1.36],
+  [0.2, 1.46],
+  [-0.15, 1.48],
+  [-0.45, 1.42],
+  [-0.75, 0.79],
+] as const;
+/** Hornet: a low roof, a flat windshield and a long rear slope over the front of the bed. */
+const HORNET_CABIN = [
+  [1.35, 0.76],
+  [0.4, 1.24],
+  [0.1, 1.32],
+  [-0.25, 1.33],
+  [-0.6, 1.26],
+  [-1.25, 0.79],
+] as const;
+/** How much lower the hood is at the nose, in model meters. */
+const HOOD_SLOPE = 0.1;
+const HORNET_HOOD_SLOPE = 0.24;
 
 const { z: HALF } = MODEL_HALF_SIZE;
 const COWL_Z = 0.95;
@@ -145,11 +168,17 @@ const addFront = (
   wheelZ: number,
   type: string
 ): void => {
+  const hornet = type === "hornet";
+  const slope = hornet ? HORNET_HOOD_SLOPE : HOOD_SLOPE;
   // The hood goes down in a curve and drops at the nose.
   const sections = [...range(HALF, 2.1, 2), ...range(1.95, COWL_Z, 7)].map(
     (z) => {
       const share = (z - COWL_Z) / (HALF - COWL_Z);
-      return bodySection(z, wheelZ, 0.8 - 0.1 * share ** 2 - 0.12 * share ** 8);
+      return bodySection(
+        z,
+        wheelZ,
+        0.8 - slope * share ** 2 - 0.12 * share ** 8
+      );
     }
   );
   mesh.shell({
@@ -159,12 +188,13 @@ const addFront = (
   });
   mesh.cap(sections[0], tones.body[0], 1);
   const z = HALF + 0.02;
+  const top = hornet ? 0.4 : 0.5;
   mesh.picture(
     [
       [-0.76, 0.1, z],
       [0.76, 0.1, z],
-      [0.72, 0.5, z],
-      [-0.72, 0.5, z],
+      [0.72, top, z],
+      [-0.72, top, z],
     ],
     "front"
   );
@@ -223,15 +253,8 @@ const addCabin = (
   shoulder: Surface,
   type: string
 ): void => {
-  // The side view of the cabin, from the windshield to the rear window
-  const profile = [
-    [1.15, 0.79],
-    [0.45, 1.36],
-    [0.2, 1.46],
-    [-0.15, 1.48],
-    [-0.45, 1.42],
-    [-0.75, 0.79],
-  ] as const;
+  const profile = type === "hornet" ? HORNET_CABIN : CABIN;
+  const [[cowlZ], [frontZ], , [, roofY], [rearZ], [endZ]] = profile;
   const sections = profile.map(([z, y]): Section => {
     const width = 0.94 - (y - 0.79) * 0.26;
     const edge = y > 0.8 ? 0.07 : 0.01;
@@ -246,13 +269,13 @@ const addCabin = (
   });
   const side: Projection = {
     map: "cabinSide",
-    z: [1.15, BED_Z],
-    across: [1.48, 0.74],
+    z: [cowlZ, endZ],
+    across: [roofY, 0.74],
   };
   mesh.shell({
     sections: sections.slice(1, 5),
     strips: [side, shoulder],
-    top: { map: "roof", z: [0.45, -0.45], across: [0.7, -0.7] },
+    top: { map: "roof", z: [frontZ, rearZ], across: [0.7, -0.7] },
   });
   for (const i of [0, 4]) {
     mesh.shell({
@@ -260,7 +283,7 @@ const addCabin = (
       strips: [side, shoulder],
       top: {
         map: i === 0 ? "windshield" : "rearWindow",
-        z: i === 0 ? [0.45, 1.15] : [-0.45, BED_Z],
+        z: i === 0 ? [frontZ, cowlZ] : [rearZ, endZ],
         across: i === 0 ? [0.82, -0.82] : [-0.82, 0.82],
       },
     });
@@ -375,7 +398,7 @@ export const createBodyGeometry = (
   addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ);
   addBumpers(mesh, tones);
   // The other types have their own pipes.
-  if (!hades && type !== "mammoth") {
+  if (!hades && type !== "mammoth" && type !== "hornet") {
     addExhausts(mesh, tones);
   }
   if (type === "thunder") {
@@ -391,6 +414,8 @@ export const createBodyGeometry = (
     addHadesBody(mesh, tones, ramps);
   } else if (type === "bunker") {
     addBunkerBody(mesh, tones, ramps);
+  } else if (type === "hornet") {
+    addHornetBody(mesh, ramps);
   } else {
     addJunkburnerBody(mesh, tones, ramps);
   }
@@ -444,7 +469,7 @@ interface Scrap {
 
 const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
   const { ink, chrome, cyan, volt, blue, blood, brown, bone, hazard } = ramps;
-  const { navy } = ramps;
+  const { navy, violet } = ramps;
   switch (type) {
     // Thunder: amber hub, yellow ring, blue rim, and V bars
     case "thunder":
@@ -505,6 +530,18 @@ const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
         deep: true,
       };
     }
+    // Hornet: a dark violet rim with a thin amber ring, and narrow paddles for sand
+    case "hornet":
+      return {
+        hub: violet[0],
+        ring: dim(volt[0], YELLOW),
+        spoke: [ink[0], violet[1], ink[0]],
+        spokes: 4,
+        treadBlocks: 8,
+        blockLength: 0.19,
+        wall: ink[0],
+        deep: true,
+      };
     default:
       return junkburnerWheel(ramps, index);
   }
@@ -757,7 +794,8 @@ export const createFlameGeometry = (
       : [cyan[2], magenta[2], magenta[1]];
   const mesh = new MeshBuilder(atlas);
   const x = exhaustX(size);
-  const y = exhaustY(size);
+  // The view moves the flames of Hornet to its pipes and turns them up.
+  const y = type === "hornet" ? 0 : exhaustY(size);
   // Blocks with clear steps look like pixel art. The last one is a separate spark.
   const steps = [
     { from: 0, to: 0.22, half: 0.16, color: base },
@@ -797,6 +835,7 @@ export const createBrakeLampGeometry = (
     hades: hazard[1],
     junkburner: blood[3],
     bunker: hazard[1],
+    hornet: blood[3],
   };
   const color = colors[type];
   TAILS[type](mesh, [color, color, color], BRAKE_Z);

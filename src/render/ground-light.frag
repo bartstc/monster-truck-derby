@@ -135,13 +135,18 @@ void main() {
     // Weaker brackets in idle, because the full light becomes pink in the palette.
     magenta = max(gear * 0.7, corner * (locked ? 1.0 : 0.65));
     if (locked) magenta = max(magenta, line(side - reach));
+  } else if (uSymbol == 7) {
+    // Hornet: three arcs that turn fast, each with a thick head and a tail that becomes thin.
+    float part = fract((angle + uTurnRad * 5.0) / (PI * 2.0 / 3.0));
+    float width = 0.34 * (1.0 - part / 0.8);
+    magenta = step(part, 0.8) * step(uRadius - width, radius) * step(radius, uRadius);
   } else {
     magenta = max(line(radius - uRadius), max(tick, runes(p)));
     magenta = max(magenta, line(hexagon(p) - inner * 0.8660254));
   }
   float wave = line(radius - uRadius - uWave * GLOW_WIDTH) * (1.0 - uWave);
   float cyan = line(radius - inner);
-  // Mammoth: the full circle shows only during the power. Bunker: the symbol is weaker without the power.
+  // Mammoth: the full circle shows only during the power. Bunker and Hornet: the symbol is weaker without the power.
   bool dim = (uSymbol == 4 || uSymbol >= 6) && uLoad == 0.0;
   if (uSymbol >= 6) {
     cyan = 0.0;

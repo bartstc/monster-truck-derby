@@ -11,6 +11,7 @@ import {
   upOf,
 } from "../math/vec";
 import { braceShareOf } from "../powers/brace";
+import { releaseSting } from "../powers/sting";
 import {
   type SimEvent,
   type SimState,
@@ -250,7 +251,17 @@ const ram = (
   forwardOf(defenderBefore.rot, forward);
   const side = 1 - Math.abs(dot(forward, contact.normal));
   const ratio = massRatio(attacker, defender);
-  const dmg = share * hitDamage(contact.closing, nose, side, ratio, tuning);
+  const punch = share * hitDamage(contact.closing, nose, side, ratio, tuning);
+  const dmg =
+    punch *
+    releaseSting(
+      attacker,
+      attackerBefore,
+      defenderBefore,
+      punch,
+      contact.pos,
+      events
+    );
   pushHit(attacker, defender, dmg, false, events);
   const { shieldDamageShare } = powerups;
   const braced = braceShareOf(defender);
