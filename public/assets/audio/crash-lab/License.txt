@@ -1,0 +1,6 @@
+All sounds in this folder are released under CC0 1.0 Universal (Public Domain Dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required.
+
+The sounds are synthetic and made for this project, with numpy and scipy, with no third-party sound.
+The generator scripts are not kept. The folder crush is the pad of the crash lab that the game uses. Each tier (light, medium, heavy, huge) has 3 variants.

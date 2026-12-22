@@ -2,7 +2,7 @@
   "volume": 0.9,
   "maxVoices": 24,
   "reverbSeconds": 0.9,
-  "reverbShare": 0.4,
+  "reverbShare": 0.1,
   "drive": 1.8,
   "boomStartHz": 120,
   "boomEndHz": 45,
@@ -10,7 +10,7 @@
   "metalHz": [240, 410, 690, 1130, 1780],
   "metalQ": 18,
   "metalSeconds": 0.55,
-  "pitchSemitones": 3,
+  "pitchSemitones": 0,
   "debrisSeconds": 0.7,
   "debrisPerSecond": 140,
   "glassImpulse": 25000,
@@ -22,28 +22,49 @@
   "farLoudness": 0.15,
   "samples": {
     "light": [
-      "/assets/audio/crash-cc0/crash-light-1.ogg",
-      "/assets/audio/crash-cc0/crash-light-2.ogg"
+      "/assets/audio/crash-lab/crush/light-1.ogg",
+      "/assets/audio/crash-lab/crush/light-2.ogg",
+      "/assets/audio/crash-lab/crush/light-3.ogg"
     ],
     "medium": [
-      "/assets/audio/crash-cc0/crash-medium-1.ogg",
-      "/assets/audio/crash-cc0/crash-medium-2.ogg"
+      "/assets/audio/crash-lab/crush/medium-1.ogg",
+      "/assets/audio/crash-lab/crush/medium-2.ogg",
+      "/assets/audio/crash-lab/crush/medium-3.ogg"
     ],
     "heavy": [
-      "/assets/audio/crash-cc0/crash-heavy-1.ogg",
-      "/assets/audio/crash-cc0/crash-heavy-2.ogg",
-      "/assets/audio/crash-cc0/crash-heavy-3.ogg"
+      "/assets/audio/crash-lab/crush/heavy-1.ogg",
+      "/assets/audio/crash-lab/crush/heavy-2.ogg",
+      "/assets/audio/crash-lab/crush/heavy-3.ogg"
+    ],
+    "huge": [
+      "/assets/audio/crash-lab/crush/huge-1.ogg",
+      "/assets/audio/crash-lab/crush/huge-2.ogg",
+      "/assets/audio/crash-lab/crush/huge-3.ogg"
+    ],
+    "wallLight": [
+      "/assets/audio/crash-lab/crush/light-1.ogg",
+      "/assets/audio/crash-lab/crush/light-2.ogg",
+      "/assets/audio/crash-lab/crush/light-3.ogg"
     ],
     "wall": [
-      "/assets/audio/crash-cc0/wall-1.ogg",
-      "/assets/audio/crash-cc0/wall-2.ogg",
-      "/assets/audio/crash-cc0/wall-3.ogg"
+      "/assets/audio/crash-lab/crush/medium-1.ogg",
+      "/assets/audio/crash-lab/crush/medium-2.ogg",
+      "/assets/audio/crash-lab/crush/medium-3.ogg"
     ],
-    "wallHeavy": ["/assets/audio/crash-cc0/wall-heavy-1.ogg"],
+    "wallHeavy": [
+      "/assets/audio/crash-lab/crush/huge-1.ogg",
+      "/assets/audio/crash-lab/crush/huge-2.ogg",
+      "/assets/audio/crash-lab/crush/huge-3.ogg"
+    ],
     "mediumImpulse": 8000,
     "heavyImpulse": 20000,
-    "wallHeavyImpulse": 20000,
+    "hugeImpulse": 40000,
+    "wallMediumImpulse": 20000,
+    "wallHeavyImpulse": 50000,
     "volume": 1.4,
     "synthShare": 0
+  },
+  "contact": {
+    "gapSeconds": 0.6
   }
 }

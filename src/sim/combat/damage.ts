@@ -56,6 +56,8 @@ export interface CombatTuning {
   wall: {
     share: number;
     minSpeed: number;
+    /** From this closing speed a wall contact sends `wallHit` with `dmg` 0, for the sound only. */
+    soundMinSpeed: number;
     /** A contact with a larger vertical part is a floor or a ramp, and not a wall. */
     maxNormalY: number;
   };

@@ -18,6 +18,8 @@ export interface TuningPanelOptions {
   weather: WeatherTuning;
   arena: { gravityScale: number };
   onRespawn: () => void;
+  /** Plays a huge crash at the player, to judge the crash sound. */
+  onTestCrash: () => void;
 }
 
 const addNumbers = (gui: GUI, tree: TuningTree): void => {
@@ -58,13 +60,20 @@ export class TuningPanel {
   private readonly gui = new GUI({ title: "Tuning" });
   private readonly readout = { speed: 0, boost: 0 };
 
-  constructor({ groups, weather, arena, onRespawn }: TuningPanelOptions) {
+  constructor({
+    groups,
+    weather,
+    arena,
+    onRespawn,
+    onTestCrash,
+  }: TuningPanelOptions) {
     // The mute button is in the corner above the panel.
     this.gui.domElement.style.top = "48px";
     this.gui.domElement.style.maxHeight = "calc(100% - 48px)";
     this.gui.add(this.readout, "speed").decimals(1).disable().listen();
     this.gui.add(this.readout, "boost", 0, 1).decimals(2).disable().listen();
     this.gui.add({ respawn: onRespawn }, "respawn").name("Respawn");
+    this.gui.add({ test: onTestCrash }, "test").name("Near huge hit (F4)");
     addWeather(this.gui.addFolder("weather"), weather);
     this.gui.add(arena, "gravityScale", 0, 5);
     for (const [name, tree] of Object.entries(groups)) {

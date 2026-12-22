@@ -691,3 +691,24 @@ a branch. Added ramps in `neon-night.json`, because the junkyard colors could ju
 chose separate palettes.
 
 **Look at it again when:** The dev sees the Stadium in the build, or a third arena needs a third palette.
+
+## D068 — A long contact plays one crash, and the crashes use the `crush` files of the crash lab
+
+2026-12-22 · Accepted
+
+**Why:** the sim sends a hit each cooldown (0.4 s) while two trucks push or a truck drives along a wall. Each of these
+hits played a full crash, so one push sounded like a row of pipe strikes. Now `ImpactSound` keeps the last time of each
+contact key (the truck pair, or `-1 - e` for a wall). The first hit crashes. A hit within `contact.gapSeconds` (0.6)
+plays nothing. The sim and `SimEvent` do not change. The dev compared 9 crash sets in a garage bench and selected the
+synthetic `crush` set of the crash lab. It replaces the Freesound crash and wall files of D066, which are removed.
+A wall hit has about 3300 N·s for each m/s, so the wall tiers have their own impulse limits.
+
+**Rejected:**
+
+- A new `contact` event from the sim, because it changes `SimEvent` and the audio can find the contact from the keys of
+  the hits.
+- A scrape loop during and after a contact, and a short engine dip after each crash. The dev did not hear an
+  improvement, so the code is removed.
+- The other crash sets: the Freesound files of D066, the other lab pads, and cuts of CC0 car crash recordings.
+
+**Look at it again when:** the dev hears full crashes during one push, or the wall tiers do not match the speed.

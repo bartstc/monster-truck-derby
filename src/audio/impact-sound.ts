@@ -1,23 +1,29 @@
 import { loadSample } from "./load-sample";
 
+const TIERS = [
+  "light",
+  "medium",
+  "heavy",
+  "huge",
+  "wallLight",
+  "wall",
+  "wallHeavy",
+] as const;
+type SampleTier = (typeof TIERS)[number];
+
 /** Recorded crashes. Each list is a tier: a hit plays one file of its tier at random. */
-export interface ImpactSamples {
-  light: string[];
-  medium: string[];
-  heavy: string[];
-  wall: string[];
-  wallHeavy: string[];
+export interface ImpactSamples extends Record<SampleTier, string[]> {
   /** A hit with this impulse or more uses the next tier. */
   mediumImpulse: number;
   heavyImpulse: number;
+  hugeImpulse: number;
+  /** A wall hit has about 3300 N·s for each m/s of speed, more than a truck hit. */
+  wallMediumImpulse: number;
   wallHeavyImpulse: number;
   volume: number;
   /** The share of the synthetic layers that stays when the samples play. */
   synthShare: number;
 }
-
-const TIERS = ["light", "medium", "heavy", "wall", "wallHeavy"] as const;
-type SampleTier = (typeof TIERS)[number];
 
 /** The data in `src/data/impact-sound.json`. */
 export interface ImpactSoundTuning {
@@ -55,6 +61,16 @@ export interface ImpactSoundTuning {
   landingMinFallSpeed: number;
   landingFullFallSpeed: number;
   samples: ImpactSamples;
+  contact: ImpactContact;
+}
+
+/**
+ * A long contact: the sim sends a hit each cooldown while two trucks push, or while a truck drives along a wall.
+ * Only the first hit crashes.
+ */
+export interface ImpactContact {
+  /** A hit of the same contact within this time continues the contact. Longer than the hit cooldown of the sim. */
+  gapSeconds: number;
 }
 
 const NOISE_SECONDS = 2;
@@ -88,7 +104,6 @@ const createCrackle = (
  * AIDEV-NOTE: The transient and the metal make the sound hard. Without them, a landing sounds soft, like a fall on a bed.
  */
 export class ImpactSound {
-  private readonly context = new AudioContext();
   private readonly noise: AudioBuffer;
   private readonly debris: AudioBuffer;
   /** All layers go here: saturation → compressor → volume, with a reverb send. */
@@ -100,14 +115,23 @@ export class ImpactSound {
     light: [],
     medium: [],
     heavy: [],
+    huge: [],
+    wallLight: [],
     wall: [],
     wallHeavy: [],
   };
   /** The samples skip the saturation, because they are already rough. */
   private readonly sampleBus: GainNode;
+  private readonly send: GainNode;
+  /** The last time (in context seconds) of each contact, by its key. */
+  // AIDEV-NOTE: A new key adds an entry. The keys are truck pairs and trucks, so the map stays small.
+  private readonly contacts = new Map<number, number>();
 
-  constructor(private readonly tuning: ImpactSoundTuning) {
-    const { context } = this;
+  /** `context` is the context of the engine, so one context mixes all sounds. */
+  constructor(
+    private readonly context: AudioContext,
+    private readonly tuning: ImpactSoundTuning
+  ) {
     const rate = context.sampleRate;
     this.noise = this.buffer(
       Float32Array.from(
@@ -127,6 +151,7 @@ export class ImpactSound {
       ),
       oversample: "2x",
     });
+    // AIDEV-NOTE: The automatic makeup gain of the compressor cancels part of a volume increase before it.
     const compressor = new DynamicsCompressorNode(context, {
       threshold: -18,
       ratio: 6,
@@ -136,32 +161,66 @@ export class ImpactSound {
     const reverb = new ConvolverNode(context, {
       buffer: this.createReverb(),
     });
-    const send = new GainNode(context, { gain: tuning.reverbShare });
-    this.bus.connect(shaper).connect(compressor).connect(this.output);
+    const send = (this.send = new GainNode(context, {
+      gain: tuning.reverbShare,
+    }));
+    this.bus.connect(shaper).connect(compressor);
     this.sampleBus = new GainNode(context);
     this.sampleBus.connect(compressor);
     this.loadSamples(tuning.samples);
+    compressor.connect(this.output);
     compressor.connect(send).connect(reverb).connect(this.output);
     this.output.connect(context.destination);
-
-    window.addEventListener("keydown", this.resume, true);
-    window.addEventListener("pointerdown", this.resume, true);
   }
 
-  /** A crash of two trucks. A larger impulse is louder and longer. A heavy hit adds glass. */
-  hit(impulse: number, distance: number, muted: boolean): void {
+  /**
+   * A crash of two trucks. A larger impulse is louder and longer. `contact` is the key of the truck pair, or `null`.
+   * A hit that continues a contact plays nothing and returns 0. Else it returns the loudness of the crash.
+   */
+  hit(
+    contact: number | null,
+    impulse: number,
+    distance: number,
+    muted: boolean
+  ): number {
+    if (this.continues(contact)) return 0;
     const { samples } = this.tuning;
     let tier: SampleTier = "light";
     if (impulse >= samples.mediumImpulse) tier = "medium";
     if (impulse >= samples.heavyImpulse) tier = "heavy";
-    this.crash(impulse, distance, muted, tier);
+    if (impulse >= samples.hugeImpulse) tier = "huge";
+    return this.crash(impulse, distance, muted, tier);
   }
 
-  /** A truck hits a wall or an obstacle. */
-  wallHit(impulse: number, distance: number, muted: boolean): void {
+  /** A truck hits a wall or an obstacle. `contact` is the key of the truck, or `null`. Refer to `hit()`. */
+  wallHit(
+    contact: number | null,
+    impulse: number,
+    distance: number,
+    muted: boolean
+  ): number {
+    if (this.continues(contact)) return 0;
     const { samples } = this.tuning;
-    const tier = impulse >= samples.wallHeavyImpulse ? "wallHeavy" : "wall";
-    this.crash(impulse, distance, muted, tier);
+    let tier: SampleTier = "wallLight";
+    if (impulse >= samples.wallMediumImpulse) tier = "wall";
+    if (impulse >= samples.wallHeavyImpulse) tier = "wallHeavy";
+    return this.crash(impulse, distance, muted, tier);
+  }
+
+  /** Records the contact, and returns true if its last hit is less than `gapSeconds` ago. */
+  private continues(contact: number | null): boolean {
+    if (contact === null) return false;
+    const now = this.context.currentTime;
+    const last = this.contacts.get(contact);
+    this.contacts.set(contact, now);
+    return last !== undefined && now - last < this.tuning.contact.gapSeconds;
+  }
+
+  /** 1 at the player, `farLoudness` at `hearingMeters` and farther. */
+  private distanceShare(distance: number): number {
+    const { tuning } = this;
+    const near = 1 - clampShare(distance / tuning.hearingMeters);
+    return tuning.farLoudness + (1 - tuning.farLoudness) * near;
   }
 
   private crash(
@@ -169,14 +228,14 @@ export class ImpactSound {
     distance: number,
     muted: boolean,
     tier: SampleTier
-  ): void {
+  ): number {
     const { tuning } = this;
-    if (!this.canPlay(muted)) return;
+    if (!this.canPlay(muted)) return 0;
     // A hit far from the player is quieter. A small hit is much quieter than a large hit.
-    const near = 1 - clampShare(distance / tuning.hearingMeters);
     let loudness =
       (0.15 + 0.85 * clampShare(impulse / tuning.hitImpulseForFull)) *
-      (tuning.farLoudness + (1 - tuning.farLoudness) * near);
+      this.distanceShare(distance);
+    const played = loudness;
     const pitch = this.randomPitch();
     const files = this.samples[tier];
     if (files.length > 0) {
@@ -192,6 +251,7 @@ export class ImpactSound {
     if (impulse >= tuning.glassImpulse && files.length === 0) {
       this.crackle(0.6, 6500, tuning.debrisSeconds, "highpass");
     }
+    return played;
   }
 
   /** The wheels hit the ground after a jump: a hard thud, the frame and the suspension. A higher fall is louder. */
@@ -216,14 +276,9 @@ export class ImpactSound {
     this.crackle(loudness * 0.4, 900, 0.25 + 0.2 * share);
   }
 
-  dispose(): void {
-    window.removeEventListener("keydown", this.resume, true);
-    window.removeEventListener("pointerdown", this.resume, true);
-    this.context.close().catch(console.error);
-  }
-
   private canPlay(muted: boolean): boolean {
     this.output.gain.value = this.tuning.volume;
+    this.send.gain.value = this.tuning.reverbShare;
     return (
       !muted &&
       this.context.state === "running" &&
@@ -384,9 +439,4 @@ export class ImpactSound {
     buffer.copyToChannel(samples, 0);
     return buffer;
   }
-
-  private readonly resume = (): void => {
-    if (this.context.state === "running") return;
-    this.context.resume().catch(console.error);
-  };
 }

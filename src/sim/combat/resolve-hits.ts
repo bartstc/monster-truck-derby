@@ -267,6 +267,16 @@ const resolvePair = (
   return true;
 };
 
+const pushWallHit = (truck: Truck, dmg: number, events: SimEvent[]): void => {
+  events.push({
+    t: "wallHit",
+    e: truck.state.id,
+    dmg,
+    impulse: contact.impulse,
+    pos: { ...contact.pos },
+  });
+};
+
 /** Returns true if the truck hit a wall. A wall has no id, so the event is `wallHit` and not `hit`. */
 const resolveWall = (
   world: World,
@@ -276,7 +286,7 @@ const resolveWall = (
   { damage, wall, powerups }: CombatTuning,
   events: SimEvent[]
 ): boolean => {
-  if (length(before.vel) < wall.minSpeed) return false;
+  if (length(before.vel) < wall.soundMinSpeed) return false;
   copyVec(before.vel, contact.velocity);
   startSearch(before.pos, wall.maxNormalY);
   for (let i = 0; i < truck.body.numColliders(); i++) {
@@ -284,17 +294,16 @@ const resolveWall = (
       world.contactPair(truck.body.collider(i), obstacle, addManifold);
     }
   }
-  if (contact.closing < wall.minSpeed) return false;
+  if (contact.closing < wall.soundMinSpeed) return false;
+  // AIDEV-NOTE: A slow hit is for the sound only: no damage and no cooldown, so the match result does not change.
+  if (contact.closing < wall.minSpeed) {
+    pushWallHit(truck, 0, events);
+    return false;
+  }
   forwardOf(before.rot, forward);
   const side = 1 - Math.abs(dot(forward, contact.normal));
   const dmg = wall.share * hitDamage(contact.closing, 1, side, 1, damage);
-  events.push({
-    t: "wallHit",
-    e: truck.state.id,
-    dmg,
-    impulse: contact.impulse,
-    pos: { ...contact.pos },
-  });
+  pushWallHit(truck, dmg, events);
   damageTruck(truck, dmg, powerups.shieldDamageShare, events);
   return true;
 };

@@ -16,7 +16,7 @@ export class DebugTools {
 
   constructor(
     private readonly renderer: Renderer,
-    options: TuningPanelOptions
+    private readonly options: TuningPanelOptions
   ) {
     this.panel = new TuningPanel(options);
     this.lines = new PhysicsLines(renderer.scene);
@@ -59,12 +59,12 @@ export class DebugTools {
     this.frameStats.dispose();
   }
 
-  /** F3 turns the pixel pipeline off and on. */
+  /** F3 turns the pixel pipeline off and on. F4 plays a near huge crash. */
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.code !== "F3") return;
+    if (event.code !== "F3" && event.code !== "F4") return;
     event.preventDefault();
-    if (!event.repeat) {
-      this.renderer.pixelPipeline = !this.renderer.pixelPipeline;
-    }
+    if (event.repeat) return;
+    if (event.code === "F4") this.options.onTestCrash();
+    else this.renderer.pixelPipeline = !this.renderer.pixelPipeline;
   };
 }

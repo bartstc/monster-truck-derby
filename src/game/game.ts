@@ -110,7 +110,10 @@ export class Game {
       this.truckTunings.default,
       this.soundTuning
     );
-    this.impactSound = new ImpactSound(this.impactTuning);
+    this.impactSound = new ImpactSound(
+      this.engineSound.context,
+      this.impactTuning
+    );
     this.driveSound = new DriveSound(
       this.engineSound.context,
       this.driveTuning
@@ -134,7 +137,6 @@ export class Game {
     this.debugTools?.dispose();
     this.driveSound.dispose();
     this.engineSound.dispose();
-    this.impactSound.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
   }
@@ -220,6 +222,9 @@ export class Game {
       arena: this.arena,
       onRespawn: () => {
         this.respawn().catch(console.error);
+      },
+      onTestCrash: () => {
+        this.impactSound.hit(null, 60000, 0, useSoundStore.getState().muted);
       },
     });
   }
@@ -379,12 +384,14 @@ export class Game {
     }
     if (event.t === "wallHit") {
       const distance = this.playerDistance(event.pos);
-      this.impactSound.wallHit(event.impulse, distance, muted);
+      this.impactSound.wallHit(-1 - event.e, event.impulse, distance, muted);
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);
+    // AIDEV-NOTE: The sim can send one hit for each truck of a pair, so the key is the same for both orders.
+    const pair = Math.min(event.a, event.b) * 1024 + Math.max(event.a, event.b);
     const distance = this.playerDistance(event.pos);
-    this.impactSound.hit(event.impulse, distance, muted);
+    this.impactSound.hit(pair, event.impulse, distance, muted);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
     if (!player || (event.dmg < largeHitDamage && !event.crush)) return;

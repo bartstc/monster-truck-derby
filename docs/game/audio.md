@@ -22,18 +22,18 @@ the range, like a gear change.
 
 **Recorded loops.** [recorded-loops.ts](../../src/audio/recorded-loops.ts) plays real loops next to the synthesizer. The
 list is `recorded.loops` in `src/data/engine-sound.json` (`url` and `rpm` of each file, in ascending order). It has 6
-loops of a "Monster 540" engine: 800, 1160, 1640, 2400, 3400 and 4600 rpm. The two loops next to the rpm play together with an equal-power crossfade
-([loop-weights.ts](../../src/audio/loop-weights.ts)). Each loop has the pitch `rpm / loopRpm`, limited by
-`maxPitchShare`. The recorded layer goes around the distortion. `synthShare` sets how much of the synthetic pulses stays.
-All files must have the same length. Use Ogg Vorbis, and WAV as a fallback for Safari before 18.4. Put the files in
-`public/assets/audio/<pack>/`, and add a row in `ASSETS.md` for each file.
+loops of a "Monster 540" engine: 800, 1160, 1640, 2400, 3400 and 4600 rpm. The two loops next to the rpm play together
+with an equal-power crossfade ([loop-weights.ts](../../src/audio/loop-weights.ts)). Each loop has the pitch
+`rpm / loopRpm`, limited by `maxPitchShare`. The recorded layer goes around the distortion. `synthShare` sets how much
+of the synthetic pulses stays. All files must have the same length. Use Ogg Vorbis, and WAV as a fallback for Safari
+before 18.4. Put the files in `public/assets/audio/<pack>/`, and add a row in `ASSETS.md` for each file.
 
 **How the loops are made.** The loops come from the open-source engine-sim (MIT), not from a recording:
 
-- The engine script is a copy of its GM LS script with a 540 ci V8: bore 4.5 in, stroke 4.25 in, a camshaft of
-  276°/282° at 0.050 in with a lobe separation of 106° (the lope), 0.760 in lift, large ports and open headers of 30 and
-  36 in. It makes about 1000 ft·lb and 840 hp at 4600 rpm. engine-sim has no supercharger, so the synthesizer keeps the
-  blower whine.
+- The engine script is a copy of its GM LS script with a 540 ci V8: bore 4.5 in, stroke 4.25 in, a camshaft of 276°/282°
+  at 0.050 in with a lobe separation of 106° (the lope), 0.760 in lift, large ports and open headers of 30 and 36 in. It
+  makes about 1000 ft·lb and 840 hp at 4600 rpm. engine-sim has no supercharger, so the synthesizer keeps the blower
+  whine.
 - A headless build of engine-sim holds each rpm with its dyno for 4 s, then records. The throttle is 0.12 at 800 rpm,
   0.35 at 1160, 0.7 at 1640 and 1.0 above.
 - Each loop is 3 s. That is an integer number of engine cycles at each rpm (`rpm / 20`), so the seam has a 0.1 s
@@ -76,22 +76,37 @@ the suspension and a short tire noise. The vertical speed at the contact sets th
 
 ## Crashes
 
-- A hit far from the player is quieter (`hearingMeters`, `farLoudness`). The impulse sets the rest: a bot match has a median of about 14000 and a 90th percentile of about 40000, so `hitImpulseForFull` was 45000. A playtest found the crashes flat, so it is now 30000.
+- A hit far from the player is quieter (`hearingMeters`, `farLoudness`). The impulse sets the rest: a bot match has a
+  median of about 14000 and a 90th percentile of about 40000, so `hitImpulseForFull` was 45000. A playtest found the
+  crashes flat, so it is now 30000.
 - Select the layers by the impulse of the `hit`: a low thump, then a metal crunch (±3 semitones at random), then glass
   and debris for heavy hits.
 - "CRUSH!" and eliminations have an announcer line, with a cooldown of 3 s.
 - The limit is 8 voices. Now a new sound is not played when all voices are busy.
 - Each crash has a transient, a low boom, ringing sheet metal, debris and the echo of the arena. A landing uses lower
-  metal for the frame and the suspension. All layers go through saturation and a compressor.
+  metal for the frame and the suspension. The synthetic layers go through saturation. Then all layers go to a compressor
+  (−18 dB, 6:1) and the volume.
+- The crash sound uses the `AudioContext` of the engine sound.
+- **Contacts:** each hit has a contact key: the truck pair, or `-1 - e` for a wall hit of truck `e`. A second hit of the
+  same key at the same time is the other truck of the pair, so it plays nothing. A long contact plays one crash: a hit
+  of the same key within `contact.gapSeconds` (0.6) plays no crash. So a push sounds like one heavy hit (D068).
+- **Ogg decode failure:** the other browser of the dev did not decode any Ogg file ("Decoding failed"). Then each crash
+  played only the synthesizer, and the engine and the drive sounds played without recordings. The values above were
+  tuned in that browser, so they were reset. The error now names the file.
 - Now the sounds come from code: [impact-sound.ts](../../src/audio/impact-sound.ts), with the values in
   `src/data/impact-sound.json`. The sim sends `landed` with the fall speed (D047). There is no announcer yet.
 
-- **Samples (D066):** each crash also plays a CC0 recording from `public/assets/audio/crash-cc0/`. A `hit` selects the
-  tier by the impulse: `light`, `medium` from `mediumImpulse` (8000), `heavy` from `heavyImpulse` (20000). The sim sends
-  `wallHit` when a truck hits a wall or an obstacle. It plays `wall`, or `wallHeavy` from `wallHeavyImpulse` (20000). The
-  file is random in its tier, with the random pitch of the synthesizer. Then the synthetic layers play at `synthShare`
-  (0 now, so only the recording plays), and the synthetic glass stops, because the heavy files have glass. A tier that fails to load plays only the
-  synthesizer.
+- **Samples (D066, D068):** each crash also plays a recording from `samples` in `impact-sound.json`: the `crush` files
+  of the crash lab (`public/assets/audio/crash-lab/crush/`), the choice of the dev. A `hit` selects the tier by the
+  impulse: `light`, `medium` from `mediumImpulse` (8000), `heavy` from `heavyImpulse` (20000), `huge` from `hugeImpulse`
+  (40000). The sim sends `wallHit` when a truck hits a wall or an obstacle at 3 m/s or more. A wall hit has about 3300
+  N·s for each m/s, so the wall tiers have their own limits: `wallLight` below `wallMediumImpulse` (20000, about 6 m/s),
+  `wall` below `wallHeavyImpulse` (50000, about 15 m/s), and `wallHeavy` above. These are the light, medium and huge
+  files. The file is random in its tier. The lab files already have their pitch and room, so `pitchSemitones` is 0 and
+  `reverbShare` is 0.1. Then the synthetic layers play at `synthShare` (0 now, so only the recording plays), and the
+  synthetic glass stops, because the heavy files have glass. A tier that fails to load plays only the synthesizer.
+
+- **Dev tools:** F4 or the panel button "Near huge hit" plays a crash with impulse 60000 at the player.
 
 The randomness here uses `Math.random`, never the generator of the sim.
 
@@ -102,9 +117,9 @@ The randomness here uses `Math.random`, never the generator of the sim.
   and the handbrake, and scales the result by the wheels that touch. The sound is a sawtooth and a square tone with a
   stick-slip wobble, and a band of noise. The pitch follows the speed.
 - **Nitro:** the same class. It sounds like a burner. The start of the boost has a low thump and a burst of flame that
-  falls to a steady flame. The flame is a band of noise that flutters (two slow waves) and gets brighter during the boost.
-  A high hiss and a low roar play while `boostActive` is true. The class uses the `AudioContext` of the engine sound,
-  because a browser allows only a few.
+  falls to a steady flame. The flame is a band of noise that flutters (two slow waves) and gets brighter during the
+  boost. A high hiss and a low roar play while `boostActive` is true. The class uses the `AudioContext` of the engine
+  sound, because a browser allows only a few.
 - **Drive samples:** CC0 loops from `public/assets/audio/drive-cc0/` (`samples` in `drive-sound.json`). The drift loop
   follows `slide × sideways`, and the brake loop follows `slide × (1 − sideways)`. The flame loop plays while
   `boostActive` is true, and falls in `releaseSeconds`. The ignite one-shot plays at the start of the boost. When all
