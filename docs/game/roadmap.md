@@ -68,13 +68,13 @@ and a small round map ([game-design.md](./game-design.md#hud)).
 ## Phase 5 — Characters
 
 Truck types with their own tuning, look and power: the ability key, status effects such as stun, the choice of a truck in
-the menu, and bots that use the powers. Refer to [characters.md](./characters.md). The order is Thunder, Cyberpunk,
+the menu, and bots that use the powers. Refer to [characters.md](./characters.md). The order is Thunder, Junkburner,
 then Frost. Phase 6 comes after this phase, so that
 its replay and serialization tests also cover the powers.
 
 - [x] Two characters with different powers work in a match against bots. The dev played it.
 - [x] A new character with an existing power needs only data and a model. The registry and the menu stats read `src/data/trucks/*.json`, and `match.json` has the name and text (`new-character.test.ts`).
-- [x] No character wins more than 60% of the matches between bots of equal difficulty. `balance.test.ts`: 48 matches, 5 types, Frost leads with 13 of 44 decided.
+- [x] No character wins more than 60% of the matches between bots of equal difficulty. `balance.test.ts`: 48 matches, 5 types. A set of 300 matches on 2026-12-22 gave Mammoth the most wins, 81 of 282 decided (29%).
 - [x] The dev chose the ideas 1–5 of "Truck Detail Ideas" in [characters.md](./characters.md): idea 4 is built on Mammoth. The dev keeps the other ideas for the next trucks.
 
 ## Phase 6 — Determinism

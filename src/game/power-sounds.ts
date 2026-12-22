@@ -1,11 +1,12 @@
 import { cryoRecipe } from "@/audio/cryo-sound";
-import { empRecipe } from "@/audio/emp-sound";
+import { fullSendRecipe } from "@/audio/full-send-sound";
 import { igniteRecipe } from "@/audio/ignite-sound";
 import { type PowerRecipe } from "@/audio/power-sound";
 import { stampedeRecipe } from "@/audio/stampede-sound";
 import { thunderRecipe } from "@/audio/thunder-sound";
 import powerSoundsData from "@/data/power-sounds.json";
 import thunderSoundData from "@/data/thunder-sound.json";
+import { DT } from "@/sim/constants";
 import { activeSecondsOf } from "@/sim/powers/update-powers";
 import { type PowerId } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
@@ -15,15 +16,23 @@ export interface PowerSoundSpec {
   /** `seconds` is the time of the loop (`loopSecondsOf`). */
   recipe: (seconds: number) => PowerRecipe;
   duck: { db: number; seconds: number };
-  /** False for EMP: its pulse is not a hit. */
+  /** False for Full Send: its launch is not a hit. */
   crash: boolean;
   /** False when the loop continues after a punch (Ignite). */
   strikeEndsLoop: boolean;
 }
 
-/** The time of the loop: the last seconds of the power. The telegraph of Ignite is silent. */
+/** The time of the loop. The telegraph of Ignite is silent, and the loop of Full Send is only its charge. */
 export const loopSecondsOf = (tuning: TruckTuning): number =>
-  tuning.ignite?.activeSeconds ?? activeSecondsOf(tuning);
+  tuning.ignite?.activeSeconds ??
+  tuning.fullSend?.chargeSeconds ??
+  activeSecondsOf(tuning);
+
+/** True while the loop plays: the last seconds of the power, but the first seconds of Full Send. */
+export const isLooping = (tuning: TruckTuning, powerTicks: number): boolean =>
+  tuning.fullSend
+    ? powerTicks * DT > tuning.fullSend.launchSeconds + DT / 2
+    : powerTicks > 0 && powerTicks <= Math.round(loopSecondsOf(tuning) / DT);
 
 export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
   thunder: {
@@ -32,9 +41,9 @@ export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
     crash: true,
     strikeEndsLoop: true,
   },
-  emp: {
-    ...powerSoundsData.emp,
-    recipe: (s) => empRecipe(powerSoundsData.emp, s),
+  fullSend: {
+    ...powerSoundsData.fullSend,
+    recipe: () => fullSendRecipe(powerSoundsData.fullSend),
   },
   cryo: {
     ...powerSoundsData.cryo,

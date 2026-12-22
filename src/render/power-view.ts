@@ -64,11 +64,6 @@ const RING_SECONDS = 0.35;
 const FLASH_SECONDS = 0.05;
 /** The share of the frames in which the arcs of a loaded truck show. */
 const CRACKLE_SHARE = 0.7;
-/** Cyberpunk: the load ring turns one step of 7.5° this many times each second, and pulses this many times. */
-const TURN_STEPS_PER_SECOND = 12;
-const PULSE_PER_SECOND = 2.5;
-/** The size of a pulse, as a share of the ring. */
-const PULSE_SIZE = 0.15;
 /** Frost has vapor, so its ring is see-through. */
 const SUBTLE_OPACITY = 0.35;
 const BLINK_SPEED = 12;
@@ -200,7 +195,7 @@ const onEffectLayer = <T extends Mesh | Sprite>(object: T): T => {
 interface TruckMarks {
   /** The hex ring of a loaded or active power. It crackles. */
   load: Mesh;
-  /** The icon above a stunned or locked truck. */
+  /** The icon above a stunned truck. */
   stun: Sprite;
   /** Small bolts that jump around a stunned truck. */
   sparks: Sprite[];
@@ -215,15 +210,15 @@ interface TruckMarks {
 
 /** The two colors of the load ring of each type, and the color of the release ring of each power. */
 interface PowerColors {
-  load: Record<string, [MeshBasicMaterial, MeshBasicMaterial]>;
+  load: Record<string, [MeshBasicMaterial, MeshBasicMaterial] | undefined>;
   ring: Record<PowerId, MeshBasicMaterial>;
 }
 
 /**
  * The look of the powers. Each type has a crackling hex ring while its power is loaded, charged or on. Thunder: a white
- * flash, a branching bolt and a shock ring at the release. EMP: a cyan shock ring. Cryo: a short ring at the truck.
+ * flash, a branching bolt and a shock ring at the release. Full Send: a short brown dust ring. Cryo: a short ring at the truck.
  * Ignite: a disc and a ring at each new fire, and flames on a burning truck. The vapor of the trails is in
- * `PowerParticles`. An icon shows above a stunned or locked truck. A frozen, chilled or slowed truck has no icon, because
+ * `PowerParticles`. An icon shows above a stunned truck. A frozen, chilled or slowed truck has no icon, because
  * its paint shows the state.
  */
 export class PowerView {
@@ -263,7 +258,6 @@ export class PowerView {
   private readonly strikeBolt: LineSegments;
   private readonly marks: TruckMarks[] = [];
   private readonly colors: PowerColors;
-  private readonly lockMaterial: SpriteMaterial;
   /** An irregular flat blob. Few sides, so that its edge has steps. */
   private readonly puddleGeometry = new CircleGeometry(1, 7).rotateX(
     -Math.PI / 2
@@ -292,21 +286,19 @@ export class PowerView {
         opacity: SUBTLE_OPACITY,
         depthWrite: false,
       });
-    const cyanRing = basic(ramps.cyan[2]);
     const frostRing = subtle(ramps.blue[2]);
     const stampedeRing = basic(ramps.hazard[1]);
     const igniteRing = basic(ramps.hazard[0]);
     this.colors = {
       load: {
         thunder: [this.white, this.cyan],
-        default: [cyanRing, basic(ramps.magenta[1])],
         frost: [frostRing, subtle(ramps.chrome[1])],
         mammoth: [stampedeRing, basic(ramps.brown[2])],
         hades: [igniteRing, basic(ramps.blood[1])],
       },
       ring: {
         thunder: this.ringMaterial,
-        emp: cyanRing,
+        fullSend: subtle(ramps.brown[2]),
         cryo: frostRing,
         stampede: stampedeRing,
         ignite: igniteRing,
@@ -333,11 +325,6 @@ export class PowerView {
     this.sparkMaterial = new SpriteMaterial({
       map: this.bolt,
       color: ramps.volt[1],
-      alphaTest: 0.5,
-    });
-    this.lockMaterial = new SpriteMaterial({
-      map: this.bolt,
-      color: ramps.magenta[1],
       alphaTest: 0.5,
     });
     this.fireMaterials = FIRE_FRAMES.map(
@@ -453,26 +440,14 @@ export class PowerView {
     const { load, stun, sparks, sparkOffsets } = marks;
     const loaded = truck.powerTicks > 0 && truck.hp > 0;
     // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
-    const pair = this.colors.load[truck.type] ?? this.colors.load.thunder;
-    if (truck.type === "default") {
-      // Cyberpunk: the ring stays on, turns in steps and pulses. The other types crackle.
-      const beat = (seconds * PULSE_PER_SECOND) % 1;
-      load.visible = loaded;
-      load.rotation.y =
-        Math.floor(seconds * TURN_STEPS_PER_SECOND) * (Math.PI / 24);
-      load.scale.setScalar(1 + (PULSE_SIZE * Math.floor((1 - beat) * 3)) / 3);
-      load.material = pair[beat < 0.5 ? 0 : 1];
-    } else {
+    const pair = this.colors.load[truck.type];
+    if (pair) {
       load.visible = loaded && Math.random() < CRACKLE_SHARE;
       load.rotation.y = Math.floor(Math.random() * 6) * (Math.PI / 3) + 0.3;
-      load.scale.setScalar(1);
       load.material = pair[Math.random() < 0.5 ? 0 : 1];
-    }
+    } else load.visible = false;
     load.position.set(position.x, 0.12, position.z);
-    stun.material = truck.stunTicks > 0 ? this.stunMaterial : this.lockMaterial;
-    const status =
-      truck.frozenTicks === 0 &&
-      (truck.stunTicks > 0 || truck.powerLockTicks > 0);
+    const status = truck.frozenTicks === 0 && truck.stunTicks > 0;
     this.updateSparks(sparks, sparkOffsets, position, truck);
     stun.visible =
       status && truck.hp > 0 && Math.floor(seconds * BLINK_SPEED) % 2 === 0;
@@ -576,12 +551,11 @@ export class PowerView {
     this.flashMaterial.dispose();
     this.boltGeometry.dispose();
     this.boltMaterial.dispose();
-    this.lockMaterial.dispose();
     this.puddleGeometry.dispose();
     this.lavaMaterial.dispose();
     const own = new Set<MeshBasicMaterial>(Object.values(this.colors.ring));
     for (const pair of Object.values(this.colors.load)) {
-      for (const material of pair) own.add(material);
+      for (const material of pair ?? []) own.add(material);
     }
     for (const material of own) material.dispose();
   }

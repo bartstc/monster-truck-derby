@@ -18,7 +18,7 @@ export type PartId = "bumper" | "hood" | "door" | "wheel";
 export type PowerupKind = "boost" | "repair" | "shield";
 
 /** The active power of a truck type. */
-export type PowerId = "thunder" | "emp" | "cryo" | "stampede" | "ignite";
+export type PowerId = "thunder" | "fullSend" | "cryo" | "stampede" | "ignite";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {
@@ -119,8 +119,9 @@ export interface TruckState {
   stunTicks: number;
   /** Ticks until a new stun can start. It includes the current stun. */
   stunImmuneTicks: number;
-  /** Ticks until the truck can use its power again after an EMP. */
-  powerLockTicks: number;
+  /** The horizontal direction of Full Send. Both are 0 when the truck is not above its top speed because of a launch. */
+  launchX: number;
+  launchZ: number;
   /** Ticks until the slow ends. The engine has `1 - slowShare` of its force and top speed. */
   slowTicks: number;
   slowShare: number;

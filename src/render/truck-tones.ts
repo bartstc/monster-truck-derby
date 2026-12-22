@@ -4,13 +4,11 @@ import { type Ramps } from "./paint-map";
 /** The materials of the truck. The colors of the body are in the paint maps too. */
 export const createTones = (ramps: Ramps, type: string) => {
   const {
-    violet,
     ink,
     navy,
+    teal,
     chrome,
     cyan,
-    magenta,
-    acid,
     volt,
     blue,
     blood,
@@ -27,9 +25,10 @@ export const createTones = (ramps: Ramps, type: string) => {
     frost: [blue[1], chrome[1], chrome[1]],
     mammoth: [brown[0], brown[1], brown[2]],
     hades: [ink[0], blood[0], blood[0]],
+    junkburner: [teal[0], teal[1], teal[1]],
   };
   return {
-    body: bodies[type] ?? [violet[1], violet[2], violet[3]],
+    body: bodies[type],
     frame: [ink[0], ink[0], hades ? brown[0] : navy[0]],
     // Hades has copper in place of chrome, because the palettes of the arenas make chrome blue and violet.
     chrome: hades
@@ -43,7 +42,9 @@ export const createTones = (ramps: Ramps, type: string) => {
         ? [hazard[0], hazard[1], hazard[1]]
         : hades
           ? [blood[1], blood[2], blood[3]]
-          : [cyan[1], cyan[2], cyan[2]],
+          : frost
+            ? [cyan[1], cyan[2], cyan[2]]
+            : [blood[1], blood[2], blood[2]],
     glow: thunder
       ? [volt[0], volt[1], volt[1]]
       : frost
@@ -52,13 +53,11 @@ export const createTones = (ramps: Ramps, type: string) => {
           ? [brown[1], brown[2], brown[3]]
           : hades
             ? [hazard[0], hazard[1], volt[0]]
-            : [acid[0], acid[1], acid[1]],
+            : [hazard[0], hazard[1], hazard[1]],
     neon:
-      mammoth || hades
-        ? [hazard[0], hazard[0], hazard[1]]
-        : thunder || frost
-          ? [cyan[1], cyan[1], cyan[2]]
-          : [magenta[1], magenta[1], magenta[2]],
+      thunder || frost
+        ? [cyan[1], cyan[1], cyan[2]]
+        : [hazard[0], hazard[0], hazard[1]],
     /** Mammoth: the tusks. */
     bone: [bone[0], bone[0], bone[0]],
     /** Frost: the mouth, the teeth, and the fin with its dark face, light face and edge. */

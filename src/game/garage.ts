@@ -19,6 +19,10 @@ import { createArenaScene } from "./arenas";
 import type { PowerSoundBench } from "./power-sound-bench";
 import { TRUCK_TYPES } from "./truck-types";
 
+/** The demo of Full Send: the time of the overspeed, and the time in which the power is ready. */
+const OVERSPEED_SECONDS = 0.75;
+const READY_SECONDS = 0.8;
+
 const TRUCK_ID = 1;
 
 /** The height of the chassis center when the wheels touch the floor at their rest length. */
@@ -118,7 +122,7 @@ export class Garage {
     if (type === this.type) return;
     this.type = type;
     this.demo = -1;
-    const tuning = TRUCK_TYPES[type] ?? TRUCK_TYPES.default;
+    const tuning = TRUCK_TYPES[type] ?? TRUCK_TYPES.junkburner;
     const [spawn] = this.arena.spawns;
     const point = { ...spawn, y: restY(tuning) };
     for (const state of [this.prev, this.curr]) {
@@ -131,7 +135,10 @@ export class Garage {
       structuredClone(tuning.body),
       type,
       Math.round(
-        (tuning.ignite?.activeSeconds ?? tuning.stampede?.loadSeconds ?? 0) / DT
+        (tuning.ignite?.activeSeconds ??
+          tuning.stampede?.loadSeconds ??
+          tuning.fullSend?.launchSeconds ??
+          0) / DT
       )
     );
   }
@@ -189,7 +196,7 @@ export class Garage {
    * Each `demoSeconds`, the truck shows its power: the load ring, the trail around the truck, and then the release.
    */
   private showPower(seconds: number, tick: number): void {
-    const tuning = TRUCK_TYPES[this.type] ?? TRUCK_TYPES.default;
+    const tuning = TRUCK_TYPES[this.type] ?? TRUCK_TYPES.junkburner;
     const power = powerOf(tuning);
     if (!power) return;
     const {
@@ -200,18 +207,28 @@ export class Garage {
       trailSpacing,
     } = garageData.demo;
     const { yaw } = this;
-    // Ignite and Stampede have steps in their look, so they run for their real time.
-    const real = tuning.ignite ?? tuning.stampede;
+    // Ignite, Stampede and Full Send have steps in their look, so they run for their real time.
+    const { fullSend } = tuning;
+    const real = tuning.ignite ?? tuning.stampede ?? fullSend;
     const loadSeconds = real ? activeSecondsOf(tuning) : baseLoad;
     const demoSeconds = baseSeconds - baseLoad + loadSeconds;
     const phase = seconds % demoSeconds;
     const loaded = phase < loadSeconds;
     const trail = power === "cryo";
     const truck = this.curr.trucks[0];
+    // Full Send has its launch before the end, then the overspeed, and a cooldown until shortly before the next charge.
+    const releaseSeconds = fullSend ? fullSend.chargeSeconds : loadSeconds;
+    const released = phase >= releaseSeconds;
     for (const state of [this.prev, this.curr]) {
       state.trucks[0].powerTicks = loaded
         ? Math.ceil((loadSeconds - phase) / DT)
         : 0;
+      if (fullSend) {
+        const overspeed = released && phase < loadSeconds + OVERSPEED_SECONDS;
+        state.trucks[0].launchZ = overspeed ? 1 : 0;
+        state.trucks[0].powerCooldownTicks =
+          released && phase < demoSeconds - READY_SECONDS ? 1 : 0;
+      }
       for (let i = 0; i < state.trails.length; i++) {
         const segment = state.trails[i];
         const on = trail && loaded && i < trailSegments;
@@ -225,15 +242,11 @@ export class Garage {
       }
     }
     const demo = Math.floor(seconds / demoSeconds);
-    if (loaded || demo === this.demo) return;
+    if (!released || demo === this.demo) return;
     this.demo = demo;
     // Ignite has no release: its ring is at the target of a punch.
     if (tuning.ignite) return;
-    const radius =
-      tuning.thunder?.radius ??
-      tuning.emp?.radius ??
-      tuning.stampede?.radius ??
-      0;
+    const radius = tuning.thunder?.radius ?? tuning.stampede?.radius ?? 0;
     this.renderer.power(TRUCK_ID, power, truck.pos, radius, tick);
   }
 }

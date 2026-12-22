@@ -1,0 +1,141 @@
+{
+  "legend": {
+    "k": {
+      "ramp": "ink",
+      "step": 0
+    },
+    "t": {
+      "ramp": "teal",
+      "step": 0
+    },
+    "T": {
+      "ramp": "teal",
+      "step": 1
+    },
+    "u": {
+      "ramp": "teal",
+      "step": 2
+    },
+    "b": {
+      "ramp": "brown",
+      "step": 1
+    },
+    "B": {
+      "ramp": "brown",
+      "step": 2
+    },
+    "h": {
+      "ramp": "hazard",
+      "step": 0
+    },
+    "s": {
+      "ramp": "navy",
+      "step": 2
+    },
+    "c": {
+      "ramp": "chrome",
+      "step": 0
+    },
+    "C": {
+      "ramp": "chrome",
+      "step": 1
+    },
+    "n": {
+      "ramp": "navy",
+      "step": 0
+    },
+    "N": {
+      "ramp": "navy",
+      "step": 1
+    }
+  },
+  "maps": {
+    "side": [
+      "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
+      "TTTTTTTTTTTTTCCCCCCTkTTTTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTccccccTkTTTTTTTTTTTTTTTTTTTTTTkTTTTBBBBBBBBTTTTTTTTTT",
+      "TTTTTTTTTTTTTccccccTkTTTTTTTTTTTTTTTTTTTTTTkTTTbbbbbbbbbhTTTTTTTTT",
+      "TTTTBBBBBBBBTccccccTkTTTTTTTTTTTTTTTTkkkTTTkTTTbbbbbbbbbbTTTTTTTTT",
+      "TTTbbbbbbbbbhTTTTTTTkTTTTTTTTTTTTTTTTTTTTTTkTTTbbbbbbbbbhTTTTTTTTT",
+      "TTTbbbbbbbbbhTTTTTTTkTTTTTTTTTTTTTTTTTTTTTTkTTTbbbbbbbbbhTTTTTTTTT",
+      "tttbbbbbbbbbhtttttttkttttttttttttttttttttttktttbbbbbbbbbhttttttttt",
+      "tttbbbbbbbbbbtttttttkttttttttttBBBBBBBBBtttkttttbhhhbhhhtttttttttt",
+      "tttthhhbhhhbttttttttktttttttttbbbbbbbbbbhttktttttttttttttttttttttt",
+      "ttttttttttttttttttttkkkkkkkkkkkkkkkkkkkkkkkktttttttttttttttttttttt",
+      "ttttttttttttttttttttttttttttttthhbhhhbhhtttttttttttttttttttttttttt"
+    ],
+    "cabinSide": [
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "ttnnnnnnnnnnnnttnnnnnnnnnntt",
+      "ttnnnnnnnNnnnnttnnnnnnnNnntt",
+      "ttnnnnnnNnnnnnttnnnnnnNnnntt",
+      "ttnnnnnNnnnnnnttnnnnnNnnnntt",
+      "ttnnnnNnnnnnnnttnnnnNnnnnntt",
+      "ttnnnnnnnnnnnnttnnnnnnnnnntt",
+      "ttnnnnnnnnnnnnttnnnnnnnnnntt",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+    ],
+    "hood": [
+      "tTBBBBBBTTTTTTTTTTTt",
+      "tbbbbbbbhTTTTTTTTTTt",
+      "tbbbbbbbhTTTTTTTTTTt",
+      "tbbbbbbbhTTTTTTTTTTt",
+      "tThhbhhhTTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTBBBBTt",
+      "tTTTTTTTTTTTTbbbbbht",
+      "tTTTTTTTTTTTTbbbbbbt",
+      "tTTTTTTTTTTTTThhhbTt"
+    ],
+    "front": [
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "kskkkskkkskkkskkkskkkk",
+      "kskkkccccccccccccskkkk",
+      "kskkkskkkskkkskkkskkkk",
+      "kskkkskkkskkkskkkskkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "rear": [
+      "TTTTTTTTTTTTTTTTTTTTTT",
+      "tttBBBBBBttttttttttttt",
+      "ttbbbbbbbhtttccccctttt",
+      "ttbbbbbbbbtttccccctttt",
+      "ttbbbbbbbhtttssssstttt",
+      "tttbhhhbhttttttttttttt",
+      "tttttttttttttttttttttt"
+    ],
+    "windshield": [
+      "kkkkkkkkkkkkkkkkkk",
+      "knnnnnnnnnnnnnnnnk",
+      "knnnnnnnNNnnnnnnnk",
+      "knnnnnnNNnnnnnnnnk",
+      "knnnnnNNnnnnnnnnnk",
+      "knnnnNNnnnnnnnnnnk",
+      "knnnNNnnnnnnnnnnnk",
+      "knnnnnnnnnnnnnnnnk",
+      "kkkkkkkkkkkkkkkkkk"
+    ],
+    "rearWindow": [
+      "kkkkkkkkkkkkkkkk",
+      "knnnnnnnnnnnnnnk",
+      "knnnnnnnnnnnnnnk",
+      "knnnnnnnnnnnnnnk",
+      "knnnnnnnnnnnnnnk",
+      "kkkkkkkkkkkkkkkk"
+    ],
+    "roof": [
+      "tBBBBttttttttttt",
+      "bbbbbhTTTTTTTTTt",
+      "bbbbbhTTTTTTTTTt",
+      "tbhhhTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTTt",
+      "tTTTTTTTTTTTTTTt",
+      "tttttttttttttttt"
+    ]
+  }
+}

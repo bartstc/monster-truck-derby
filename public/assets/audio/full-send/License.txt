@@ -1,0 +1,6 @@
+All sounds in this folder are released under CC0 1.0 Universal (Public Domain Dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required.
+
+The sounds are synthetic and made for this project, with no third-party sound.
+scripts/render-full-send.sh renders them from the nitro layers in ../truck-lab/.

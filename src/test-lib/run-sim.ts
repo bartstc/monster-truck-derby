@@ -1,5 +1,5 @@
 import combatData from "@/data/combat.json";
-import truckData from "@/data/trucks/default.json";
+import truckData from "@/data/trucks/junkburner.json";
 import { type ArenaData, type SpawnPoint } from "@/sim/arena";
 import { type CombatTuning } from "@/sim/combat/damage";
 import { DT } from "@/sim/constants";
@@ -32,7 +32,7 @@ export const createMatch = (
     arena: createFlatArena(arena),
     combat,
     trucks: points.map((point) => ({
-      type: "default",
+      type: "junkburner",
       tuning: structuredClone(truckData),
       point: { x: 0, y: 1.4, z: 0, yawRad: 0, ...point },
     })),

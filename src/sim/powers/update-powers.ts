@@ -11,6 +11,7 @@ import {
 } from "../types";
 import { type Truck, type TruckTuning } from "../vehicle/truck";
 
+import { canCharge } from "./full-send";
 import { applyFire, igniteTrucks } from "./ignite";
 
 const ticks = (seconds: number): number => Math.round(seconds / DT);
@@ -45,7 +46,7 @@ export const copyTrails = (
 /** The power of a type, or `undefined`. A type has one power at most. */
 export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.thunder) return "thunder";
-  if (tuning.emp) return "emp";
+  if (tuning.fullSend) return "fullSend";
   if (tuning.cryo) return "cryo";
   if (tuning.stampede) return "stampede";
   if (tuning.ignite) return "ignite";
@@ -56,7 +57,7 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
 export const cooldownOf = (tuning: TruckTuning): number =>
   (
     tuning.thunder ??
-    tuning.emp ??
+    tuning.fullSend ??
     tuning.cryo ??
     tuning.stampede ??
     tuning.ignite
@@ -65,12 +66,13 @@ export const cooldownOf = (tuning: TruckTuning): number =>
 /** The time from the press to the end of a load, a charge or an active time, in seconds. */
 export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.thunder?.loadSeconds ??
-  tuning.emp?.chargeSeconds ??
   tuning.cryo?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
   (tuning.ignite
     ? tuning.ignite.telegraphSeconds + tuning.ignite.activeSeconds
-    : 0);
+    : tuning.fullSend
+      ? tuning.fullSend.chargeSeconds + tuning.fullSend.launchSeconds
+      : 0);
 
 const pushPower = (
   state: Readonly<TruckState>,
@@ -96,7 +98,7 @@ export const startPower = (
   const power = powerOf(tuning);
   if (!power || !command.power) return;
   if (state.powerTicks > 0 || state.powerCooldownTicks > 0) return;
-  if (state.powerLockTicks > 0) return;
+  if (tuning.fullSend && !canCharge(state, tuning.fullSend)) return;
   state.powerTicks = ticks(activeSecondsOf(tuning));
   // Cryo starts at once. The event shows the start.
   if (power === "cryo") pushPower(state, power, 0, events);
@@ -232,36 +234,6 @@ const cryoPunch = (attacker: Truck, target: Truck): void => {
   slow(state, cryo.chillShare, cryo.chillSeconds);
 };
 
-/** The pulse cancels the powers of the other trucks in range, locks them, and removes the other trails in range. */
-const releaseEmp = (
-  trucks: readonly Truck[],
-  attacker: Truck,
-  trails: TrailState[],
-  events: SimEvent[]
-): void => {
-  const { emp } = attacker.tuning;
-  if (!emp) return;
-  const { pos } = attacker.state;
-  for (const other of trucks) {
-    if (other === attacker || other.state.hp === 0) continue;
-    if (!inRange(other.state, pos.x, pos.z, emp.radius)) continue;
-    const { state } = other;
-    if (state.powerTicks > 0) {
-      state.powerTicks = 0;
-      state.powerCooldownTicks = ticks(cooldownOf(other.tuning));
-    }
-    state.powerLockTicks = ticks(emp.lockSeconds);
-  }
-  for (const trail of trails) {
-    if (trail.ticks === 0 || trail.owner === attacker.state.id) continue;
-    const dx = trail.x - pos.x;
-    const dz = trail.z - pos.z;
-    if (dx * dx + dz * dz <= emp.radius * emp.radius) trail.ticks = 0;
-  }
-  attacker.state.powerCooldownTicks = ticks(emp.cooldownSeconds);
-  pushPower(attacker.state, "emp", emp.radius, events);
-};
-
 /** A new segment in a free slot, or in the slot of the oldest segment. */
 const dropTrail = (
   trails: TrailState[],
@@ -305,7 +277,6 @@ const countDown = (state: TruckState): void => {
   if (state.stunTicks > 0) state.stunTicks -= 1;
   if (state.stunImmuneTicks > 0) state.stunImmuneTicks -= 1;
   if (state.powerCooldownTicks > 0) state.powerCooldownTicks -= 1;
-  if (state.powerLockTicks > 0) state.powerLockTicks -= 1;
   if (state.chillTicks > 0) state.chillTicks -= 1;
   if (state.frozenTicks > 0) state.frozenTicks -= 1;
   if (state.freezeImmuneTicks > 0) state.freezeImmuneTicks -= 1;
@@ -317,8 +288,8 @@ const countDown = (state: TruckState): void => {
  * Releases the powers after the hits of this tick, applies the trails, and counts down the timers. Run it directly
  * after `resolveHits`. `prev` is the state before this tick. `trucks` is in ascending `EntityId` order, and the id of a truck is its index + 1.
  */
-// AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. EMP releases at the end of
-// its charge. Cryo drops trail segments while it is active. The Thunder stun does not end a power.
+// AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. Full Send has its
+// own step before the physics (`full-send.ts`). Cryo drops trail segments while it is active. The Thunder stun does not end a power.
 // Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (
   trucks: readonly Truck[],
@@ -365,10 +336,8 @@ export const updatePowers = (
       }
     }
     if (state.powerTicks > 0) continue;
-    if (tuning.emp) {
-      releaseEmp(trucks, truck, trails, events);
-      continue;
-    }
+    // The cooldown of Full Send starts at its launch.
+    if (tuning.fullSend) continue;
     // The load time ends without a hit, or the active time ends.
     const loaded = tuning.thunder ?? tuning.stampede;
     state.powerCooldownTicks = ticks(

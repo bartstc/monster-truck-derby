@@ -270,7 +270,7 @@ front and emptied the meter.
 
 ## D030 — The first truck type is "Cyberpunk", with armor parts and calm tires
 
-2026-12-20 · Accepted
+2026-12-20 · Accepted. D078 replaces the truck
 
 **Why:** The dev gave a list for a cyberpunk truck, and selected the name for now. The truck has side skirts, a light bar, a
 spoiler, an antenna, a sign on the roof, and light on the floor. After the first look, the dev asked for a more subtle and
@@ -909,3 +909,32 @@ and Hades.
   restore them.
 - The `toxic` ramp is gone. `teal` stays for the obstacles, `blood` for Hades and the obstacles, `bone` for Mammoth, and
   `hazard` for Mammoth and Hades. One file for each type (D059) and the shared power timer (D061) stay.
+
+## D078 — Junkburner with Full Send replaces Cyberpunk and the EMP
+
+2026-12-22 · Accepted
+
+**Why:** the dev gave the brief. Cyberpunk had no damage power and won least. Junkburner uses the speed itself as the
+power, which is the core of a derby.
+
+- The type `default` is now `junkburner`. It keeps the mass, the engine and the handling of Cyberpunk, so the power is the
+  only gameplay change.
+- `PowerId` gets `fullSend` in place of `emp`. The power lock, its HUD text and its icon are gone. `launchX` and `launchZ`
+  replace `powerLockTicks` in the truck state.
+- The brief approved a new hash of the bot match, because its trucks and powers are different. The golden hash did not change.
+- `stopCooldownSeconds` is a separate value, so the dev can tune the cooldown of a stopped charge.
+- The scorch lines use a second `TireTracks` pool. They are only a picture, and the sim does not know them.
+
+**Look at it again when:** Full Send feels like the boost, wins more than 24% of the matches, or turns the truck over.
+
+## D079 — Full Send sounds like a larger nitro, and Junkburner has no ground symbol
+
+2026-12-22 · Accepted
+
+**Why:** the dev did not like the turbine sound of the charge, and the neon arrow on the ground looked wrong for a scrap
+truck.
+
+- The launch and the charge come from the nitro layers, so the two sounds are clearly related. They are files, because the
+  nitro layers are files too. We rejected a new synthetic sound, because it can miss the character of the nitro.
+- The nozzle and the tilt of the body show the charge. The glow around the truck is gone too, because it was the rest of
+  the neon look. The beams of the lamps stay.

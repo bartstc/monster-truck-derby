@@ -7,6 +7,7 @@ import {
   type Vec3,
 } from "@/sim/types";
 
+import { type JunkburnerRig } from "./junkburner-rig";
 import { type Ramps } from "./paint-map";
 import { type TruckView } from "./truck-view";
 import { WreckFire, type WreckFireTuning } from "./wreck-fire";
@@ -25,8 +26,10 @@ export interface ParticleTuning {
 export interface PowerParticlesTuning {
   /** Frost: large slow vapor that creeps along the floor, and a low cold wave at the start. */
   vapor: ParticleTuning;
-  /** Cyberpunk: cyan data that streams from the server slats, and glitch pixels that jump off after the pulse. */
-  glitch: ParticleTuning;
+  /** Junkburner: dark smoke from the nozzle. `releaseCount` is the number of sparks at the launch. */
+  soot: ParticleTuning;
+  /** Junkburner: dust into the intake and streaks at the sides. `releaseCount` is the dust ring at the launch. */
+  send: ParticleTuning;
   /** Mammoth: hot puffs from the side pipes. */
   heat: ParticleTuning;
   /** Hades: sparks from the spout in Ignite and from a new fire, and embers that rise from a burning truck. */
@@ -53,9 +56,10 @@ const SMOKE_ID = 2500;
 const FIRE_ID = 3000;
 /** The size of the puff at the end of a fire, in m. */
 const PUFF_SIZE = 0.6;
-/** Model points, in meters before the scale. Cyberpunk server slats, Frost fin top
+/** Model points, in meters before the scale. Junkburner nozzle and intake (y and z), Frost fin top
  * and mouth, Mammoth pipe ends, wheels (x and z) and nostrils, Hades spout and molten metal. */
-const SLATS = [0.31, 0.77, -1.64] as const;
+const NOZZLE = [1.1, -3.1] as const;
+const INTAKE = [1.2, -0.6] as const;
 const FIN = [0, 2.0, -1.9] as const;
 const MOUTH = [0.7, 0.2, 2.9] as const;
 const PIPE = [1.24, -0.23, -0.76] as const;
@@ -73,6 +77,12 @@ const LAVA_CARRY = 0.85;
 const STOMP_RADIUS = 0.7;
 /** Mammoth: the dirt chunks fly in this angle on each side of the direction, in rad. */
 const DIRT_SPREAD = 0.7;
+/** Junkburner: the dust starts at this distance from the intake, and the ring at the launch has this diameter. In m. */
+const SUCK_REACH = 1.4;
+const RING_REACH = 4;
+const SCRAP_COUNT = 4;
+/** Junkburner: the smoke of the cooldown has this share of the idle interval. */
+const COOLING_SHARE = 0.25;
 /** The share of the trail segments that emit in one frame. */
 const TRAIL_SHARE = 0.5;
 
@@ -98,7 +108,7 @@ export class PowerParticles {
   readonly object = new Group();
   private readonly vapor: WreckFire;
   private readonly dust: WreckFire;
-  private readonly glitch: WreckFire;
+  private readonly soot: WreckFire;
   private readonly heat: WreckFire;
   private readonly fire: WreckFire;
   private readonly steam: WreckFire;
@@ -125,9 +135,10 @@ export class PowerParticles {
       fireTuning(tuning.dust),
       false
     );
-    this.glitch = new WreckFire(
-      [ramps.cyan[2], ramps.cyan[1], ramps.acid[1]],
-      fireTuning(tuning.glitch)
+    this.soot = new WreckFire(
+      [ramps.ink[0], ramps.ink[0], ramps.navy[0]],
+      fireTuning(tuning.soot),
+      false
     );
     this.heat = new WreckFire(
       [ramps.hazard[1], ramps.hazard[0], ramps.ink[0]],
@@ -146,7 +157,7 @@ export class PowerParticles {
     this.object.add(
       this.steam.object,
       this.fire.object,
-      this.glitch.object,
+      this.soot.object,
       this.heat.object,
       this.vapor.object,
       this.dust.object
@@ -182,8 +193,8 @@ export class PowerParticles {
       if (stomped) this.stomp(view, seconds);
       if (missed) this.burst(view, 0, seconds);
     }
+    if (view.junkburner) this.jet(truck.id, view.junkburner, view, seconds);
     if (truck.powerTicks === 0) return;
-    if (truck.type === "default") this.stream(truck.id, view, seconds);
     if (truck.type === "hades") this.pour(truck.id, view, seconds);
     if (truck.type === "frost") {
       this.creep(truck.id, position, seconds);
@@ -210,8 +221,6 @@ export class PowerParticles {
     radius: number,
     seconds: number
   ): void {
-    if (power === "emp")
-      this.ring(this.glitch, this.tuning.glitch, pos, 1.2, 3, true, seconds);
     if (power === "ignite")
       this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
     if (power === "stampede") this.pushRing(pos, radius, seconds);
@@ -222,7 +231,7 @@ export class PowerParticles {
   update(seconds: number): void {
     this.vapor.update(seconds);
     this.dust.update(seconds);
-    this.glitch.update(seconds);
+    this.soot.update(seconds);
     this.heat.update(seconds);
     this.fire.update(seconds);
     this.steam.update(seconds);
@@ -232,7 +241,7 @@ export class PowerParticles {
     this.nextAt.clear();
     this.vapor.clear();
     this.dust.clear();
-    this.glitch.clear();
+    this.soot.clear();
     this.heat.clear();
     this.fire.clear();
     this.steam.clear();
@@ -243,7 +252,7 @@ export class PowerParticles {
   dispose(): void {
     this.vapor.dispose();
     this.dust.dispose();
-    this.glitch.dispose();
+    this.soot.dispose();
     this.heat.dispose();
     this.fire.dispose();
     this.steam.dispose();
@@ -261,22 +270,140 @@ export class PowerParticles {
     return Math.random() < 0.5 ? 1 : -1;
   }
 
-  /** Cyberpunk: cyan data that streams back from the server slats while the EMP charges. */
-  private stream(id: number, view: Readonly<TruckView>, seconds: number): void {
-    const t = this.tuning.glitch;
-    if (!this.ready(id, t.intervalSeconds, seconds)) return;
-    view.toWorld(
-      SLATS[0] + (Math.random() * 2 - 1) * 0.15,
-      SLATS[1] + (Math.random() * 2 - 1) * 0.3,
-      SLATS[2],
-      this.point
-    );
-    view.toWorldDirection(0, 0.3, -t.speed, this.velocity);
-    this.glitch.spawn(
+  /** Junkburner: a smoke puff of the jet while idle, and the dust, the sparks and the streaks of Full Send. */
+  private jet(
+    id: number,
+    rig: Readonly<JunkburnerRig>,
+    view: Readonly<TruckView>,
+    seconds: number
+  ): void {
+    const { soot, send } = this.tuning;
+    if (rig.launched) this.launch(view, seconds);
+    if (rig.charge > 0) {
+      if (this.ready(id, send.intervalSeconds, seconds))
+        this.suck(view, seconds);
+      return;
+    }
+    if (rig.kicking || rig.overspeed) {
+      if (this.ready(id, send.intervalSeconds * 2, seconds)) {
+        this.streak(view, seconds);
+      }
+      return;
+    }
+    const interval = soot.intervalSeconds * (rig.cooling ? COOLING_SHARE : 1);
+    if (!rig.coughed && !this.ready(id, interval, seconds)) return;
+    view.toWorld(0, NOZZLE[0], NOZZLE[1], this.point);
+    view.toWorldDirection(0, 0.7, -soot.speed, this.velocity);
+    const size = soot.blockSize * (rig.cooling ? 0.7 : 1);
+    this.soot.spawn(
       this.point,
       this.velocity,
-      t.lifeSeconds,
-      t.blockSize,
+      soot.lifeSeconds,
+      size,
+      false,
+      seconds
+    );
+    // The number of the puff selects the weak spark.
+    if (rig.cooling || Math.floor(seconds / soot.intervalSeconds) % 3 > 0)
+      return;
+    this.fire.spawn(
+      this.point,
+      this.velocity,
+      this.tuning.fire.lifeSeconds,
+      this.tuning.fire.blockSize,
+      true,
+      seconds
+    );
+  }
+
+  /** Dust that goes into the intake. It starts around the intake and arrives there at the end of its life. */
+  private suck(view: Readonly<TruckView>, seconds: number): void {
+    const { lifeSeconds, blockSize } = this.tuning.send;
+    const angle = Math.random() * Math.PI;
+    const x = Math.cos(angle) * SUCK_REACH;
+    const y = Math.sin(angle) * SUCK_REACH;
+    view.toWorld(x, INTAKE[0] + y, INTAKE[1] + SUCK_REACH / 2, this.point);
+    view.toWorldDirection(
+      -x / lifeSeconds,
+      -y / lifeSeconds,
+      -SUCK_REACH / 2 / lifeSeconds,
+      this.velocity
+    );
+    this.dust.spawn(
+      this.point,
+      this.velocity,
+      lifeSeconds,
+      blockSize,
+      false,
+      seconds
+    );
+  }
+
+  /** A dust ring behind the truck, and sparks and burning scraps that fly back. */
+  private launch(view: Readonly<TruckView>, seconds: number): void {
+    const { send, dust, soot, fire } = this.tuning;
+    view.toWorld(0, 0, NOZZLE[1] - 0.4, this.point);
+    const { x, z } = this.point;
+    for (let i = 0; i < send.releaseCount; i++) {
+      const angle = (i / send.releaseCount) * Math.PI * 2;
+      this.point.set(x, 0.25, z);
+      this.velocity.set(Math.cos(angle), 0.1, Math.sin(angle));
+      this.velocity.multiplyScalar(RING_REACH / 2 / dust.lifeSeconds);
+      this.dust.spawn(
+        this.point,
+        this.velocity,
+        dust.lifeSeconds,
+        dust.blockSize,
+        false,
+        seconds
+      );
+    }
+    for (let i = 0; i < soot.releaseCount + SCRAP_COUNT; i++) {
+      const scrap = i < SCRAP_COUNT;
+      view.toWorld(0, NOZZLE[0], NOZZLE[1], this.point);
+      view.toWorldDirection(
+        (Math.random() * 2 - 1) * 3,
+        2 + Math.random() * 3,
+        -4 - Math.random() * 5,
+        this.velocity
+      );
+      this.fire.spawn(
+        this.point,
+        this.velocity,
+        fire.lifeSeconds * (scrap ? 2.2 : 1),
+        fire.blockSize * (scrap ? 1.8 : 1),
+        true,
+        seconds
+      );
+    }
+  }
+
+  /** A short light streak at the side of the truck, and dust from a rear wheel. */
+  private streak(view: Readonly<TruckView>, seconds: number): void {
+    const { send, dust } = this.tuning;
+    const side = this.side();
+    view.toWorld(
+      side * 1.5,
+      0.2 + Math.random() * 0.9,
+      Math.random() * 3 - 1,
+      this.point
+    );
+    view.toWorldDirection(0, 0, -send.speed, this.velocity);
+    this.steam.spawn(
+      this.point,
+      this.velocity,
+      send.lifeSeconds,
+      send.blockSize,
+      false,
+      seconds
+    );
+    view.toWorld(side * WHEEL[0], -0.7, -WHEEL[1], this.point);
+    view.toWorldDirection(side, 0.8, -1, this.velocity);
+    this.dust.spawn(
+      this.point,
+      this.velocity,
+      dust.lifeSeconds * 0.5,
+      dust.blockSize * 0.8,
       false,
       seconds
     );

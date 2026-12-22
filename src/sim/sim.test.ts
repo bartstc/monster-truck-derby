@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import junkyard from "@/data/arenas/junkyard.json";
 import combatData from "@/data/combat.json";
-import truckData from "@/data/trucks/default.json";
+import truckData from "@/data/trucks/junkburner.json";
 import {
   createCommand,
   createDrive,
@@ -97,7 +97,7 @@ describe("Sim", () => {
       combat: combatData,
       trucks: [
         {
-          type: "default",
+          type: "junkburner",
           tuning: structuredClone(truckData),
           point: { x: 0, y: 1.4, z: 0, yawRad: 0 },
         },
@@ -129,7 +129,7 @@ describe("Sim", () => {
       combat: combatData,
       trucks: [
         {
-          type: "default",
+          type: "junkburner",
           tuning: structuredClone(truckData),
           point: { x: 0, y: 1.4, z: 0, yawRad: 0 },
         },
@@ -165,7 +165,7 @@ describe("Sim", () => {
       combat: combatData,
       trucks: [
         {
-          type: "default",
+          type: "junkburner",
           tuning: structuredClone(truckData),
           point: junkyard.spawns[0],
         },

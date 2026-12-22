@@ -1,22 +1,33 @@
 {
-  "emp": {
+  "fullSend": {
     "volume": 0.9,
     "duck": {
-      "db": 8,
-      "seconds": 0.3
+      "db": 9,
+      "seconds": 0.8
     },
     "crash": false,
     "strikeEndsLoop": true,
     "takes": {
       "loop": 2,
-      "strike": 3
+      "strike": 2
     },
     "fadeSeconds": 0.02,
     "hearingMeters": 30,
     "farLoudness": 0.25,
-    "loopPeakDb": -4,
-    "strikePeakDb": -1,
-    "strikeDb": 0
+    "loopPeakDb": -7,
+    "strikePeakDb": -2,
+    "strikeDb": -7,
+    "loopDb": -11,
+    "loopUrls": [
+      "/assets/audio/full-send/charge-1.ogg",
+      "/assets/audio/full-send/charge-2.ogg"
+    ],
+    "strikeUrls": [
+      "/assets/audio/full-send/launch-1.ogg",
+      "/assets/audio/full-send/launch-2.ogg"
+    ],
+    "readyPeakDb": -12,
+    "stoppedPeakDb": -10
   },
   "cryo": {
     "volume": 0.9,

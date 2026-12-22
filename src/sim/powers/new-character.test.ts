@@ -20,7 +20,7 @@ describe("A new character with an existing power", () => {
           point: { x: 0, y: 1.4, z: 0, yawRad: 0 },
         },
         {
-          type: "default",
+          type: "junkburner",
           tuning: structuredClone(thunderTruck),
           point: { x: 0, y: 1.4, z: 20, yawRad: 0 },
         },

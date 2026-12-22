@@ -60,14 +60,15 @@ Each part is at least 2 art pixels wide in the game. Smaller parts flicker when 
 | Sides   | Two doors on each side with dark seams, a neon line, side mirrors, side skirts with a neon edge                                                                                                                                   |
 | Arches  | Round wheel arches, cut into the body, with curved fenders that stand out. Dark inside                                                                                                                                            |
 | Nose    | A cyan light strip over the full nose, with a bracket at each end, and two slits below it. A small grille, a bumper from bent tubes                                                                                               |
-| Rear    | Open cargo bed with a roll cage, a glowing tank, a spoiler and an antenna, thin magenta light strips over the full width, a bumper from bent tubes                                                                                |
+| Rear    | Open cargo bed with the large part of the type (for example the jet of Junkburner), tail lights in the shape of the type, a bumper from bent tubes                                                                                |
 | Chassis | Dark frame with tubes to the axles, two axles and four shock absorbers, all visible between the body and the wheels                                                                                                               |
 | Wheels  | Wide tires that bulge out over the rim, almost black, with a bright line on the shoulder and 7 large tread blocks. The gaps are the notches. A small, recessed rim with a cyan ring, 5 spokes and a hub. The spokes show the spin |
 
 Small puffs of smoke come from the two exhaust pipes (`exhaustSmoke` in `src/data/render.json`). During the boost, the
 flames replace them. All trucks share one pool of 160 puffs and one draw call.
 
-A rune circle and two cyan beams lie on the floor (`groundLight` in `src/data/weather/`). The circle is 1.4 times as long
+Each type has its own ground symbol, refer to [characters.md](./characters.md). The base is a rune circle and two cyan
+beams on the floor (`groundLight` in `src/data/weather/`). The circle is 1.4 times as long
 as the truck. It has a magenta ring with 12 ticks, a cyan inner ring, a hexagon and four runes, all in lines of one art
 pixel. It turns slowly, and it pulses during the boost. The glow around it fades from magenta to violet in 3 levels, and the
 beams fade in 5 levels, with a Bayer dither between the levels (`src/render/ground-light.frag`). They stay flat on the floor, become smaller in a jump, and stop at the walls. A ramp hides them.

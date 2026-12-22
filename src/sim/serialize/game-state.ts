@@ -130,7 +130,8 @@ const truck = (c: Codec, t: TruckState): void => {
   t.powerCooldownTicks = c.num(t.powerCooldownTicks);
   t.stunTicks = c.num(t.stunTicks);
   t.stunImmuneTicks = c.num(t.stunImmuneTicks);
-  t.powerLockTicks = c.num(t.powerLockTicks);
+  t.launchX = c.num(t.launchX);
+  t.launchZ = c.num(t.launchZ);
   t.slowTicks = c.num(t.slowTicks);
   t.slowShare = c.num(t.slowShare);
   t.chillTicks = c.num(t.chillTicks);

@@ -21,6 +21,10 @@ const TUNING = {
   impactShakeSeconds: 0.3,
   largeHitDamage: 120,
   hitstopSeconds: 0.07,
+  kickZoomShare: 0.04,
+  kickInSeconds: 0.08,
+  kickHoldSeconds: 0.17,
+  kickBackSeconds: 0.4,
 };
 const STILL = { x: 0, y: 0, z: 0 };
 const LANDMARK = { x: 1.23, y: 0.4, z: -2.1 };

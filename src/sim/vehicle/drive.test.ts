@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import truckData from "@/data/trucks/default.json";
+import truckData from "@/data/trucks/junkburner.json";
 import { type TruckState } from "@/sim/types";
 import { createDrive, hold, seconds } from "@/test-lib/run-sim";
 
