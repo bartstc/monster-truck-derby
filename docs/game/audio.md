@@ -99,7 +99,7 @@ The randomness here uses `Math.random`, never the generator of the sim.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
   (`thunder-sound.ts`, `full-send-sound.ts`, `cryo-sound.ts`, `stampede-sound.ts`,
-  `ignite-sound.ts`).
+  `ignite-sound.ts`, `brace-sound.ts`).
   The values are in `thunder-sound.json` and `power-sounds.json`.
   - **Loops:** each loop starts loud and grows only some 3 dB, so the engine does not hide it. The last 1 s has more
     events. The time of the loop is the load, charge or active time of the power.
@@ -120,6 +120,8 @@ The randomness here uses `Math.random`, never the generator of the sim.
     loop is a burner that opens for the 0.3 s of the charge, and only the player hears it. The strike layer is the launch:
     a kick, a thick roar and a tail, about 10 dB louder than the nitro. It has no crash. The player also hears a cough when
     the power is ready, and a burner that goes out when a stun or a freeze stops the charge.
+  - **Brace (Bunker, D080):** the loop has a steel slide in the telegraph, two lock clanks, a low hum and a clank at the end. The
+    strike layer is a deep bell of thick steel at a blocked hit. It does not stop the loop. All parts are synthetic.
   - **Burning trucks:** [burning-sound.ts](../../src/audio/burning-sound.ts) plays a quiet crackle on each burning
     truck for the full time of its fire. It is quieter with the distance, and silent from 30 m. The values are in
     `src/data/burning-sound.json`.

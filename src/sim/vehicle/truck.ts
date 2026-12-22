@@ -125,6 +125,21 @@ export interface TruckTuning {
   cryo?: CryoTuning;
   stampede?: StampedeTuning;
   ignite?: IgniteTuning;
+  brace?: BraceTuning;
+}
+
+/** Brace: after a telegraph, the armor blocks a part of each ram and gives a part of it back to the attacker. */
+export interface BraceTuning {
+  /** The time from the press to the active time. The armor does not block in this time. */
+  telegraphSeconds: number;
+  activeSeconds: number;
+  cooldownSeconds: number;
+  /** The share of the ram damage that the truck gets. */
+  damageShare: number;
+  /** The share of the blocked damage that the attacker gets. */
+  reflectShare: number;
+  /** A hit with less damage is also blocked, but it sends no event. */
+  minDamage: number;
 }
 
 /** Full Send: a short charge, then a launch in the direction of the nose. */

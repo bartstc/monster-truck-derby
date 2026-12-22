@@ -54,6 +54,8 @@ const JET_ID = 2000;
 const SMOKE_ID = 2500;
 /** The embers of a burning truck. */
 const FIRE_ID = 3000;
+/** Bunker: the ends of the closed plates (x and z). */
+const PLATE_END = [2, 1.75] as const;
 /** The size of the puff at the end of a fire, in m. */
 const PUFF_SIZE = 0.6;
 /** Model points, in meters before the scale. Junkburner nozzle and intake (y and z), Frost fin top
@@ -193,6 +195,7 @@ export class PowerParticles {
       if (stomped) this.stomp(view, seconds);
       if (missed) this.burst(view, 0, seconds);
     }
+    if (view.bunker?.locked) this.lock(view, seconds);
     if (view.junkburner) this.jet(truck.id, view.junkburner, view, seconds);
     if (truck.powerTicks === 0) return;
     if (truck.type === "hades") this.pour(truck.id, view, seconds);
@@ -223,6 +226,8 @@ export class PowerParticles {
   ): void {
     if (power === "ignite")
       this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
+    if (power === "brace")
+      this.ring(this.fire, this.tuning.fire, pos, 0.9, 4, true, seconds);
     if (power === "stampede") this.pushRing(pos, radius, seconds);
     if (power === "cryo")
       this.ring(this.vapor, this.tuning.vapor, pos, 0.3, 0.2, false, seconds);
@@ -624,6 +629,31 @@ export class PowerParticles {
         this.velocity,
         t.lifeSeconds,
         t.blockSize * (0.6 + Math.random() * 0.4),
+        false,
+        seconds
+      );
+    }
+  }
+
+  /** Bunker: dust from the ends of the plates in the moment where they lock. */
+  private lock(view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.stomp;
+    for (let i = 0; i < t.releaseCount * 2; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      const end = i % 4 < 2 ? 1 : -1;
+      view.toWorld(side * PLATE_END[0], -0.6, end * PLATE_END[1], this.point);
+      const speed = t.speed * (0.4 + Math.random() * 0.6);
+      view.toWorldDirection(
+        side * speed,
+        0.8,
+        end * speed * Math.random(),
+        this.velocity
+      );
+      this.dust.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize,
         false,
         seconds
       );

@@ -1,5 +1,6 @@
 import { type BufferGeometry, MathUtils, Matrix4 } from "three";
 
+import { addBunkerBody, addBunkerTail } from "./bunker-geometry";
 import {
   addClosedBed,
   addFrostCrystals,
@@ -32,6 +33,8 @@ import {
 } from "./thunder-geometry";
 import { createTones, type TruckTones } from "./truck-tones";
 
+/** Types with their own parts on the hood and in front of the roof. */
+const BARE = { junkburner: true, bunker: true };
 const TREAD_BLOCKS = 7;
 /** The tail lights stand on the tailgate. The brake lamps are a bright copy in front of them. */
 const TAIL_Z = [-2.42, -2.38] as const;
@@ -52,6 +55,7 @@ const TAILS: Record<
   mammoth: addMammothTail,
   hades: addHadesTail,
   junkburner: addJunkburnerTail,
+  bunker: addBunkerTail,
 };
 const SPOKES = 5;
 
@@ -164,7 +168,7 @@ const addFront = (
     ],
     "front"
   );
-  if (type === "junkburner") return;
+  if (type in BARE) return;
   // Supercharger with an air intake
   mesh.block({
     x: [-0.26, 0.26],
@@ -261,7 +265,7 @@ const addCabin = (
       },
     });
   }
-  if (type === "junkburner") return;
+  if (type in BARE) return;
   // AIDEV-NOTE: The light bar is not higher than the roof, because `shell` in the truck data does not include it.
   mesh.block({
     x: [-0.62, 0.62],
@@ -371,7 +375,9 @@ export const createBodyGeometry = (
   addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ);
   addBumpers(mesh, tones);
   // The other types have their own pipes.
-  if (!hades && type !== "mammoth") addExhausts(mesh, tones);
+  if (!hades && type !== "mammoth") {
+    addExhausts(mesh, tones);
+  }
   if (type === "thunder") {
     addThunderRam(mesh, tones);
     addThunderRig(mesh, tones);
@@ -383,6 +389,8 @@ export const createBodyGeometry = (
     addMammothBody(mesh, tones);
   } else if (hades) {
     addHadesBody(mesh, tones, ramps);
+  } else if (type === "bunker") {
+    addBunkerBody(mesh, tones, ramps);
   } else {
     addJunkburnerBody(mesh, tones, ramps);
   }
@@ -397,6 +405,8 @@ interface WheelStyle {
   spoke: Tones;
   spokes: number;
   treadBlocks: number;
+  /** Half the length of a tread block, as a share of the radius. */
+  blockLength?: number;
   /** Ice studs on the tread blocks. */
   studs?: Tones;
   /** The side and the tread of the tire, if they are not the usual blue-gray. */
@@ -434,6 +444,7 @@ interface Scrap {
 
 const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
   const { ink, chrome, cyan, volt, blue, blood, brown, bone, hazard } = ramps;
+  const { navy } = ramps;
   switch (type) {
     // Thunder: amber hub, yellow ring, blue rim, and V bars
     case "thunder":
@@ -478,6 +489,22 @@ const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
         wall: brown[1],
         tread: brown[0],
       };
+    // Bunker: a closed steel disc with a bolted plate, and few large, square blocks
+    case "bunker": {
+      const metal = steelOf(ramps);
+      return {
+        hub: ink[0],
+        ring: metal,
+        spoke: [ink[0], metal, ink[0]],
+        spokes: 0,
+        treadBlocks: 6,
+        blockLength: 0.38,
+        wall: ink[0],
+        disc: navy[1],
+        plate: [navy[0], metal, metal],
+        deep: true,
+      };
+    }
     default:
       return junkburnerWheel(ramps, index);
   }
@@ -643,7 +670,9 @@ export const createWheelGeometry = (
       addChevron(mesh, radius, halfWidth, [ink[0], navy[0], navy[0]]);
       continue;
     }
-    const length = radius * (scrap?.skew ? 0.15 : scrap ? 0.27 : 0.34);
+    const length =
+      radius *
+      (style.blockLength ?? (scrap?.skew ? 0.15 : scrap ? 0.27 : 0.34));
     mesh.block({
       x: [-halfWidth * 0.88, halfWidth * 0.88],
       y: [radius * (deep ? 0.74 : 0.84), radius * 0.97],
@@ -723,7 +752,7 @@ export const createFlameGeometry = (
 ): BufferGeometry => {
   const { cyan, magenta, hazard, volt } = ramps;
   const [base, light, dark] =
-    type === "junkburner"
+    type in BARE
       ? [volt[1], hazard[1], hazard[0]]
       : [cyan[2], magenta[2], magenta[1]];
   const mesh = new MeshBuilder(atlas);
@@ -767,6 +796,7 @@ export const createBrakeLampGeometry = (
     mammoth: hazard[1],
     hades: hazard[1],
     junkburner: blood[3],
+    bunker: hazard[1],
   };
   const color = colors[type];
   TAILS[type](mesh, [color, color, color], BRAKE_Z);

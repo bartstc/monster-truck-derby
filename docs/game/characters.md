@@ -192,6 +192,28 @@ truck to truck in a crash (D075).
 - **Sounds:** a burner loop, a whoomph at each new fire, and a crackle on each burning truck ([audio.md](audio.md)).
 - **Not built:** the bot tuning and the debug panel.
 
+## Bunker (`bunker`) — built
+
+A rolling block of concrete. Role: defense. It wins when the enemy attacks at the wrong time (D080).
+
+- **Power: Brace.** A telegraph of 0.3 s, then 3 s in which the truck takes 60% less ram damage. The attacker gets 30% of
+  the blocked damage back. Cooldown 10 s.
+- **Limits:** a crush, a wall, the crusher and fire go past the plates. Hits below `minDamage` give nothing back. The rules
+  for a shield and for two Bunkers are in `brace.ts` and D080.
+- **Weakness:** slow (28 m/s), and weak on the roof. An enemy can wait for 3 s and then attack.
+- **Tuning:** 3600 kg and 21000 N for each rear wheel.
+- **Look** (`bunker-geometry.ts`): a vault on wheels. Concrete slabs and corner posts on dark steel, a large vault dial on
+  the bed, a channel of amber core lamps in the hood, a wide ram with hazard chevrons, and four thick plates with hazard
+  stripes between the wheels. The only accent is amber.
+  - Idle: the dial stands still and glows, and the core lamps pulse. Both lights are dark in the cooldown.
+  - Wheels: closed steel discs, and tires with 6 large, square blocks.
+  - Tail lights: two wide, low amber bars.
+  - Ground symbol: a gear that turns as a dial, in four brackets. In Brace the brackets move in, become heavy, and a
+    square closes between them.
+- **Power look** (`BunkerRig`): the plates slide out in front of the wheels in 4 steps, the wedge goes up, the dial turns fast, the
+  bolts of the vault come out and the body goes down. Then amber lock lamps light. A blocked hit makes the plates flash and sends sparks. The lamps blink in the last
+  0.75 s, and then the plates close.
+
 ## Truck Detail Ideas
 
 These are ideas of the dev. Idea 4 is built on Mammoth with horizontal pipes. Hades gets the version with pipes that
@@ -215,11 +237,11 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 
 ## Power Implementation
 
-`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. The numbers are in the power field of each file in
+`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `brace.ts` changes the damage of a hit in `resolve-hits.ts`. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
 - **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge and then the launch (Full Send), or the active
-  time (Cryo, and Ignite with its telegraph).
+  time (Cryo, and Ignite and Brace with their telegraph).
 - **Full Send.** `full-send.ts` has the charge, the launch and the overspeed. `launchX` and `launchZ` keep the direction
   from the launch until the truck is at its usual top speed again. The boost gives no start impulse in this time.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
@@ -251,7 +273,7 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   paint and no status icon. Small amber bolts jump around a stunned truck, besides the bolt icon. These looks
   are only in `render/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
-  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (Hades: 8.9 s, because it shows the real time of Ignite) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite and Brace, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 

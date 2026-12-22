@@ -8,7 +8,8 @@ import {
 
 /** The data in `src/data/truck-paint/`. Each character of a map is one texel. */
 export interface PaintData {
-  legend: Record<string, { ramp: string; step: number }>;
+  /** `brightness` makes the color darker, 0..1. Refer to `dim`. */
+  legend: Record<string, { ramp: string; step: number; brightness?: number }>;
   /** Rows from the top to the bottom. All rows of a map have the same length. */
   maps: Record<string, string[]>;
 }
@@ -32,6 +33,13 @@ export interface PaintAtlas {
   /** A white texel, for faces that use only their vertex color. */
   blank: PaintArea;
 }
+
+/**
+ * AIDEV-NOTE: A dark share of a ramp color. The palette pass maps the lit result to the palette (D041).
+ * It gives a paint that is not white in bright light, and a yellow that is no neon light.
+ */
+export const dim = (hex: string, brightness: number): string =>
+  `#${new Color(hex).multiplyScalar(brightness).getHexString()}`;
 
 /** Puts all maps below each other in one picture. The first row is white. */
 export const composePaintAtlas = (
@@ -63,7 +71,9 @@ export const composePaintAtlas = (
         if (!hex) {
           throw new Error(`Paint map "${name}" has no color "${character}"`);
         }
-        const rgb = new Color(hex).getHex(SRGBColorSpace);
+        const rgb = new Color(dim(hex, color.brightness ?? 1)).getHex(
+          SRGBColorSpace
+        );
         pixels.set(
           [rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff],
           (y * width + x) * 4

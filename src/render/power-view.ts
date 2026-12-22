@@ -304,6 +304,7 @@ export class PowerView {
         cryo: frostRing,
         stampede: stampedeRing,
         ignite: igniteRing,
+        brace: basic(ramps.bone[0]),
       },
     };
     this.boltMaterial = new LineBasicMaterial({ color: ramps.volt[1] });

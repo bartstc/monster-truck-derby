@@ -1,6 +1,9 @@
 import { type Tones } from "./mesh-builder";
-import { type Ramps } from "./paint-map";
+import { dim, type Ramps } from "./paint-map";
 
+/** Bunker: the shares of `chrome` for the concrete and for the dark steel. `bone` has brown shadows. */
+export const CONCRETE = 0.6;
+export const GUNMETAL = 0.2;
 /** The materials of the truck. The colors of the body are in the paint maps too. */
 export const createTones = (ramps: Ramps, type: string) => {
   const {
@@ -20,12 +23,14 @@ export const createTones = (ramps: Ramps, type: string) => {
   const frost = type === "frost";
   const mammoth = type === "mammoth";
   const hades = type === "hades";
+  const bunker = type === "bunker";
   const bodies: Record<string, Tones> = {
     thunder: [blue[0], blue[1], blue[2]],
     frost: [blue[1], chrome[1], chrome[1]],
     mammoth: [brown[0], brown[1], brown[2]],
     hades: [ink[0], blood[0], blood[0]],
     junkburner: [teal[0], teal[1], teal[1]],
+    bunker: [ink[0], dim(chrome[0], CONCRETE), dim(chrome[0], CONCRETE)],
   };
   return {
     body: bodies[type],
@@ -35,10 +40,12 @@ export const createTones = (ramps: Ramps, type: string) => {
       ? [brown[1], brown[2], brown[3]]
       : frost
         ? [blue[1], blue[2], chrome[1]]
-        : [navy[2], chrome[0], chrome[1]],
+        : bunker
+          ? [navy[0], navy[1], chrome[0]]
+          : [navy[2], chrome[0], chrome[1]],
     lamp: thunder
       ? [volt[0], volt[1], volt[1]]
-      : mammoth
+      : mammoth || bunker
         ? [hazard[0], hazard[1], hazard[1]]
         : hades
           ? [blood[1], blood[2], blood[3]]

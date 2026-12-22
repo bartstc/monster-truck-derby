@@ -939,6 +939,33 @@ truck.
 - The nozzle and the tilt of the body show the charge. The glow around the truck is gone too, because it was the rest of
   the neon look. The beams of the lamps stay.
 
+## D080 — Bunker with Brace is the defense type
+
+2026-12-22 · Proposed
+
+**Why:** the dev gave the brief for "Bastion". No type had a defense, and a reward for a good reaction is new in the game.
+
+- The name is Bunker, because Bastion is a known game character. Other candidates: Rampart, Holdfast.
+- Brace takes 60% off the ram damage and gives 30% of the blocked damage back. A telegraph of 0.3 s has no protection.
+- Only ram hits count. A crush, a wall, the crusher and fire go past the plates. They are the counters, with the wait.
+- With a shield, only the stronger protection counts. The two never multiply, so the truck is never immune.
+- The returned damage is not a hit. It starts no power, it does not come back a second time, and it leaves 1 HP or more.
+- A blocked punch keeps its knockback and its status, so Thunder, Frost, Mammoth and Hades still work against Bunker.
+- `PowerId` gets `brace`. The `power` event has no new field.
+
+**Look at it again when:** Bunker wins more than 24% of the bot matches, or a match with two of them is slow.
+
+## D082 — A paint color can be a dark share of a ramp color
+
+2026-12-22 · Proposed
+
+**Why:** the light made the concrete of Bunker white.
+
+- A legend entry has an optional `brightness`, and `dim` in `paint-map.ts` does the same for the geometry. The palette pass
+  still maps each pixel to the palette (D041).
+- We rejected `bone` for the concrete. It looked cream in the light and brown in the shadow.
+- We rejected a new gray ramp, because it adds colors to all three palettes.
+
 ## D083 — The ground symbols of the trucks are hidden
 
 2026-12-22 · Accepted

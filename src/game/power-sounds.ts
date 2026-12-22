@@ -1,3 +1,4 @@
+import { braceRecipe } from "@/audio/brace-sound";
 import { cryoRecipe } from "@/audio/cryo-sound";
 import { fullSendRecipe } from "@/audio/full-send-sound";
 import { igniteRecipe } from "@/audio/ignite-sound";
@@ -22,7 +23,7 @@ export interface PowerSoundSpec {
   strikeEndsLoop: boolean;
 }
 
-/** The time of the loop. The telegraph of Ignite is silent, and the loop of Full Send is only its charge. */
+/** The time of the loop. The telegraph of Ignite is silent, the plates of Brace are not, and the loop of Full Send is only its charge. */
 export const loopSecondsOf = (tuning: TruckTuning): number =>
   tuning.ignite?.activeSeconds ??
   tuning.fullSend?.chargeSeconds ??
@@ -56,5 +57,9 @@ export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
   ignite: {
     ...powerSoundsData.ignite,
     recipe: (s) => igniteRecipe(powerSoundsData.ignite, s),
+  },
+  brace: {
+    ...powerSoundsData.brace,
+    recipe: (s) => braceRecipe(powerSoundsData.brace, s),
   },
 };

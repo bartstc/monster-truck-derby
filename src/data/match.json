@@ -45,6 +45,12 @@
       "name": "Hades",
       "power": "Ignite",
       "powerText": "For 5 s, your hits set trucks on fire. A burning truck passes the fire on in a crash."
+    },
+    {
+      "type": "bunker",
+      "name": "Bunker",
+      "power": "Brace",
+      "powerText": "For 3 s, the armor blocks most of each ram and hits back."
     }
   ]
 }

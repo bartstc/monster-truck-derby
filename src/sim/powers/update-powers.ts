@@ -50,6 +50,7 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.cryo) return "cryo";
   if (tuning.stampede) return "stampede";
   if (tuning.ignite) return "ignite";
+  if (tuning.brace) return "brace";
   return undefined;
 };
 
@@ -60,19 +61,24 @@ export const cooldownOf = (tuning: TruckTuning): number =>
     tuning.fullSend ??
     tuning.cryo ??
     tuning.stampede ??
-    tuning.ignite
+    tuning.ignite ??
+    tuning.brace
   )?.cooldownSeconds ?? 0;
+
+/** The telegraph and the active time together. */
+const telegraphedSecondsOf = (
+  power: { telegraphSeconds: number; activeSeconds: number } | undefined
+): number | undefined => power && power.telegraphSeconds + power.activeSeconds;
 
 /** The time from the press to the end of a load, a charge or an active time, in seconds. */
 export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.thunder?.loadSeconds ??
   tuning.cryo?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
-  (tuning.ignite
-    ? tuning.ignite.telegraphSeconds + tuning.ignite.activeSeconds
-    : tuning.fullSend
-      ? tuning.fullSend.chargeSeconds + tuning.fullSend.launchSeconds
-      : 0);
+  telegraphedSecondsOf(tuning.ignite ?? tuning.brace) ??
+  (tuning.fullSend
+    ? tuning.fullSend.chargeSeconds + tuning.fullSend.launchSeconds
+    : 0);
 
 const pushPower = (
   state: Readonly<TruckState>,
@@ -290,6 +296,7 @@ const countDown = (state: TruckState): void => {
  */
 // AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. Full Send has its
 // own step before the physics (`full-send.ts`). Cryo drops trail segments while it is active. The Thunder stun does not end a power.
+// Brace changes the damage, so it works in `resolveHits`. Only its timer runs here.
 // Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (
   trucks: readonly Truck[],

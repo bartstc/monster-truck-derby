@@ -41,6 +41,7 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 - **Unstick** reverses for 1 s. The second try in a row also sends `flip`.
 - **Pickup:** in **charge**, a bot drives to the nearest full pad within 20 m that has a powerup that it needs. It needs a
   shield always, a repair below 30% HP, and a boost below 30% nitro.
+- **Brace** uses the common power rule: the target is near and in front.
 - Not done yet: waypoints, launch lanes and `evade`.
 
 ## Difficulty

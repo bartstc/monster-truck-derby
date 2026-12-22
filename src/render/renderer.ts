@@ -16,6 +16,7 @@ import {
   WebGLRenderer,
 } from "three";
 
+import bunkerPaint from "@/data/truck-paint/bunker.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import frostPaint from "@/data/truck-paint/frost.json";
 import hadesPaint from "@/data/truck-paint/hades.json";
@@ -154,6 +155,8 @@ export interface RenderTuning {
 }
 
 interface TruckPaint {
+  /** The paint areas for the geometries of this type. */
+  atlas: PaintAtlas;
   texture: Texture;
   truck: Material;
   wreck: Material;
@@ -219,8 +222,7 @@ export class Renderer {
   /** The smoke of a wreck rises from the hood. Relative to the chassis. */
   private readonly hood = new Vector3(0.5, 1, 1.2);
   private readonly point = new Vector3();
-  private readonly paintAtlas: PaintAtlas;
-  /** The paint of each truck type. All types have the same maps, so they share the atlas areas. */
+  /** The paint of each truck type. */
   private readonly paints: Record<string, TruckPaint>;
   /** A wreck has the same shape, but darker. */
   private readonly hiddenMaterial: HiddenMaterial;
@@ -372,7 +374,6 @@ export class Renderer {
       this.rain.object
     );
 
-    this.paintAtlas = composePaintAtlas(truckPaint, ramps);
     const thunder = {
       ...truckPaint,
       legend: { ...truckPaint.legend, ...thunderPaint.legend },
@@ -385,8 +386,7 @@ export class Renderer {
       ...truckPaint,
       legend: { ...truckPaint.legend, ...mammothPaint.legend },
     };
-    // AIDEV-NOTE: Frost, Hades and Junkburner have their own maps. They must have the sizes and the order of the default maps, because all
-    // geometries take their paint areas from `paintAtlas`.
+    // AIDEV-NOTE: Most types have their own maps. A type can have extra maps, because each type has its own atlas.
     const hades = {
       legend: { ...truckPaint.legend, ...hadesPaint.legend },
       maps: { ...truckPaint.maps, ...hadesPaint.maps },
@@ -395,12 +395,17 @@ export class Renderer {
       legend: { ...truckPaint.legend, ...junkburnerPaint.legend },
       maps: { ...truckPaint.maps, ...junkburnerPaint.maps },
     };
+    const bunker = {
+      legend: { ...truckPaint.legend, ...bunkerPaint.legend },
+      maps: { ...truckPaint.maps, ...bunkerPaint.maps },
+    };
     this.paints = {
       junkburner: this.createPaint(composePaintAtlas(junkburner, ramps)),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
       frost: this.createPaint(composePaintAtlas(frost, ramps)),
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
       hades: this.createPaint(composePaintAtlas(hades, ramps)),
+      bunker: this.createPaint(composePaintAtlas(bunker, ramps)),
     };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
@@ -471,6 +476,7 @@ export class Renderer {
     };
     // AIDEV-NOTE: The palette pass maps the light result to the nearest palette color (D041).
     return {
+      atlas,
       texture,
       truck,
       wreck,
@@ -481,7 +487,7 @@ export class Renderer {
 
   /**
    * Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a
-   * transition. `activeTicks` is the active time of Ignite or the load time of Stampede, or 0.
+   * transition. `activeTicks` is the active time of Ignite or Brace, or the load time of Stampede, or 0.
    */
   spawnTruck(
     id: EntityId,
@@ -507,7 +513,7 @@ export class Renderer {
       paint.chilled,
       this.glowMaterial,
       this.hiddenMaterial,
-      this.paintAtlas,
+      paint.atlas,
       this.ramps,
       this.tuning.rearGlow,
       groundLight,
@@ -718,9 +724,10 @@ export class Renderer {
     if (power === "fullSend" && owner === this.trucks.keys().next().value) {
       this.followCamera.kick();
     }
-    if (power !== "stampede") return;
     const view = this.trucks.get(owner)?.view;
     if (!view) return;
+    view.bunker?.hit(tick);
+    if (power !== "stampede") return;
     view.mammoth?.hit(tick);
     this.powerParticles.chunks(view, pos, tick * DT);
   }
