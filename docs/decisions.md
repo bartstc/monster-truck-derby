@@ -957,7 +957,7 @@ truck.
 
 ## D081 — Hornet with Sting is the hit-and-run type
 
-2026-12-22 · Proposed
+2026-12-22 · Replaced by D086
 
 **Why:** the dev gave the brief for "Hornet". It rewards the angle of an attack, and no other power does that.
 
@@ -991,7 +991,7 @@ truck.
   the glow around the truck are hidden too.
 - The same switch hides the crackling hex ring around a truck with an active power, and the release rings of the powers
   (`power-view.ts`). Only the shock ring of Thunder stays, because it shows the area of the strike.
-- The beams of the lamps stay. The side arc of Sting around the enemies stays, because it shows where to hit.
+- The beams of the lamps stay. The side arc of the first Sting is removed (D086).
 - We did not remove the code, because the dev wants to find a use for the symbols later.
 - This hides the symbols of D033 and of the later truck decisions.
 
@@ -1023,3 +1023,49 @@ cubes in a tidy curve.
 - The directions of a burst use `Math.random`, because the even spread made a curve. This is only in the render.
 
 **Look at it again when:** the dev plays a match and judges the number and the size of the pieces.
+
+## D086 — Sidestep replaces Sting on Hornet
+
+2026-12-23 · Replaced by D087
+
+**Why:** the dev gave the brief. Sidestep rewards the timing of the player, and no other power avoids a hit.
+
+- The truck slides 4 m sideways in 0.25 s. It is a real slide and not a teleport, so walls and trucks stop it.
+- A hit, a stun or a freeze ends the slide. The end of the slide removes only the slide speed, so the knockback stays.
+- The damage rules stay normal, and the cooldown starts at the press.
+- The tires have no side grip and the drift assist is off in the slide. Without this, the tires brake the slide.
+- The trigger of the bots is 12 m or 0.6 s before contact. With 12 m only, a fast attacker arrives before the reaction time
+  and the slide are over.
+- The reaction time of a bot is only the observation delay. A second delay would add to it.
+- `PowerId` gets `sidestep` instead of `sting`. The `power` event has no new field. `BOT_MATCH_HASH` changed one time, and
+  `GOLDEN_HASH` did not change.
+- 300 bot matches with one truck of each type: Bunker won 52, Thunder 50, Mammoth 46, Hades 38, Junkburner 33, Frost 31 and
+  Hornet 31. 19 matches had no winner. No type is above 24%.
+- In 608 of 1397 slides (44%), the attacker did not hit Hornet in the next second.
+
+**Look at it again when:** Hornet wins more than 24% of the bot matches, or the dev feels that the slide avoids too much.
+
+## D087 — Sting is a short dash to the front
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the brief. The sideways movement of Sidestep felt wrong. A dash to the front helps to escape a hit and
+to land a stronger one.
+
+- The dash adds 18 m/s in 0.1 s, with a limit of 50 m/s. It has no warning time. Above the usual top speed, the truck loses
+  10 m/s each second. The cooldown is 5 s, from the press.
+- The brief had 10 m/s, 42 m/s and 6 s. The dev played it and asked two times for more. At top speed, the first values gave
+  only 7 m/s, and with boost they gave nothing.
+- The brief also asked for a weaker dash than Full Send of Junkburner (16 m/s, 48 m/s, 12 s). This is not true now. Full Send
+  still pushes for a longer time.
+- The first punch in 1 s after the press does 30% more damage, from each side. A punch below 20 damage does not use the bonus,
+  and a crush gets no bonus.
+- The dash is a push in the physics, so walls and trucks stop it. A hit, a wall, a stun or a freeze ends it.
+- The front goes up 8° (render only), and the camera of the player makes the same short zoom kick as for Full Send.
+- Hornet looks like a sports car now: a teardrop roof, an engine cover with slats, a wide grille, a tall diffuser and one flat
+  exhaust pipe in the center. The roof lamps, the tube frame and the air tanks are removed. It has no headlights.
+
+**Rejected:** headlights on the hood. The dev tried four versions, and they were too long or looked like eyes.
+
+**Look at it again when:** the bots get their rules for Sting and 300 bot matches show the wins, or Junkburner feels weak
+next to Hornet.

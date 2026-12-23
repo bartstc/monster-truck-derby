@@ -217,7 +217,7 @@ export class Game {
           stampede?.loadSeconds ??
           fullSend?.launchSeconds ??
           brace?.activeSeconds ??
-          sting?.loadSeconds ??
+          sting?.bonusSeconds ??
           0
       );
       this.renderer.spawnTruck(id, structuredClone(body), type, activeTicks);

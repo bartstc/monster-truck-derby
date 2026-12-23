@@ -27,7 +27,11 @@ import {
   HADES_FLAME_LEAN_RAD,
   HADES_HEAT_STEPS,
 } from "./hades-geometry";
-import { HORNET_EXHAUST, HORNET_FLAME_TURN_RAD } from "./hornet-geometry";
+import {
+  createHornetFlameGeometry,
+  HORNET_EXHAUST,
+  HORNET_FLAME_TURN_RAD,
+} from "./hornet-geometry";
 import { HornetRig } from "./hornet-rig";
 import { JunkburnerRig } from "./junkburner-rig";
 import {
@@ -167,7 +171,7 @@ export class TruckView {
     type: string,
     /**
      * Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time.
-     * Bunker: the active time of Brace. Hornet: the load time of Sting.
+     * Bunker: the active time of Brace. Hornet: the time of the damage bonus of Sting.
      */
     private readonly activeTicks: number
   ) {
@@ -183,7 +187,9 @@ export class TruckView {
       ? createHadesFlameGeometry(size, ramps, atlas)
       : mammoth
         ? createMammothFlameGeometry(ramps, atlas)
-        : createFlameGeometry(size, ramps, atlas, type);
+        : type === "hornet"
+          ? createHornetFlameGeometry(ramps, atlas)
+          : createFlameGeometry(size, ramps, atlas, type);
     const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
     this.geometries = [body, ...wheels, strut, flame, lamps];
 
@@ -351,16 +357,8 @@ export class TruckView {
       );
     }
     if (type === "hornet") {
-      const rig = new HornetRig(size, ramps, atlas, glowMaterial, activeTicks);
-      this.hornet = rig;
-      this.object.add(rig.object);
-      this.dipped.push(
-        bodyMesh,
-        hiddenBody,
-        this.flames,
-        this.brakeLamps,
-        rig.object
-      );
+      this.hornet = new HornetRig(activeTicks);
+      this.dipped.push(bodyMesh, hiddenBody, this.flames, this.brakeLamps);
     }
     if (type === "frost") {
       const fin = createFrostFinGlowGeometry(size, ramps, atlas);
@@ -393,6 +391,11 @@ export class TruckView {
   /** Writes a direction of the model in world space to `out`. No allocation. */
   toWorldDirection(x: number, y: number, z: number, out: Vector3): Vector3 {
     return out.set(x, y, z).applyQuaternion(this.object.quaternion);
+  }
+
+  /** The body and the wheels, for flat copies of the truck. */
+  get shape(): readonly Mesh[] {
+    return this.painted.filter((mesh) => mesh !== this.struts);
   }
 
   private addGlow(geometry: BufferGeometry, material: Material): Mesh {
@@ -450,7 +453,7 @@ export class TruckView {
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
     this.updateBunker(curr, wreck, tick);
-    this.updateHornet(curr, wreck, tick);
+    this.updateHornet(curr.powerTicks, wreck, tick);
   }
 
   /** The body tilts in the charge and at the launch, and it is longer for a moment. The wheels stay on the floor. */
@@ -480,17 +483,12 @@ export class TruckView {
     for (const part of dipped) part.position.y = bunker.dip;
   }
 
-  /** The nose is low and the body trembles while Sting is loaded. The nose jumps up at the release. */
-  private updateHornet(
-    { powerTicks, powerCooldownTicks }: Readonly<TruckState>,
-    wreck: boolean,
-    tick: number
-  ): void {
+  /** The front goes up at the dash. The wheels stay on the floor. */
+  private updateHornet(powerTicks: number, wreck: boolean, tick: number): void {
     const { hornet, dipped } = this;
     if (!hornet) return;
-    hornet.update(powerTicks, powerCooldownTicks, wreck, tick);
+    hornet.update(powerTicks, wreck, tick);
     for (const part of dipped) part.rotation.x = hornet.pitch;
-    hornet.object.position.y = hornet.lift;
   }
 
   /** The body goes down a little at each stomp. The wheels stay on the floor. */
@@ -570,7 +568,6 @@ export class TruckView {
     this.mammoth?.dispose();
     this.junkburner?.dispose();
     this.bunker?.dispose();
-    this.hornet?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
     this.arcs?.dispose();

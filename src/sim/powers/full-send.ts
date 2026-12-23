@@ -1,6 +1,11 @@
 import { DT } from "../constants";
 import { forwardOf } from "../math/vec";
-import { type SimEvent, type TruckState, type Vec3 } from "../types";
+import {
+  type PowerId,
+  type SimEvent,
+  type TruckState,
+  type Vec3,
+} from "../types";
 import { type FullSendTuning, type Truck } from "../vehicle/truck";
 
 const ticks = (seconds: number): number => Math.round(seconds / DT);
@@ -9,19 +14,21 @@ const ticks = (seconds: number): number => Math.round(seconds / DT);
 const forward: Vec3 = { x: 0, y: 0, z: 0 };
 const impulse: Vec3 = { x: 0, y: 0, z: 0 };
 
-/** Full Send starts only when enough wheels touch the ground. The contacts come from the previous tick. */
+/** Full Send and Sting start only when enough wheels touch the ground. The contacts come from the previous tick. */
 export const canCharge = (
   { wheels }: Readonly<TruckState>,
-  { minGroundedWheels }: FullSendTuning
+  { minGroundedWheels }: Pick<FullSendTuning, "minGroundedWheels">
 ): boolean => {
   let contacts = 0;
   for (const wheel of wheels) if (wheel.contact) contacts += 1;
   return contacts >= minGroundedWheels;
 };
 
-const launch = (
+/** Keeps the direction of the nose, starts the cooldown and sends the event. */
+export const launch = (
   state: TruckState,
-  tuning: FullSendTuning,
+  power: PowerId,
+  { cooldownSeconds }: Pick<FullSendTuning, "cooldownSeconds">,
   events: SimEvent[]
 ): void => {
   forwardOf(state.rot, forward);
@@ -29,18 +36,21 @@ const launch = (
   const size = Math.sqrt(x * x + z * z);
   state.launchX = size > 0 ? x / size : 0;
   state.launchZ = size > 0 ? z / size : 0;
-  state.powerCooldownTicks = ticks(tuning.cooldownSeconds);
+  state.powerCooldownTicks = ticks(cooldownSeconds);
   events.push({
     t: "power",
     e: state.id,
-    power: "fullSend",
+    power,
     pos: { ...state.pos },
     radius: 0,
   });
 };
 
 /** One step of the launch. It adds less speed near the limit, and nothing above it. */
-const push = ({ body, state }: Truck, tuning: FullSendTuning): void => {
+export const push = (
+  { body, state }: Truck,
+  tuning: Pick<FullSendTuning, "speedLimit" | "addedSpeed" | "launchSeconds">
+): void => {
   const { launchX, launchZ, vel } = state;
   const { speedLimit } = tuning;
   const along = vel.x * launchX + vel.z * launchZ;
@@ -56,9 +66,9 @@ const push = ({ body, state }: Truck, tuning: FullSendTuning): void => {
 };
 
 /** Slows the truck down to its usual top speed, and then ends the launch. */
-const slowDown = (
+export const slowDown = (
   { body, state, tuning }: Truck,
-  { overspeedDrag }: FullSendTuning
+  { overspeedDrag }: Pick<FullSendTuning, "overspeedDrag">
 ): void => {
   const { vel } = state;
   const speed = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
@@ -101,7 +111,8 @@ export const driveFullSend = (truck: Truck, events: SimEvent[]): void => {
     state.powerTicks = 0;
   }
   if (state.powerTicks > launchTicks) return;
-  if (state.powerTicks === launchTicks) launch(state, fullSend, events);
+  if (state.powerTicks === launchTicks)
+    launch(state, "fullSend", fullSend, events);
   if (state.powerTicks > 0) push(truck, fullSend);
   else if (state.launchX !== 0 || state.launchZ !== 0) {
     slowDown(truck, fullSend);

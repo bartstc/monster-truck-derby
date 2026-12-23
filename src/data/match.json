@@ -56,7 +56,7 @@
       "type": "hornet",
       "name": "Hornet",
       "power": "Sting",
-      "powerText": "The next hit in 4 s: more damage at a side or the rear, and a full boost. The nose is safe."
+      "powerText": "Dash forward. Escape the hit, or land a stronger one."
     }
   ]
 }

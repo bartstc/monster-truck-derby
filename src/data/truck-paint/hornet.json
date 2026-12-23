@@ -33,35 +33,39 @@
     "b": {
       "ramp": "bone",
       "step": 0
+    },
+    "r": {
+      "ramp": "blood",
+      "step": 2
     }
   },
   "maps": {
     "side": [
-      "YYYYYYYYYYYYYYYYYYYkYYYYYYbbbbbbbbbbbYYYYYYkYYYYVVVYYYVVVYYYVVVYYY",
-      "yyyyyyyyyyyyyyyyyyykyyyyyybbbbbbbbbbbyyyyyykyyyVVVyyyVVVyyyVVVyyyy",
-      "yyyyyyyyyyyyyyyyyyykyyyyyybbbbkkkbbbbyyyyyykyyVVVyyyVVVyyyVVVyyyyy",
-      "yyyyyyyyyyyyyyyyyyykyyyyyybbbkbbbkbbbyyyyyykyyVVyyyVVVyyyVVVyyyyyy",
-      "yyyyyyyyyyyyyyyyyyykyyyyyybbbbkkkbbbbyyyyyykyyyyyyyyyyybbbbbbbbbbb",
-      "yyyyyyyyyyyyyyyyyyykyyyyyybbbkbbbkbbbyyyyyykbbbbbbbbbbbvvvvvvvvvvv",
-      "yyyyyyyyyyyyyyyyyyykyyyyyybbbbkkkbbbbbbbbbbkvvvvvvvvvvvvvvvvvvvvvv",
-      "yyyyyyyyyyyyyyyyyyykyybbbbbbbbbbbbbbbvvvvvvkvvvvvvvvvvvvvvvvvvvvvv",
-      "yyyyyyyyyyybbbbbbbbkbbvvvvbbbbbbbbbbbvvvvvvkvvvvvvvvvvvvvvvvvvvvvv",
-      "bbbbbbbbbbbvvvvvvvvkvvvvvvvvvvvvvvvvvvvvvvvkvvvvvvvvvvvvvvvvvvvvvv",
-      "vvvvvvvvvvvvvvvvvvvkvvvvvvvvvvvvvvvvvvvvvvvkvvvvvvvvvvvvvvvvvvvvvv",
-      "vvvvvvvvvvvvvvvvvvvkvvvvvvvvvvvvvvvvvvvvvvvkvvvvvvvvvvvvvvvvvvvvvv"
+      "YYYYYYYYYYYYYYYYYYYkYYYYYYYYYYYYYYYYYYYYbbkkkkkkYYYYYYYYYYYYYYYYYY",
+      "yyyyyyyyyyyyyyyyyyykyyyyyyyyyyyyyyyyyyybbkkkkkkyyyyyyyyyyyyyyyrrrr",
+      "yyyyyyyyyyyyyyyyyyykyyyyyyyyyyyyyyyyyyybkkkkkkyyyyyyyyyyyyyyyyyrrr",
+      "yyyyyyyyyyyyyyyyyyykyyyyyyyyyyyyyyyyyybkkkkkkyyyyyyyyyyyyyyyyyyyrr",
+      "yyyyyyyyyyyyyyyyyyykyyyyyyyyyyyyyyyyybkkkkkkyyyyyyyyyyyyyyyyyyyyyy",
+      "yyyyyyyyyyyyyyyyyyykyyyyyyyyyyyyyyyyybbkkkkkkyyyyyyyyyyyvvvvvvvvvv",
+      "yyyyyyyyyyyyyyyyyyykyyyyyyyybbbbbbbbbbbbkkkkkvvvvvvvvvvvvvvvvvvvvv",
+      "yyyyyyyyyyyyyybbbbbkbbbbbbbbvvvvvvvvvvvvkkkkkkvvvvvvvvvvvvvvvvvvvv",
+      "bbbbbbbbbbbbbbvvvvvvvvvvvvvvvvvvvvvvvvvvvkkkkkkvvvvvvvvvvvvvvvvvvv",
+      "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+      "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+      "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
     ],
     "cabinSide": [
-      "vvvvvvvvvvvvvvvvvvvvvvvvvvvv",
-      "vvvvvvvvvvvvvvvvvvvvvvvvvvvv",
-      "vvvvvvvvvvvvvvvvvvvvvvvvvvvv",
-      "vvvvnnnnNnnnnnvvnnnNnnnnvvvv",
-      "vvvvnnnNnnnnnnvvnnNnnnnnvvvv",
-      "vvvvnnNnnnnnnnvvnNnnnnnnvvvv",
-      "vvvvnNnnnnnnnnvvNnnnnnnnvvvv",
-      "vvvvNnnnnnnnnnvvnnnnnnnnvvvv",
-      "vvvvnnnnnnnnnnvvnnnnnnnnvvvv",
-      "vvvvvvvvvvvvvvvvvvvvvvvvvvvv",
-      "vvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "knnnnnnnnNNnnnnknnnnnnNnnnnk",
+      "knnnnnnnNNnnnnnknnnnnNnnnnnk",
+      "knnnnnnnNNnnnnnknnnnnNnnnnnk",
+      "knnnnnnNNnnnnnnknnnnNnnnnnnk",
+      "knnnnnnNNnnnnnnknnnnNnnnnnnk",
+      "knnnnnNNnnnnnnnknnnNnnnnnnnk",
+      "knnnnnNNnnnnnnnknnnNnnnnnnnk",
+      "knnnnNNnnnnnnnnknnNnnnnnnnnk",
+      "knnnnNNnnnnnnnnknnNnnnnnnnnk",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkk"
     ],
     "windshield": [
       "kkkkkkkkkkkkkkkkkk",
@@ -83,35 +87,35 @@
       "kkkkkkkkkkkkkkkk"
     ],
     "hood": [
-      "vvyyyyyyyVVyyyyyyyvv",
-      "vvyyyyyyVVVVyyyyyyvv",
-      "vvyyyyyVVyyVVyyyyyvv",
-      "vvyyyyVVyyyyVVyyyyvv",
-      "vvyyyVVyyyyyyVVyyyvv",
-      "vvyyVVyyyyyyyyVVyyvv",
-      "vvyVVyyyyyyyyyyVVyvv",
-      "vvVVyyyyyyyyyyyyVVvv",
-      "vvVyyyyyyyyyyyyyyVvv",
-      "vvyyyyyyyyyyyyyyyyvv",
-      "vvyyyyyyyyyyyyyyyyvv",
-      "vvyyyyyyyyyyyyyyyyvv"
+      "yyyyyyyyvvvvyyyyyyyy",
+      "yyyyyyyyvvvvyyyyyyyy",
+      "yyyyyyyyvvvvyyyyyyyy",
+      "yyykyyyyvvvvyyyykyyy",
+      "yyykkyyyvvvvyyykkyyy",
+      "yyykkkyyvvvvyykkkyyy",
+      "yyykkkkyvvvvykkkkyyy",
+      "yyyykkkyvvvvykkkyyyy",
+      "yyyyyyyyvvvvyyyyyyyy",
+      "yyyyyyyyvvvvyyyyyyyy",
+      "yyyyyyyyvvvvyyyyyyyy",
+      "yyyyyyyyvvvvyyyyyyyy"
     ],
     "front": [
-      "vvkkkkkvvvvvvvvkkkkkvv",
-      "kkkkkkkkkkkkkkkkkkkkkk",
-      "kkbbbbbkkkkkkkkbbbbbkk",
-      "kkbbbbbkkkkkkkkbbbbbkk",
-      "kkbbbbbkkkkkkkkbbbbbkk",
-      "vvkkkkkvvvvvvvvkkkkkvv"
+      "yyyyyyyyyyyyyyyyyyyyyy",
+      "yyykkkkkkkkkkkkkkkkyyy",
+      "ykkvkvkvkvkkvkvkvkvkky",
+      "kkvkvkvkvkvvkvkvkvkvkk",
+      "kkkvkvkvkvkkvkvkvkvkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk"
     ],
     "rear": [
       "yyyyyyyyyyyyyyyyyyyyyy",
-      "yyyyyyyyyyyyyyyyyyyyyy",
-      "vvvvvvvkkkkkkkkvvvvvvv",
-      "vvvvvvvkkkkkkkkvvvvvvv",
-      "vvvvvvvkkkkkkkkvvvvvvv",
-      "vvvvvvvkkkkkkkkvvvvvvv",
-      "vvvvvvvvvvvvvvvvvvvvvv"
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "kkkvvvvvvvvvvvvvvvvkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkk"
     ],
     "roof": [
       "yyyyyyvvvvyyyyyy",

@@ -120,7 +120,7 @@ export interface TruckState {
   stunTicks: number;
   /** Ticks until a new stun can start. It includes the current stun. */
   stunImmuneTicks: number;
-  /** The horizontal direction of Full Send. Both are 0 when the truck is not above its top speed because of a launch. */
+  /** The horizontal direction of Full Send or Sting. Both are 0 when no launch and no overspeed is active. */
   launchX: number;
   launchZ: number;
   /** Ticks until the slow ends. The engine has `1 - slowShare` of its force and top speed. */

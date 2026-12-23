@@ -108,20 +108,20 @@
   "sting": {
     "volume": 0.9,
     "duck": {
-      "db": 5,
-      "seconds": 0.3
+      "db": 3,
+      "seconds": 0.15
     },
-    "crash": true,
-    "strikeEndsLoop": true,
+    "crash": false,
+    "strikeEndsLoop": false,
     "takes": {
-      "loop": 2,
+      "loop": 0,
       "strike": 3
     },
     "fadeSeconds": 0.1,
     "hearingMeters": 30,
     "farLoudness": 0.25,
-    "loopPeakDb": -7,
+    "loopPeakDb": -9,
     "strikePeakDb": -1,
-    "strikeDb": 3
+    "strikeDb": 0
   }
 }

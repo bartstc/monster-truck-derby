@@ -143,7 +143,7 @@ export class Garage {
           tuning.stampede?.loadSeconds ??
           tuning.fullSend?.launchSeconds ??
           tuning.brace?.activeSeconds ??
-          tuning.sting?.loadSeconds ??
+          tuning.sting?.bonusSeconds ??
           0) / DT
       )
     );
@@ -225,7 +225,7 @@ export class Garage {
     // Full Send has its launch before the end, then the overspeed, and a cooldown until shortly before the next charge.
     // Brace shows one blocked hit while the plates are closed.
     const releaseSeconds =
-      fullSend?.chargeSeconds ??
+      (sting ? 0 : fullSend?.chargeSeconds) ??
       (brace ? brace.telegraphSeconds + BLOCK_SECONDS : loadSeconds);
     const released = phase >= releaseSeconds;
     for (const state of [this.prev, this.curr]) {
@@ -257,8 +257,8 @@ export class Garage {
     if (tuning.ignite) return;
     const radius = tuning.thunder?.radius ?? tuning.stampede?.radius ?? 0;
     const { pos } = this;
-    // The contact of Brace and Sting is at the nose.
-    const reach = brace || sting ? tuning.body.halfLength : 0;
+    // The contact of Brace is at the nose.
+    const reach = brace ? tuning.body.halfLength : 0;
     pos.x = truck.pos.x + Math.sin(yaw) * reach;
     pos.y = truck.pos.y;
     pos.z = truck.pos.z + Math.cos(yaw) * reach;

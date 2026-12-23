@@ -37,6 +37,7 @@ import { type TruckTuning } from "@/sim/vehicle/truck";
 
 import { ArenaView, type StructureColors } from "./arena-view";
 import { ART_H, ART_W, integerScale } from "./art-resolution";
+import { DashCopies } from "./dash-copies";
 import { ExhaustSmoke, type SmokeTuning } from "./exhaust-smoke";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
 import { Ground, type WetFloorTuning } from "./ground";
@@ -80,6 +81,8 @@ import { TireTracks, type TrackTuning } from "./tire-tracks";
 import { type RearGlowTuning, TruckView } from "./truck-view";
 import { WreckFire, type WreckFireTuning } from "./wreck-fire";
 
+/** The index of the first rear wheel. */
+const REAR_WHEEL = 2;
 const SHADOW_MAP_SIZE = 1024;
 /** The shares of the HP where panels fly off. */
 const DAMAGE_STAGES = [0.5, 0.25, 0];
@@ -173,6 +176,8 @@ interface TruckEntry {
   /** The number of HP limits that the truck passed. Each one throws panels. */
   stage: number;
   size: TruckTuning["body"];
+  /** Hornet only. */
+  copies?: DashCopies;
 }
 
 /** Owns the scene and the passes. The order of the passes is in `drawPixelated`. */
@@ -496,7 +501,8 @@ export class Renderer {
 
   /**
    * Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a
-   * transition. `activeTicks` is the active time of Ignite or Brace, or the load time of Stampede or Sting, or 0.
+   * transition. `activeTicks` is the active time of Ignite or Brace, the load time of Stampede, the time of the damage
+   * bonus of Sting, or 0.
    */
   spawnTruck(
     id: EntityId,
@@ -531,7 +537,17 @@ export class Renderer {
     );
     const { ramps } = this;
     const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
-    this.trucks.set(id, { view, size, groundLight, hpBar, stage: 0 });
+    const copies =
+      type === "hornet"
+        ? new DashCopies(
+            view.object,
+            view.shape,
+            ramps.violet[2],
+            this.followCamera.gridCell
+          )
+        : undefined;
+    if (copies) this.scene.add(copies.object);
+    this.trucks.set(id, { view, size, groundLight, hpBar, stage: 0, copies });
     this.scene.add(view.object, hpBar.object);
     this.notReflected.push(hpBar.object);
     this.rearGlows.push(view.rearGlow);
@@ -561,10 +577,13 @@ export class Renderer {
       const entry = this.trucks.get(truck.id);
       if (!entry) continue;
 
-      const { view, size } = entry;
+      const { view, size, copies } = entry;
       view.update(prev.trucks[i], truck, alpha, curr.tick);
+      copies?.update(view.hornet?.dashing ?? false, curr.tick);
       this.tracks.update(truck, size, curr.tick);
       if (view.junkburner?.kicking) this.scorch.update(truck, size, curr.tick);
+      else if (view.hornet?.dashing)
+        this.scorch.update(truck, size, curr.tick, REAR_WHEEL);
       else this.scorch.stop(truck.id);
       if (truck.hp > 0) this.smoke.emit(truck, view.exhaust, curr.tick);
       this.showDamage(entry, truck, seconds, curr.tick);
@@ -730,14 +749,13 @@ export class Renderer {
     this.powerView.strike(power, pos, radius, tick * DT);
     this.powerParticles.release(power, pos, radius, tick * DT);
     // The first truck is the player.
-    if (power === "fullSend" && owner === this.trucks.keys().next().value) {
+    const dash = power === "fullSend" || power === "sting";
+    if (dash && owner === this.trucks.keys().next().value) {
       this.followCamera.kick();
     }
     const view = this.trucks.get(owner)?.view;
     if (!view) return;
     view.bunker?.hit(tick);
-    view.hornet?.hit(tick);
-    if (power === "sting") this.powerParticles.vent(view, tick * DT);
     if (power !== "stampede") return;
     view.mammoth?.hit(tick);
     this.powerParticles.chunks(view, pos, tick * DT);
@@ -797,6 +815,8 @@ export class Renderer {
     entry.hpBar.dispose();
     this.groundLights.remove(entry.groundLight.object);
     this.rearGlows.splice(this.rearGlows.indexOf(entry.view.rearGlow), 1);
+    if (entry.copies) this.scene.remove(entry.copies.object);
+    entry.copies?.dispose();
     entry.view.dispose();
     this.trucks.delete(id);
   }

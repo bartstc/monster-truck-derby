@@ -13,6 +13,7 @@ import { type Truck, type TruckTuning } from "../vehicle/truck";
 
 import { canCharge } from "./full-send";
 import { applyFire, igniteTrucks } from "./ignite";
+import { stopDash } from "./sting";
 
 const ticks = (seconds: number): number => Math.round(seconds / DT);
 
@@ -77,7 +78,7 @@ export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.thunder?.loadSeconds ??
   tuning.cryo?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
-  tuning.sting?.loadSeconds ??
+  tuning.sting?.bonusSeconds ??
   telegraphedSecondsOf(tuning.ignite ?? tuning.brace) ??
   (tuning.fullSend
     ? tuning.fullSend.chargeSeconds + tuning.fullSend.launchSeconds
@@ -107,7 +108,8 @@ export const startPower = (
   const power = powerOf(tuning);
   if (!power || !command.power) return;
   if (state.powerTicks > 0 || state.powerCooldownTicks > 0) return;
-  if (tuning.fullSend && !canCharge(state, tuning.fullSend)) return;
+  const grounded = tuning.fullSend ?? tuning.sting;
+  if (grounded && !canCharge(state, grounded)) return;
   state.powerTicks = ticks(activeSecondsOf(tuning));
   // Cryo starts at once. The event shows the start.
   if (power === "cryo") pushPower(state, power, 0, events);
@@ -299,7 +301,8 @@ const countDown = (state: TruckState): void => {
  */
 // AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. Full Send has its
 // own step before the physics (`full-send.ts`). Cryo drops trail segments while it is active. The Thunder stun does not end a power.
-// Brace and Sting change the damage, so they work in `resolveHits`. Only their timers run here.
+// Brace changes the damage, so it works in `resolveHits`. Only its timers run here. The dash of Sting has its
+// own step before the physics (`sting.ts`), and a hit or a wall ends it here.
 // Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (
   trucks: readonly Truck[],
@@ -312,7 +315,10 @@ export const updatePowers = (
   const count = events.length;
   for (let i = 0; i < count; i++) {
     const event = events[i];
+    if (event.t === "wallHit") stopDash(trucks[event.e - 1]);
     if (event.t !== "hit") continue;
+    stopDash(trucks[event.a - 1]);
+    stopDash(trucks[event.b - 1]);
     const attacker = trucks[event.a - 1];
     if (attacker.state.powerTicks === 0) continue;
     const { thunder, cryo, stampede } = attacker.tuning;
@@ -346,10 +352,10 @@ export const updatePowers = (
       }
     }
     if (state.powerTicks > 0) continue;
-    // The cooldown of Full Send starts at its launch.
-    if (tuning.fullSend) continue;
+    // The cooldown of Full Send starts at its launch, and the cooldown of Sting at the press.
+    if (tuning.fullSend ?? tuning.sting) continue;
     // The load time ends without a hit, or the active time ends.
-    const loaded = tuning.thunder ?? tuning.stampede ?? tuning.sting;
+    const loaded = tuning.thunder ?? tuning.stampede;
     state.powerCooldownTicks = ticks(
       loaded
         ? loaded.cooldownSeconds * loaded.missCooldownShare

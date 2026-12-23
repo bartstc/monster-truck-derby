@@ -216,30 +216,32 @@ A rolling block of concrete. Role: defense. It wins when the enemy attacks at th
 
 ## Hornet (`hornet`) — built
 
-A light desert racer with a tube frame. Role: hit and run (D081).
+A light sports car on large wheels. Role: hit and run (D087).
 
-- **Power: Sting.** The next punch in 4 s into the side or the rear does 50% more damage and fills the boost.
-- **Cooldown:** 10 s after a punch, and 50% of it after a load time without a punch.
-- **Limits:** a punch into the front (within 45° of the nose of the target) is normal, but uses the power. A crush gets no bonus.
-- **Weakness:** very light, so a front crash hurts it. A target that turns its nose to it is safe from the bonus.
+- **Power: Sting.** A dash to the front: +18 m/s in 0.1 s, up to 50 m/s, without a warning. Above the usual top speed, the
+  truck loses 10 m/s each second. The first punch in 1 s after the press does 30% more damage, from each side.
+- **Cooldown:** 5 s, from the press. A hit or a miss does not change it.
+- **Limits:** at least 2 wheels must touch the ground. A stunned or frozen truck cannot use it, and fire continues to burn.
+  Walls and trucks stop the dash. A punch below 20 damage does not use the bonus, and a crush gets no bonus.
+- **Weakness:** very light, so each hit that it does not avoid hurts it. Hornet can be hit in the dash.
 - **Tuning:** 2500 kg, 35 m/s and 16500 N for each rear wheel.
-- **Look** (`hornet-geometry.ts`): amber and yellow paint over a dark violet sill, with a thin light line between them. A
-  thick tube frame, a spare wheel at the rear, two air tanks on the bed, a short front spoiler, a low hood scoop and four
-  round roof lamps (idea 3 of "Truck Detail Ideas"). The form is streamlined: a low nose, a low roof, a flat windshield and a long
-  slope from the roof to the tail. Two pale exhaust pipes turn up at the rear, and the nitro flames follow them. A rear spoiler on two end plates, a diagonal brace in the frame, the race number 8 on
-  the doors, violet slashes at the rear and one chevron on the hood. It has no flag, because a thin part flickers.
-  - Idle: a band of light runs along the tanks while Sting is ready. The tanks are dark in the cooldown.
+- **Look** (`hornet-geometry.ts`): amber and yellow paint over a dark violet sill, with a violet stripe over the hood and the
+  roof. The form is streamlined: a low nose, a teardrop roof and an engine cover with dark slats that goes to the tail in one
+  line. A wide dark grille between two yellow corners, a splitter, dark intakes behind the doors, a rear wing on two struts and
+  a tall diffuser with four yellow fins. One flat, wide exhaust pipe in the center turns up, and the nitro flame follows it.
+  It has no headlights and no roof lamps.
   - Wheels: a dark violet rim with an amber ring, and 8 narrow paddles.
-  - Tail lights: two high, narrow red lamps.
-  - Ground symbol: three arcs that turn fast, with a thick head and a thin tail. They are brighter while Sting is loaded.
-- **Power look** (`HornetRig`): the roof lamps start one after the other, and then a dark lamp runs from side to side. Three
-  bands of light on each tank show the time that is left. The nose is low and trembles. At the hit, air jets come out at the
-  rear and the nose jumps.
+  - Tail lights: two wide red lamps that become thin to the center and continue around the corner.
+  - Ground symbol: three arcs that turn fast, with a thick head and a thin tail. It is hidden (D083).
+- **Power look** (`HornetRig`, `DashCopies`): the front goes up 8° for 0.15 s, only in the render. Three flat `violet` copies
+  stay behind the truck and fade in 0.25 s. The rear wheels leave two short marks and a small puff of dust. The camera of the
+  player makes a short zoom kick.
 
 ## Truck Detail Ideas
 
 These are ideas of the dev. Idea 4 is built on Mammoth with horizontal pipes. Hades gets the version with pipes that
-bend up. Hornet has idea 3. The dev keeps ideas 1, 2 and 5 for the next trucks.
+bend up. No type has idea 3 now, because the dev removed the roof lamps of Hornet (D087). The dev keeps ideas 1, 2 and 5
+for the next trucks.
 
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
@@ -259,11 +261,11 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 
 ## Power Implementation
 
-`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `brace.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. The numbers are in the power field of each file in
+`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `brace.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. `sting.ts` also has the dash of Hornet. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
-- **Timers.** `powerTicks` counts the load (Thunder, Stampede, Sting), the charge and then the launch (Full Send), or the active
-  time (Cryo, and Ignite and Brace with their telegraph).
+- **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge and then the launch (Full Send), or the active
+  time (Cryo, and Ignite and Brace with their telegraph). For Sting, it counts the time of the bonus, and the dash is its first part.
 - **Full Send.** `full-send.ts` has the charge, the launch and the overspeed. `launchX` and `launchZ` keep the direction
   from the launch until the truck is at its usual top speed again. The boost gives no start impulse in this time.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.

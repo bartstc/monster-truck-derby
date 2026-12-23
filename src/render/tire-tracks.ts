@@ -86,11 +86,12 @@ export class TireTracks {
     this.object.receiveShadow = true;
   }
 
-  /** Adds quads for the wheels that touch the ground. */
+  /** Adds quads for the wheels that touch the ground, from the wheel with the index `first`. */
   update(
     truck: Readonly<TruckState>,
     size: TruckTuning["body"],
-    tick: number
+    tick: number,
+    first = 0
   ): void {
     this.uniforms.uNow.value = tick * DT;
     this.uniforms.uFadeSeconds.value = this.tuning.fadeSeconds;
@@ -98,7 +99,7 @@ export class TireTracks {
     const { rotation, point, along, side } = this;
     const trails = this.trailsOf(truck.id);
     rotation.set(truck.rot.x, truck.rot.y, truck.rot.z, truck.rot.w);
-    for (let i = 0; i < trails.length; i++) {
+    for (let i = first; i < trails.length; i++) {
       const trail = trails[i];
       const wheel = truck.wheels[i];
       if (!wheel.contact) {
