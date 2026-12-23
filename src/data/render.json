@@ -126,6 +126,13 @@
       "speed": 20,
       "releaseCount": 12
     },
+    "dash": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 0.4,
+      "blockSize": 0.4,
+      "speed": 4,
+      "releaseCount": 8
+    },
     "steam": {
       "intervalSeconds": 1,
       "lifeSeconds": 0.6,

@@ -69,18 +69,18 @@ const CABIN = [
   [-0.45, 1.42],
   [-0.75, 0.79],
 ] as const;
-/** Hornet: a low roof, a flat windshield and a long rear slope over the front of the bed. */
+/** Hornet: a low, round roof far to the front. The engine cover continues it to the tail. */
 const HORNET_CABIN = [
-  [1.35, 0.76],
-  [0.4, 1.24],
-  [0.1, 1.32],
-  [-0.25, 1.33],
-  [-0.6, 1.26],
+  [1.55, 0.76],
+  [0.6, 1.17],
+  [0.2, 1.28],
+  [-0.2, 1.31],
+  [-0.55, 1.28],
   [-1.25, 0.79],
 ] as const;
 /** How much lower the hood is at the nose, in model meters. */
 const HOOD_SLOPE = 0.1;
-const HORNET_HOOD_SLOPE = 0.24;
+const HORNET_HOOD_SLOPE = 0.3;
 
 const { z: HALF } = MODEL_HALF_SIZE;
 const COWL_Z = 0.95;
@@ -188,7 +188,7 @@ const addFront = (
   });
   mesh.cap(sections[0], tones.body[0], 1);
   const z = HALF + 0.02;
-  const top = hornet ? 0.4 : 0.5;
+  const top = hornet ? 0.37 : 0.5;
   mesh.picture(
     [
       [-0.76, 0.1, z],
@@ -311,7 +311,8 @@ const addBed = (
   mesh: MeshBuilder,
   tones: TruckTones,
   shoulder: Surface,
-  wheelZ: number
+  wheelZ: number,
+  type: string
 ): void => {
   const sections = range(BED_Z, -HALF, 11).map((z) => {
     const { outline } = bodySection(z, wheelZ, 0.8);
@@ -342,6 +343,8 @@ const addBed = (
     ],
     "rear"
   );
+  // Hornet has a closed engine cover.
+  if (type === "hornet") return;
   // Roll cage
   mesh.mirroredTube([0.62, 1.4, -0.5], [0.7, 0.72, -2], 0.06, tones.chrome);
   mesh.mirroredTube([0.66, 1.08, -1.2], [0.7, 0.5, -0.85], 0.05, tones.chrome);
@@ -395,8 +398,8 @@ export const createBodyGeometry = (
   addFront(mesh, zones.front, shoulder(zones.front), wheelZ, type);
   addDoors(mesh, zones.cabin, shoulder(zones.cabin), wheelZ);
   addCabin(mesh, zones.cabin, shoulder(zones.cabin), type);
-  addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ);
-  addBumpers(mesh, tones);
+  addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ, type);
+  if (type !== "hornet") addBumpers(mesh, tones);
   // The other types have their own pipes.
   if (!hades && type !== "mammoth" && type !== "hornet") {
     addExhausts(mesh, tones);
@@ -530,7 +533,7 @@ const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
         deep: true,
       };
     }
-    // Hornet: a dark violet rim with a thin amber ring, and narrow paddles for sand
+    // Hornet: a dark violet rim with a thin yellow ring, and narrow paddles for sand
     case "hornet":
       return {
         hub: violet[0],
@@ -794,8 +797,7 @@ export const createFlameGeometry = (
       : [cyan[2], magenta[2], magenta[1]];
   const mesh = new MeshBuilder(atlas);
   const x = exhaustX(size);
-  // The view moves the flames of Hornet to its pipes and turns them up.
-  const y = type === "hornet" ? 0 : exhaustY(size);
+  const y = exhaustY(size);
   // Blocks with clear steps look like pixel art. The last one is a separate spark.
   const steps = [
     { from: 0, to: 0.22, half: 0.16, color: base },

@@ -99,12 +99,14 @@
     "cooldownSeconds": 3
   },
   "sting": {
-    "loadSeconds": 4,
-    "cooldownSeconds": 10,
-    "missCooldownShare": 0.5,
+    "launchSeconds": 0.1,
+    "addedSpeed": 18,
+    "speedLimit": 50,
+    "overspeedDrag": 10,
+    "bonusSeconds": 1,
+    "damageFactor": 1.3,
     "minDamage": 20,
-    "damageFactor": 1.5,
-    "frontDot": 0.7071,
-    "boostRefill": 1
+    "cooldownSeconds": 5,
+    "minGroundedWheels": 2
   }
 }

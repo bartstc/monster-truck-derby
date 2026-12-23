@@ -18,7 +18,7 @@ export interface PowerSoundSpec {
   /** `seconds` is the time of the loop (`loopSecondsOf`). */
   recipe: (seconds: number) => PowerRecipe;
   duck: { db: number; seconds: number };
-  /** False for Full Send: its launch is not a hit. */
+  /** False for Full Send and Sting: they are not a hit. */
   crash: boolean;
   /** False when the loop continues after a punch (Ignite). */
   strikeEndsLoop: boolean;
@@ -65,6 +65,6 @@ export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
   },
   sting: {
     ...powerSoundsData.sting,
-    recipe: (s) => stingRecipe(powerSoundsData.sting, s),
+    recipe: () => stingRecipe(powerSoundsData.sting),
   },
 };

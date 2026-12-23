@@ -3,5 +3,5 @@
 // driving values in src/data/ changes them. Node (`determinism.test.ts`) and the browsers (`e2e/determinism.spec.ts`) both check them.
 export const GOLDEN_HASH = "1554d3e07ddbed0402e37ec99676979b";
 /** The MD5 of `runBotMatch(BOT_MATCH.seed, BOT_MATCH.ticks).material`: 8 bots, all types and powers. */
-export const BOT_MATCH_HASH = "1754c96fb5fe8c1d1643200b42349ec0";
+export const BOT_MATCH_HASH = "a0eb5fef3c67c2a2423acfaf842b7f32";
 export const BOT_MATCH = { seed: 7, ticks: 1800 };

@@ -4,7 +4,6 @@ import {
   type PowerSoundTuning,
 } from "./power-sound";
 import {
-  along,
   bandClick,
   createSamples,
   dbGain,
@@ -23,97 +22,94 @@ import {
   whiteNoise,
 } from "./power-synth";
 
-/** Sting: a low turbine that rises by one octave, with a hollow whistle and air. It trembles faster to the end. */
-const renderLoop = (sampleRate: number, seconds: number): Samples => {
-  const samples = createSamples(sampleRate, seconds);
-  // The body: two saws that are close together, without their high part
-  const from = rand(78, 84);
-  for (const detune of [1, 1.012]) {
-    const hz = from * detune;
-    const saw = sweep(sampleRate, seconds, hz, hz * 2, seconds, "saw");
-    mixInto(samples, saw, sampleRate, 0, 0.5);
-  }
-  const body = drive(
-    normalize(filter(samples, sampleRate, "lowpass", 480)),
-    2.5
-  );
-  // The whistle stays below 700 Hz, so that it is not thin.
-  const whistle = wander(
-    sweep(sampleRate, seconds, 330, 660, seconds, "triangle"),
-    sampleRate,
-    7,
-    4
-  );
-  mixInto(body, whistle, sampleRate, 0, dbGain(-11));
-  const air = sweepFilter(
-    whiteNoise(sampleRate, seconds),
-    sampleRate,
-    "bandpass",
-    350,
-    1000,
-    seconds,
-    1.2
-  );
-  mixInto(body, normalize(air), sampleRate, 0, dbGain(-10));
-  let phase = 0;
-  for (let i = 0; i < body.length; i++) {
-    const t = i / sampleRate;
-    phase += along([8, 15], t / seconds) / sampleRate;
-    const tremble = 0.8 + 0.2 * Math.sin(2 * Math.PI * phase);
-    body[i] *=
-      tremble * Math.min(1, t / 0.08) * dbGain(along([-5, 0], t / seconds));
-  }
-  return body;
-};
+const SECONDS = 0.35;
+/** The center of the whip rises to its top, and then it falls. In Hz and s. */
+const WHIP_HZ = [800, 4000, 1200] as const;
+const RISE_SECONDS = 0.07;
+const FALL_SECONDS = 0.2;
 
-/** The release: a short dry crack with a low punch, then a fast burst of air whose pitch falls. */
-const renderStrike = (sampleRate: number): Samples => {
-  const samples = createSamples(sampleRate, 0.6);
-  const crack = createSamples(sampleRate, 0.3);
-  mixInto(
-    crack,
-    normalize(bandClick(sampleRate, 0.012, rand(800, 1000), 0.8)),
-    sampleRate,
-    0
+/** A band of noise whose center moves, with a level that follows it. */
+const air = (
+  sampleRate: number,
+  seconds: number,
+  fromHz: number,
+  toHz: number
+): Samples =>
+  normalize(
+    sweepFilter(
+      whiteNoise(sampleRate, seconds),
+      sampleRate,
+      "bandpass",
+      fromHz,
+      toHz,
+      seconds,
+      1.4
+    )
   );
-  mixInto(crack, thump(sampleRate, 170, 58, 0.03, 0.001, 0.05), sampleRate, 0);
-  mixInto(samples, drive(normalize(crack), 4), sampleRate, 0);
-  const air = sweepFilter(
-    whiteNoise(sampleRate, 0.5),
-    sampleRate,
-    "bandpass",
-    1500,
-    380,
-    0.3,
-    0.9
-  );
+
+/** The air whip: it swells up to the top, and then it dies away. */
+const whip = (sampleRate: number): Samples => {
+  const samples = createSamples(sampleRate, SECONDS);
+  const rise = air(sampleRate, RISE_SECONDS, WHIP_HZ[0], WHIP_HZ[1]);
+  for (let i = 0; i < rise.length; i++) rise[i] *= (i / rise.length) ** 2;
+  const fall = air(sampleRate, FALL_SECONDS, WHIP_HZ[1], WHIP_HZ[2]);
+  mixInto(samples, rise, sampleRate, 0);
   mixInto(
     samples,
-    envelope(normalize(air), sampleRate, 0.012, 0.09),
+    envelope(fall, sampleRate, 0.002, 0.06),
     sampleRate,
-    0.025,
-    dbGain(-3)
+    RISE_SECONDS
   );
   return samples;
 };
 
-/** Sting: the loop plays while the hit is loaded. The strike plays on the crash of a hit from the side or the rear. */
-export const stingRecipe = (
-  tuning: Readonly<PowerSoundTuning>,
-  seconds: number
-): PowerRecipe =>
-  recipeOf(
-    tuning,
-    (rate) =>
-      fadeOut(
-        normalize(renderLoop(rate, seconds), tuning.loopPeakDb),
-        rate,
-        0.03
-      ),
-    (rate) =>
-      fadeOut(
-        normalize(drive(normalize(renderStrike(rate)), 2), tuning.strikePeakDb),
-        rate,
-        0.05
-      )
+/** The tires: a rough tone in the band 1.5-3 kHz, so that it is a chirp and not a whine. */
+const tires = (sampleRate: number): Samples => {
+  const seconds = 0.16;
+  const tone = sweep(
+    sampleRate,
+    seconds,
+    rand(2500, 2900),
+    rand(1500, 1700),
+    seconds,
+    "triangle"
+  );
+  wander(tone, sampleRate, 90, 5);
+  const rub = filter(
+    whiteNoise(sampleRate, seconds),
+    sampleRate,
+    "bandpass",
+    2100,
+    1.5
+  );
+  mixInto(tone, normalize(rub), sampleRate, 0, 0.8);
+  return envelope(normalize(tone), sampleRate, 0.008, 0.045);
+};
+
+/** The low layer: the body of the truck moves, so the sound is thick and not only air. */
+const renderStrike = (sampleRate: number): Samples => {
+  const samples = createSamples(sampleRate, SECONDS);
+  const low = createSamples(sampleRate, SECONDS);
+  mixInto(low, thump(sampleRate, 150, 55, 0.08, 0.004, 0.06), sampleRate, 0);
+  mixInto(
+    low,
+    normalize(bandClick(sampleRate, 0.01, rand(300, 400), 0.8)),
+    sampleRate,
+    0,
+    dbGain(-6)
+  );
+  mixInto(samples, drive(normalize(low), 3), sampleRate, 0);
+  mixInto(samples, whip(sampleRate), sampleRate, 0, dbGain(-1));
+  mixInto(samples, tires(sampleRate), sampleRate, 0.02, dbGain(-9));
+  return samples;
+};
+
+/** Sting: one short sound at the press, and no loop. */
+export const stingRecipe = (tuning: Readonly<PowerSoundTuning>): PowerRecipe =>
+  recipeOf(tuning, undefined, (rate) =>
+    fadeOut(
+      normalize(drive(normalize(renderStrike(rate)), 1.5), tuning.strikePeakDb),
+      rate,
+      0.04
+    )
   );

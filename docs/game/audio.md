@@ -122,8 +122,9 @@ The randomness here uses `Math.random`, never the generator of the sim.
     the power is ready, and a burner that goes out when a stun or a freeze stops the charge.
   - **Brace (Bunker, D080):** the loop has a steel slide in the telegraph, two lock clanks, a low hum and a clank at the end. The
     strike layer is a deep bell of thick steel at a blocked hit. It does not stop the loop. All parts are synthetic.
-  - **Sting (Hornet, D081):** the loop is a low turbine that rises and trembles. The strike layer is a dry crack, a low punch
-    and a short air burst, and it stops the loop. All parts are synthetic.
+  - **Sting (Hornet, D087):** it has no loop. The one sound of 0.35 s plays at the press: an air whip from 800 to 4000 to
+    1200 Hz, a short tire chirp at 1.5–3 kHz and a low layer below them. The engine ducks 3 dB for 0.15 s. All parts are
+    synthetic.
   - **Burning trucks:** [burning-sound.ts](../../src/audio/burning-sound.ts) plays a quiet crackle on each burning
     truck for the full time of its fire. It is quieter with the distance, and silent from 30 m. The values are in
     `src/data/burning-sound.json`.

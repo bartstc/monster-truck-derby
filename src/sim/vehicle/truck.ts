@@ -143,18 +143,24 @@ export interface BraceTuning {
   minDamage: number;
 }
 
-/** Sting: the next punch at the side or the rear in the load time gives more damage and fills the boost. */
+/** Sting: a small dash in the direction of the nose, and more damage for the first punch after it. */
 export interface StingTuning {
-  loadSeconds: number;
-  cooldownSeconds: number;
-  missCooldownShare: number;
-  /** A hit with less damage, before the bonus, does not use the power. */
-  minDamage: number;
+  /** The time of the dash. */
+  launchSeconds: number;
+  /** In m/s. The dash adds it in `launchSeconds`, but never above `speedLimit`. */
+  addedSpeed: number;
+  speedLimit: number;
+  /** In m/s². It slows the truck down to its usual top speed. */
+  overspeedDrag: number;
+  /** From the press. */
+  bonusSeconds: number;
+  /** The damage of the first punch in `bonusSeconds` is multiplied by it. */
   damageFactor: number;
-  /** The cosine of the angle at the nose of the target. A punch from inside this cone is a front hit. */
-  frontDot: number;
-  /** The share of the full boost that a sting adds. */
-  boostRefill: number;
+  /** A punch with less damage, before the bonus, does not use the bonus. */
+  minDamage: number;
+  /** From the press. */
+  cooldownSeconds: number;
+  minGroundedWheels: number;
 }
 
 /** Full Send: a short charge, then a launch in the direction of the nose. */

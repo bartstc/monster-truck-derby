@@ -44,6 +44,8 @@ export interface PowerParticlesTuning {
   dirt: ParticleTuning;
   /** Mammoth: steam from the front at the start and at a miss. `releaseCount` is for one burst. */
   steam: ParticleTuning;
+  /** Hornet: the dust behind the rear tires at the dash of Sting. */
+  dash: ParticleTuning;
 }
 
 /** The first ids of the trail emitters, so that they do not share a timer with a truck. */
@@ -52,13 +54,10 @@ const FROZEN_ID = 500;
 /** The second and third emitters of a loaded truck. */
 const JET_ID = 2000;
 const SMOKE_ID = 2500;
-/** Hornet: the time between two wisps of a loaded truck. */
-const LEAK_SECONDS = 0.12;
 /** The embers of a burning truck. */
 const FIRE_ID = 3000;
-/** Bunker: the ends of the closed plates (x and z). Hornet: the rear end of an air tank. */
+/** Bunker: the ends of the closed plates (x and z). */
 const PLATE_END = [2, 1.75] as const;
-const TANK = [0.56, 0.94, -2.15] as const;
 /** The size of the puff at the end of a fire, in m. */
 const PUFF_SIZE = 0.6;
 /** Model points, in meters before the scale. Junkburner nozzle and intake (y and z), Frost fin top
@@ -199,6 +198,7 @@ export class PowerParticles {
       if (missed) this.burst(view, 0, seconds);
     }
     if (view.bunker?.locked) this.lock(view, seconds);
+    if (view.hornet?.launched) this.dashDust(view, seconds);
     if (view.junkburner) this.jet(truck.id, view.junkburner, view, seconds);
     if (truck.powerTicks === 0) return;
     if (truck.type === "hades") this.pour(truck.id, view, seconds);
@@ -208,7 +208,6 @@ export class PowerParticles {
       this.mouthMist(SMOKE_ID + truck.id, view, seconds);
     }
     if (truck.type === "mammoth") this.puff(truck.id, view, seconds);
-    if (truck.type === "hornet") this.leak(truck.id, view, seconds);
   }
 
   /** Vapor on some frost trail segments in each frame. */
@@ -232,8 +231,6 @@ export class PowerParticles {
       this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
     if (power === "brace")
       this.ring(this.fire, this.tuning.fire, pos, 0.9, 4, true, seconds);
-    if (power === "sting")
-      this.ring(this.steam, this.tuning.steam, pos, 0.9, 1, false, seconds);
     if (power === "stampede") this.pushRing(pos, radius, seconds);
     if (power === "cryo")
       this.ring(this.vapor, this.tuning.vapor, pos, 0.3, 0.2, false, seconds);
@@ -666,40 +663,24 @@ export class PowerParticles {
     }
   }
 
-  /** Hornet: a small wisp of air from a loaded tank. */
-  private leak(id: number, view: Readonly<TruckView>, seconds: number): void {
-    const t = this.tuning.steam;
-    if (!this.ready(id, LEAK_SECONDS, seconds)) return;
-    view.toWorld(TANK[0] * this.side(), TANK[1], TANK[2], this.point);
-    view.toWorldDirection(0, 0.6, -t.speed * 0.6, this.velocity);
-    this.steam.spawn(
-      this.point,
-      this.velocity,
-      t.lifeSeconds * 0.5,
-      t.blockSize * 0.5,
-      false,
-      seconds
-    );
-  }
-
-  /** Hornet: the air of both tanks shoots back at the release of Sting. */
-  vent(view: Readonly<TruckView>, seconds: number): void {
-    const t = this.tuning.steam;
-    for (let i = 0; i < t.releaseCount * 2; i++) {
+  /** Hornet: a small puff of dust behind the two rear tires. */
+  private dashDust(view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.dash;
+    for (let i = 0; i < t.releaseCount; i++) {
       const side = i % 2 === 0 ? 1 : -1;
-      view.toWorld(TANK[0] * side, TANK[1], TANK[2], this.point);
-      const speed = t.speed * (0.8 + Math.random() * 1.2);
+      view.toWorld(side * WHEEL[0], 0, -WHEEL[1] - 0.6, this.point);
+      this.point.y = t.blockSize * 0.5;
       view.toWorldDirection(
-        side * speed * 0.3 * Math.random(),
-        speed * 0.25 * Math.random(),
-        -speed,
+        side * Math.random(),
+        0.5 + Math.random(),
+        -t.speed * (0.4 + Math.random() * 0.6),
         this.velocity
       );
-      this.steam.spawn(
+      this.dust.spawn(
         this.point,
         this.velocity,
         t.lifeSeconds,
-        t.blockSize * (0.6 + Math.random() * 0.4),
+        t.blockSize * (0.7 + Math.random() * 0.5),
         false,
         seconds
       );
