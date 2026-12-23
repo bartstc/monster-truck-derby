@@ -38,14 +38,6 @@ music and the volume settings are built ([audio.md](./audio.md)).
 
 The dev chose these items on 2026-12-23. Only a part of the arena traps is built. The other items need a design first.
 
-- [ ] **Arena traps.** A spike wall, a fire pit and explosive barrels, so that a push is as important as the damage. The
-      crusher of the Junkyard is the first trap (D073). The bots must avoid the traps, and the trap values are data. A trap is a
-      part of the sim, so it can need a new `SimEvent` and new hashes. The dev must approve both.
-      Done: the fire pits and the spike walls (D101), with their sounds and their marks on the minimap.
-      Done: the explosive barrels (D103).
-      Done: bots that avoid the barrels, and bots that push a truck into a trap (D103).
-      Done: movers that push trucks, and much more debris in all arenas (D105).
-      Open: the dev plays the three arenas.
 - [ ] **Rewards for strikes.** A strike with 3 stars fills a part of the nitro or the power bar. Now the strikes change
       nothing in the match, and `src/game/` finds them only for the player (D095). A reward must move this rule into the sim.
       Open question: do the bots also get the reward?
