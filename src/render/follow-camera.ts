@@ -36,7 +36,7 @@ export interface CameraTuning {
   kickInSeconds: number;
   kickHoldSeconds: number;
   kickBackSeconds: number;
-  /** The largest shake in whole art pixels. */
+  /** The largest shake of an impact in whole art pixels. The strikes have their own sizes. */
   impactShakePixels: number;
   impactShakeSeconds: number;
   /** A hit of the player with this damage, or a crush, is a large hit. The game reads these two values. */
@@ -65,8 +65,11 @@ export class FollowCamera {
   private cutNext = true;
   /** The time since the last large hit. */
   private impactAge = Infinity;
-  /** 0..1, multiplies the shake and the zoom of the next impact. */
+  /** 0..1, multiplies the zoom of the last impact. */
   private impactStrength = 0;
+  /** The time since the start of the shake, and its size in art pixels at the start. */
+  private shakeAge = Infinity;
+  private shakePixels = 0;
   /** The time since the last launch of Full Send. */
   private kickAge = Infinity;
   /** The share of the view that the impact and the kick remove now. Negative values make the view larger. */
@@ -83,6 +86,15 @@ export class FollowCamera {
   impact(strength: number): void {
     this.impactAge = 0;
     this.impactStrength = strength;
+    this.startShake(this.tuning.impactShakePixels * strength);
+  }
+
+  /** Starts a shake of this size in art pixels, without a zoom. A larger shake that runs now continues. */
+  startShake(pixels: number): void {
+    const left = 1 - this.shakeAge / this.tuning.impactShakeSeconds;
+    if (left > 0 && this.shakePixels * left > pixels) return;
+    this.shakeAge = 0;
+    this.shakePixels = pixels;
   }
 
   /** The player starts Full Send. */
@@ -123,6 +135,7 @@ export class FollowCamera {
     camera.rotation.set(-pitch, yaw, 0, "YXZ");
 
     this.impactAge += deltaSeconds;
+    this.shakeAge += deltaSeconds;
     this.kickAge += deltaSeconds;
     this.zoom = this.impactZoom() - this.kickZoom();
     const { texel } = this;
@@ -168,15 +181,11 @@ export class FollowCamera {
 
   /** Whole art pixels, after the snap, so that the picture stays on the grid. */
   private shake(texel: number): void {
-    const { impactShakePixels, impactShakeSeconds } = this.tuning;
-    const left = 1 - this.impactAge / impactShakeSeconds;
+    const left = 1 - this.shakeAge / this.tuning.impactShakeSeconds;
     if (left <= 0) return;
-    const size = Math.max(
-      1,
-      Math.round(impactShakePixels * this.impactStrength * left)
-    );
+    const size = Math.max(1, Math.round(this.shakePixels * left));
     // Changes the direction each 1/30 s, as an animation in steps.
-    const step = Math.floor(this.impactAge * 30);
+    const step = Math.floor(this.shakeAge * 30);
     const x = (step % 2 === 0 ? 1 : -1) * size;
     const y = (step % 3) - 1;
     this.camera.translateX(x * texel);

@@ -34,6 +34,11 @@ We use `WebGLRenderer`. WebGPU is a possible later path, not a v1 dependency.
 
 Phase 4 adds the overlay: name tags, HP bars and damage numbers in a pixel font, with the same scale.
 
+The graffiti callouts of the strikes are not in the pipeline (D095). `StrikePaint` draws them on a second 480×270 canvas over the
+scene, with the same integer scale. Its colors come from the ramps of the arena palette, and no pixel is half transparent. It
+bakes the pictures during the countdown, one in each tick. The callout is in the bottom left corner, above the map and the
+speedometer, at 70% of the size in the spec (`CALLOUT_SIZE`).
+
 The art resolution is 480×270 (`ART_W`×`ART_H`). 480×270 multiplied by 4 is 1920×1080. F3 turns the pipeline off or on.
 
 **Layers** (`src/render/layers.ts`). A lit, opaque object is in `SURFACE_LAYER` and uses a material from

@@ -1,16 +1,11 @@
 .bar {
-  top: 56px;
-  border-color: var(--violet-3);
+  --light: var(--violet-3);
+  --main: var(--violet-2);
+  --dark: var(--violet-1);
 }
 
 .bar[data-ready="true"] {
-  border-color: var(--chrome-1);
-}
-
-.fill {
-  background: var(--violet-3);
-}
-
-.bar[data-ready="true"] .fill {
-  background: var(--chrome-1);
+  --light: var(--bone-0);
+  --main: var(--volt-1);
+  --dark: var(--volt-0);
 }

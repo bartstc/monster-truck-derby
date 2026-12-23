@@ -13,26 +13,26 @@
   pointer-events: none;
 }
 
-.counter {
+/* The bars and the texts share one grid of 3 px cells. The texts are above the bars, so the bars never move. */
+.gauges {
   position: absolute;
-  top: 80px;
-  left: 8px;
-  fill: var(--cyan-2);
-  filter: drop-shadow(2px 2px 0 var(--violet-1));
+  right: 9px;
+  bottom: 9px;
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+
+.shield,
+.power {
+  margin: 0 0 6px 3px;
+  filter: drop-shadow(3px 3px 0 var(--ink-0));
 }
 
 .shield {
-  position: absolute;
-  top: 120px;
-  left: 8px;
   fill: var(--violet-3);
-  filter: drop-shadow(2px 2px 0 var(--violet-1));
 }
 
 .power {
-  position: absolute;
-  top: 150px;
-  left: 8px;
-  fill: var(--chrome-1);
-  filter: drop-shadow(2px 2px 0 var(--cyan-1));
+  fill: var(--volt-1);
 }

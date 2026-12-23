@@ -1,24 +1,11 @@
 .bar {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  display: flex;
-  gap: 0;
-  padding: 2px;
-  border: 2px solid var(--cyan-1);
-  background: var(--ink-0);
+  --light: var(--bone-0);
+  --main: var(--acid-1);
+  --dark: var(--acid-0);
 }
 
-.segment {
-  width: 6px;
-  height: 16px;
-  background: var(--violet-0);
-}
-
-.segment[data-on="true"] {
-  background: var(--acid-1);
-}
-
-.segment[data-on="true"][data-low="true"] {
-  background: var(--magenta-1);
+.bar[data-low="true"] {
+  --light: var(--blood-3);
+  --main: var(--blood-2);
+  --dark: var(--blood-1);
 }

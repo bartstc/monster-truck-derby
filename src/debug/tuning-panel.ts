@@ -86,6 +86,7 @@ export class TuningPanel {
     for (const [name, tree] of Object.entries(groups)) {
       addNumbers(this.gui.addFolder(name), tree);
     }
+    this.gui.close();
   }
 
   update(state: Readonly<SimState>): void {

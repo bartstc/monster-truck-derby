@@ -1,6 +1,18 @@
 import styles from "./HealthBar.module.css";
+import { PaintBar } from "./PaintBar";
 
 const SEGMENTS = 20;
+/** In cells of the bar. */
+const SEGMENT_LENGTH = 4;
+const HEART = [
+  "0110110",
+  "1111111",
+  "1111111",
+  "1111111",
+  "0111110",
+  "0011100",
+  "0001000",
+];
 
 interface HealthBarProps {
   hp: number;
@@ -9,26 +21,20 @@ interface HealthBarProps {
 
 export const HealthBar = ({ hp, maxHp }: HealthBarProps) => {
   const filled = Math.ceil((hp / maxHp) * SEGMENTS);
-  const low = hp <= maxHp * 0.25;
 
   return (
-    <div
+    <PaintBar
       className={styles.bar}
-      role="meter"
-      aria-label="HP"
-      aria-valuemin={0}
-      aria-valuemax={maxHp}
-      aria-valuenow={Math.round(hp)}
+      label="HP"
+      value={hp}
+      max={maxHp}
+      share={filled / SEGMENTS}
+      length={SEGMENTS * SEGMENT_LENGTH}
+      thickness={7}
+      icon={HEART}
+      drips
       data-filled={filled}
-    >
-      {Array.from({ length: SEGMENTS }, (_, i) => (
-        <span
-          key={i}
-          className={styles.segment}
-          data-on={i < filled}
-          data-low={low}
-        />
-      ))}
-    </div>
+      data-low={hp <= maxHp * 0.25}
+    />
   );
 };

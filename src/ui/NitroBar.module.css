@@ -1,20 +1,11 @@
 .bar {
-  position: absolute;
-  top: 36px;
-  left: 8px;
-  width: 120px;
-  height: 12px;
-  padding: 2px;
-  border: 2px solid var(--cyan-1);
-  background: var(--ink-0);
+  --light: var(--cyan-2);
+  --main: var(--cyan-1);
+  --dark: var(--cyan-0);
 }
 
 .bar[data-empty="true"] {
-  border-color: var(--magenta-1);
-}
-
-.fill {
-  display: block;
-  height: 100%;
-  background: var(--cyan-2);
+  --light: var(--blood-3);
+  --main: var(--blood-2);
+  --track: var(--blood-0);
 }

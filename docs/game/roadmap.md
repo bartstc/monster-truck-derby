@@ -95,13 +95,7 @@ A new engine sound from recorded loops, tire squeal, the sound of the nitro, ann
 - [ ] The performance budget in [architecture.md](../architecture.md) is met.
 - [ ] The dev says that the engine sounds like a large and dangerous monster truck.
 - [ ] A playtest says that the game is heavy and fun.
-- [ ] Scoring strikes. Each strike shows stars, not numbers. A small strike gives 1 star, a medium strike 2 stars and a strong strike 3 stars. A wreck (KO) gives 4 stars.
-  - [ ] Flip
-  - [ ] Double flip
-  - [ ] Wrecked (KO)
-  - [ ] Power hit
-  - [ ] Slam
-  - [ ] Blast out
+- [ ] Scoring strikes. Each strike shows 1 to 3 stars, not numbers. A wreck (KO) gives 3 stars and a crown. The 12 strikes of the spec are built (D095, [game-design.md](./game-design.md#strikes)), but nobody ran or played them yet.
 
 ## Phase 8 — Online (future)
 

@@ -755,6 +755,11 @@ export class Renderer {
     this.followCamera.impact(strength);
   }
 
+  /** The shake of a strike, in art pixels. */
+  shake(pixels: number): void {
+    this.followCamera.startShake(pixels);
+  }
+
   /** The icon of the powerup above the truck. */
   pickup(id: EntityId, kind: PowerupKind, tick: number): void {
     this.powerups.pickup(id - 1, kind, tick * DT);
