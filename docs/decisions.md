@@ -461,7 +461,7 @@ contact after it sends `landed`, if it fell faster than 3 m/s. The dev approved 
 2026-12-20 · Proposed
 
 **Why:** The dev wants a hit to feel like a blast. The physics alone gives only a small push. The sim gives the hit truck
-an impulse away from the attacker and up, by the damage. A crush has no push. A strong hit also throws fire and panels.
+an impulse away from the attacker and up, by the damage. A crush has no push. A strong hit also throws panels (D085 removes the fire).
 **Cost:** The trucks fly more, so a truck can turn over more often.
 **Look at it again when:** Bots ram, or the push is too strong in a playtest.
 
@@ -890,7 +890,7 @@ the arenas in the earlier decisions.
 - The Mammoth trunk, tusks, ridge and eyes are separate meshes (`MammothRig`). They read only the power ticks and the
   `power` event, so the sim and the golden hash do not change.
 - A frozen truck shows only its ice-white paint, and a chilled or slowed truck shows only its pale paint. The icons for
-  stun and lock stay.
+  stun and lock stay (D084 removes the stun icon).
 
 **Rejected:** a medium light blue back for Frost. The dev selected the very pale one.
 
@@ -996,3 +996,30 @@ truck.
 - This hides the symbols of D033 and of the later truck decisions.
 
 **Look at it again when:** an event needs a mark on the ground, for example a loaded power.
+
+## D084 — No status icons above the trucks
+
+2026-12-22 · Accepted
+
+**Why:** the bolts around a stunned truck and the flames on a burning truck already show the state. The icons repeated it.
+
+- The blinking bolt icon of the stun and the orange flame icon of Ignite are removed from `power-view.ts`.
+- The small bolts, the flames, the embers and the strike of Thunder stay.
+- This replaces the rule of D076 that the stun icon stays.
+
+**Look at it again when:** a player does not see that a truck is stunned or burns.
+
+## D085 — A hit throws yellow sparks and metal scraps
+
+2026-12-22 · Accepted
+
+**Why:** the dev saw pink and purple balls at a hit. The fire used `magenta`, the panels used `violet`, and all pieces were
+cubes in a tidy curve.
+
+- `WreckFire` has three shapes. A spark is a thin line along its path. A plate tumbles, then it lies flat on the floor. A
+  block is still a cube, for the powers and the fire.
+- Sparks go from yellow to orange. Scraps go from steel to rust.
+- A strong hit throws no fire blocks now. Only an elimination and a wreck show fire, and this fire is yellow and orange.
+- The directions of a burst use `Math.random`, because the even spread made a curve. This is only in the render.
+
+**Look at it again when:** the dev plays a match and judges the number and the size of the pieces.

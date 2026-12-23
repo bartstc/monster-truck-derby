@@ -83,7 +83,7 @@ import { WreckFire, type WreckFireTuning } from "./wreck-fire";
 const SHADOW_MAP_SIZE = 1024;
 /** The shares of the HP where panels fly off. */
 const DAMAGE_STAGES = [0.5, 0.25, 0];
-/** A hit with this damage or more also throws fire and panels. */
+/** A hit with this damage or more also throws panels. */
 const BLAST_DAMAGE = 60;
 /** The white light on the paint of a frozen truck and of a chilled or slowed truck. 0..1. */
 const FROZEN_WHITE = 0.8;
@@ -327,7 +327,7 @@ export class Renderer {
       tuning.wreckSmoke
     );
     this.wreckFire = new WreckFire(
-      [ramps.chrome[1], ramps.magenta[2], ramps.magenta[1], ramps.magenta[0]],
+      [ramps.volt[1], ramps.hazard[1], ramps.hazard[0], ramps.brown[1]],
       tuning.wreckFire
     );
     this.damageSmoke = new ExhaustSmoke(
@@ -336,14 +336,17 @@ export class Renderer {
       tuning.damageSmoke
     );
     this.sparks = new WreckFire(
-      [ramps.chrome[1], ramps.cyan[2], ramps.cyan[1]],
-      tuning.hitSparks
+      [ramps.volt[1], ramps.volt[0], ramps.hazard[1]],
+      tuning.hitSparks,
+      true,
+      "spark"
     );
     this.powerParticles = new PowerParticles(ramps, tuning.powerParticles);
     this.panels = new WreckFire(
-      [ramps.violet[2], ramps.violet[1], ramps.violet[0]],
+      [ramps.chrome[0], ramps.brown[2], ramps.brown[1]],
       tuning.panels,
-      false
+      false,
+      "plate"
     );
     this.scene.add(
       this.damageSmoke.object,
@@ -740,14 +743,13 @@ export class Renderer {
     this.powerParticles.chunks(view, pos, tick * DT);
   }
 
-  /** Sparks at the contact. A strong hit also throws fire and panels, like a blast. */
+  /** Sparks at the contact. A strong hit also throws panels. */
   hit(pos: Readonly<Vec3>, damage: number, tick: number): void {
     this.point.set(pos.x, pos.y - 0.8, pos.z);
     const seconds = tick * DT;
     const share = Math.min(3, Math.max(0.3, damage / 100));
     this.sparks.blast(this.point, seconds, share);
     if (damage < BLAST_DAMAGE) return;
-    this.wreckFire.blast(this.point, seconds, Math.min(0.6, damage / 500));
     this.panels.blast(this.point, seconds, Math.min(1, damage / 300));
   }
 

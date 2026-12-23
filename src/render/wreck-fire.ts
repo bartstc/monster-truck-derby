@@ -7,6 +7,7 @@ import {
   Matrix4,
   MeshBasicMaterial,
   OneFactor,
+  Quaternion,
   Vector3,
   ZeroFactor,
 } from "three";
@@ -29,9 +30,20 @@ export interface WreckFireTuning {
   blockSize: number;
 }
 
+/** A spark is a thin line along its path. A plate is a flat piece of metal that tumbles. */
+export type BlockShape = "block" | "spark" | "plate";
+
 const MAX_BLOCKS = 400;
+/** The length of a spark, as a multiple of its width. It becomes shorter with its age. */
+const SPARK_LENGTH = 9;
+/** The thickness and the width of a plate, as shares of its length. */
+const PLATE_THICKNESS = 0.18;
+const PLATE_WIDTH = 0.6;
+/** In rad/s. */
+const PLATE_SPIN = 11;
+const FORWARD = new Vector3(0, 0, 1);
 const GRAVITY = 9.8;
-/** The golden ratio spreads the directions evenly, without a random number. */
+/** The golden ratio spreads the flames evenly, without a random number. */
 const GOLDEN = 0.618034;
 
 interface Block {
@@ -59,12 +71,15 @@ export class WreckFire {
 
   private readonly point = new Vector3();
   private readonly scale = new Vector3();
+  private readonly direction = new Vector3();
+  private readonly rotation = new Quaternion();
   private readonly matrix = new Matrix4();
 
   constructor(
     colors: readonly string[],
     private readonly tuning: WreckFireTuning,
-    glow = true
+    glow = true,
+    private readonly shape: BlockShape = "block"
   ) {
     // AIDEV-NOTE: The alpha of 1 gives the full bloom, as with the flames of the boost. Without glow, the alpha is 0.
     this.material = new MeshBasicMaterial({
@@ -101,16 +116,17 @@ export class WreckFire {
     const { blastCount, blastSpeed, blastLifeSeconds, blockSize } = this.tuning;
     const count = Math.max(1, Math.round(blastCount * share));
     for (let i = 0; i < count; i++) {
-      const spread = this.nextShare();
+      // AIDEV-NOTE: Not `nextShare`: a few calls for each block make a tidy curve, not a burst. Only visual.
+      const spread = Math.random();
       const angle = spread * Math.PI * 2;
-      const speed = blastSpeed * (0.4 + this.nextShare() * 0.6);
+      const speed = blastSpeed * (0.4 + Math.random() * 0.6);
       const block = this.add(pos, seconds, blastLifeSeconds, true);
       block.velocity.set(
         Math.cos(angle) * speed,
-        speed * (0.6 + spread * 0.8),
+        speed * (0.3 + Math.random() * 0.8),
         Math.sin(angle) * speed
       );
-      block.size = blockSize * (0.4 + this.nextShare() * 0.6);
+      block.size = blockSize * (0.4 + Math.random() * 0.6);
     }
   }
 
@@ -145,7 +161,7 @@ export class WreckFire {
 
   /** Moves the blocks. Call it one time for each frame. */
   update(seconds: number): void {
-    const { object, point, scale, matrix } = this;
+    const { object, point, scale, rotation, matrix } = this;
     let count = 0;
     for (const block of this.blocks) {
       const age = Math.max(0, seconds - block.bornAt);
@@ -155,7 +171,8 @@ export class WreckFire {
       point.copy(block.start).addScaledVector(block.velocity, age);
       if (block.heavy) point.y -= 0.5 * GRAVITY * age * age;
       point.y = Math.max(point.y, 0);
-      matrix.makeTranslation(point).scale(scale.setScalar(block.size));
+      this.pose(block, age, share);
+      matrix.compose(point, rotation, scale);
       object.setMatrixAt(count, matrix);
       // Pixel art has no soft fade: the color changes in steps.
       const step = Math.min(
@@ -180,6 +197,26 @@ export class WreckFire {
     this.geometry.dispose();
     this.material.dispose();
     this.object.dispose();
+  }
+
+  /** Sets `rotation` and `scale` for the shape of the block at `point`. */
+  private pose({ velocity, size }: Block, age: number, share: number): void {
+    const { point, scale, direction, rotation } = this;
+    const landed = point.y === 0;
+    if (this.shape === "spark") {
+      direction.copy(velocity);
+      direction.y = landed ? 0 : direction.y - GRAVITY * age;
+      rotation.setFromUnitVectors(FORWARD, direction.normalize());
+      scale.set(size, size, size * SPARK_LENGTH * (1 - share * 0.7));
+    } else if (this.shape === "plate") {
+      // It tumbles forward along its path, and it lies flat on the floor.
+      direction.set(velocity.z, 0, -velocity.x).normalize();
+      rotation.setFromAxisAngle(direction, landed ? 0 : age * PLATE_SPIN);
+      scale.set(size * PLATE_WIDTH, size * PLATE_THICKNESS, size);
+    } else {
+      rotation.identity();
+      scale.setScalar(size);
+    }
   }
 
   private add(
