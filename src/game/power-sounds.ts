@@ -1,8 +1,9 @@
-import { braceRecipe } from "@/audio/brace-sound";
 import { cryoRecipe } from "@/audio/cryo-sound";
 import { fullSendRecipe } from "@/audio/full-send-sound";
 import { igniteRecipe } from "@/audio/ignite-sound";
+import { plowRecipe } from "@/audio/plow-sound";
 import { type PowerRecipe } from "@/audio/power-sound";
+import { spikesRecipe } from "@/audio/spikes-sound";
 import { stampedeRecipe } from "@/audio/stampede-sound";
 import { stingRecipe } from "@/audio/sting-sound";
 import { thunderRecipe } from "@/audio/thunder-sound";
@@ -18,16 +19,17 @@ export interface PowerSoundSpec {
   /** `seconds` is the time of the loop (`loopSecondsOf`). */
   recipe: (seconds: number) => PowerRecipe;
   duck: { db: number; seconds: number };
-  /** False for Full Send and Sting: they are not a hit. */
+  /** False for a strike that is not a hit: Full Send, Sting, Hidden Spikes and Plow. */
   crash: boolean;
-  /** False when the loop continues after a punch (Ignite). */
+  /** False when the power continues after its strike (Ignite, Hidden Spikes, Plow). */
   strikeEndsLoop: boolean;
 }
 
-/** The time of the loop. The telegraph of Ignite is silent, the plates of Brace are not, and the loop of Full Send is only its charge. */
+/** The time of the loop. The telegraph of Ignite and Plow is silent, and the loop of Full Send is only its charge. */
 export const loopSecondsOf = (tuning: TruckTuning): number =>
   tuning.ignite?.activeSeconds ??
   tuning.fullSend?.chargeSeconds ??
+  (tuning.spikes ?? tuning.plow)?.activeSeconds ??
   activeSecondsOf(tuning);
 
 /** True while the loop plays: the last seconds of the power, but the first seconds of Full Send. */
@@ -59,9 +61,13 @@ export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
     ...powerSoundsData.ignite,
     recipe: (s) => igniteRecipe(powerSoundsData.ignite, s),
   },
-  brace: {
-    ...powerSoundsData.brace,
-    recipe: (s) => braceRecipe(powerSoundsData.brace, s),
+  spikes: {
+    ...powerSoundsData.spikes,
+    recipe: () => spikesRecipe(powerSoundsData.spikes),
+  },
+  plow: {
+    ...powerSoundsData.plow,
+    recipe: (s) => plowRecipe(powerSoundsData.plow, s),
   },
   sting: {
     ...powerSoundsData.sting,

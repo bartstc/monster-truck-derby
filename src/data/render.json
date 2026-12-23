@@ -70,6 +70,41 @@
     "backSpeed": 0
   },
   "powerParticles": {
+    "sand": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 0.5,
+      "blockSize": 0.6,
+      "speed": 14,
+      "releaseCount": 48
+    },
+    "splinter": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 0.7,
+      "blockSize": 0.34,
+      "speed": 11,
+      "releaseCount": 10
+    },
+    "ice": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 1,
+      "blockSize": 0.6,
+      "speed": 13,
+      "releaseCount": 14
+    },
+    "bow": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 0.5,
+      "blockSize": 0.14,
+      "speed": 16,
+      "releaseCount": 26
+    },
+    "tireSmoke": {
+      "intervalSeconds": 0.03,
+      "lifeSeconds": 0.7,
+      "blockSize": 0.45,
+      "speed": 3,
+      "releaseCount": 0
+    },
     "vapor": {
       "intervalSeconds": 0.07,
       "lifeSeconds": 1.4,

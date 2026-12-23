@@ -1,6 +1,5 @@
 import { type BufferGeometry, MathUtils, Matrix4 } from "three";
 
-import { addBunkerBody, addBunkerTail } from "./bunker-geometry";
 import {
   addClosedBed,
   addFrostCrystals,
@@ -13,6 +12,7 @@ import { addHornetBody, addHornetTail } from "./hornet-geometry";
 import {
   addJunkburnerBody,
   addJunkburnerTail,
+  flat,
   steelOf,
 } from "./junkburner-geometry";
 import { addMammothBody, addMammothTail } from "./mammoth-geometry";
@@ -26,16 +26,28 @@ import {
   type Section,
   type Tones,
 } from "./mesh-builder";
+import { addNomadBody, addNomadTail } from "./nomad-geometry";
 import { dim, type PaintAtlas, type Ramps } from "./paint-map";
 import {
   addThunderRam,
   addThunderRig,
   addThunderTail,
 } from "./thunder-geometry";
-import { createTones, type TruckTones, YELLOW } from "./truck-tones";
+import { createTones, DUST, type TruckTones, YELLOW } from "./truck-tones";
+import { addV8Body, addV8Tail } from "./v8-truck-geometry";
 
 /** Types with their own parts on the hood and in front of the roof. */
-const BARE = { junkburner: true, bunker: true, hornet: true };
+const BARE = { junkburner: true, nomad: true, hornet: true, "v8-truck": true };
+/** Types with a closed or full bed in place of the roll cage. */
+const CAGELESS = { hornet: true, nomad: true, "v8-truck": true };
+/** Types with their own exhaust pipes. */
+const OWN_PIPES = {
+  hades: true,
+  mammoth: true,
+  hornet: true,
+  nomad: true,
+  "v8-truck": true,
+};
 const TREAD_BLOCKS = 7;
 /** The tail lights stand on the tailgate. The brake lamps are a bright copy in front of them. */
 const TAIL_Z = [-2.42, -2.38] as const;
@@ -56,10 +68,17 @@ const TAILS: Record<
   mammoth: addMammothTail,
   hades: addHadesTail,
   junkburner: addJunkburnerTail,
-  bunker: addBunkerTail,
+  nomad: addNomadTail,
   hornet: addHornetTail,
+  "v8-truck": addV8Tail,
 };
 const SPOKES = 5;
+const WIDE_REAR: Readonly<Record<string, number>> = {
+  "v8-truck": 1.15,
+  nomad: 1.4,
+};
+/** Half of the gap between the two tires of a double wheel, as a share of the half width. */
+const DUAL_GAP = 0.1;
 /** The side view of the cabin, from the windshield to the rear window: z and y. */
 const CABIN = [
   [1.15, 0.79],
@@ -71,13 +90,36 @@ const CABIN = [
 ] as const;
 /** Hornet: a low, round roof far to the front. The engine cover continues it to the tail. */
 const HORNET_CABIN = [
-  [1.55, 0.76],
-  [0.6, 1.17],
-  [0.2, 1.28],
-  [-0.2, 1.31],
-  [-0.55, 1.28],
+  [1.6, 0.74],
+  [0.6, 1.07],
+  [0.2, 1.18],
+  [-0.2, 1.21],
+  [-0.55, 1.19],
   [-1.25, 0.79],
 ] as const;
+/** Bully: an old muscle coupe with a long hood and a roof that goes down to the tail in one line. */
+const V8_CABIN = [
+  [0.85, 0.79],
+  [0.25, 1.24],
+  [0.05, 1.31],
+  [-0.35, 1.33],
+  [-0.7, 1.27],
+  [-1.7, 0.82],
+] as const;
+const CABINS: Record<
+  string,
+  typeof CABIN | typeof HORNET_CABIN | typeof V8_CABIN
+> = {
+  hornet: HORNET_CABIN,
+  "v8-truck": V8_CABIN,
+};
+/** How much narrower the nose is than the middle. Bully has a wide, square nose. */
+const NOSE_TAPER = 0.2;
+const V8_NOSE_TAPER = 0.07;
+const HORNET_NOSE_TAPER = 0.1;
+/** Hornet is wider at the wheels, and narrower between them. */
+const HORNET_FLARE = 0.14;
+const HORNET_WAIST = 0.07;
 /** How much lower the hood is at the nose, in model meters. */
 const HOOD_SLOPE = 0.1;
 const HORNET_HOOD_SLOPE = 0.3;
@@ -101,7 +143,18 @@ const SIDE: Projection = {
 type Surface = string | Projection;
 
 /** The outline of the body at `z`: wheel arch, fender, shoulder and top edge. */
-const bodySection = (z: number, wheelZ: number, topY: number): Section => {
+const bodySection = (
+  z: number,
+  wheelZ: number,
+  topY: number,
+  type: string
+): Section => {
+  const hornet = type === "hornet";
+  const taper = hornet
+    ? HORNET_NOSE_TAPER
+    : type === "v8-truck"
+      ? V8_NOSE_TAPER
+      : NOSE_TAPER;
   const toWheel = Math.abs(z) - wheelZ;
   const arch = ARCH_RADIUS ** 2 - toWheel ** 2;
   const lower = Math.max(
@@ -111,13 +164,18 @@ const bodySection = (z: number, wheelZ: number, topY: number): Section => {
   const fender = Math.max(0, 1 - (toWheel / 1.05) ** 2);
   // The corners are round, seen from above. The nose is narrower than the rear.
   const corner = MathUtils.clamp((Math.abs(z) - HALF + 0.5) / 0.5, 0, 1) ** 2;
-  const width = 1 - corner * (z > 0 ? 0.2 : 0.08);
+  const waist = hornet ? HORNET_WAIST * Math.max(0, 1 - z ** 2) : 0;
+  const width = 1 - corner * (z > 0 ? taper : 0.08) - waist;
+  const flare = hornet ? HORNET_FLARE * fender : 0;
   return {
     z,
     outline: [
-      [width + 0.26 * fender, lower],
-      [width + 0.3 * fender, Math.max(lower + 0.07, 0.2)],
-      [width + 0.22 * fender, Math.min(0.5 + 0.1 * fender, topY - 0.08)],
+      [width + 0.26 * fender + flare, lower],
+      [width + 0.3 * fender + flare, Math.max(lower + 0.07, 0.2)],
+      [
+        width + 0.22 * fender + flare * 0.3,
+        Math.min(0.5 + 0.1 * fender, topY - 0.08),
+      ],
       [width - 0.02 + 0.06 * fender, topY - 0.03],
       [width - 0.14, topY],
     ],
@@ -177,7 +235,8 @@ const addFront = (
       return bodySection(
         z,
         wheelZ,
-        0.8 - slope * share ** 2 - 0.12 * share ** 8
+        0.8 - slope * share ** 2 - 0.12 * share ** 8,
+        type
       );
     }
   );
@@ -221,10 +280,13 @@ const addDoors = (
   mesh: MeshBuilder,
   tones: TruckTones,
   shoulder: Surface,
-  wheelZ: number
+  wheelZ: number,
+  type: string
 ): void => {
   mesh.shell({
-    sections: range(COWL_Z, BED_Z, 8).map((z) => bodySection(z, wheelZ, 0.8)),
+    sections: range(COWL_Z, BED_Z, 8).map((z) =>
+      bodySection(z, wheelZ, 0.8, type)
+    ),
     strips: [SIDE, SIDE, SIDE, shoulder],
     top: tones.body[1],
   });
@@ -253,15 +315,17 @@ const addCabin = (
   shoulder: Surface,
   type: string
 ): void => {
-  const profile = type === "hornet" ? HORNET_CABIN : CABIN;
+  const profile = CABINS[type] ?? CABIN;
   const [[cowlZ], [frontZ], , [, roofY], [rearZ], [endZ]] = profile;
   const sections = profile.map(([z, y]): Section => {
-    const width = 0.94 - (y - 0.79) * 0.26;
+    // The cabin of Hornet is narrow, so that the fenders stand out.
+    const width =
+      type === "hornet" ? 0.84 - (y - 0.79) * 0.55 : 0.94 - (y - 0.79) * 0.26;
     const edge = y > 0.8 ? 0.07 : 0.01;
     return {
       z,
       outline: [
-        [0.95, 0.76],
+        [type === "hornet" ? 0.85 : 0.95, type === "hornet" ? 0.73 : 0.76],
         [width, y - edge],
         [width - 0.12, y],
       ],
@@ -315,7 +379,7 @@ const addBed = (
   type: string
 ): void => {
   const sections = range(BED_Z, -HALF, 11).map((z) => {
-    const { outline } = bodySection(z, wheelZ, 0.8);
+    const { outline } = bodySection(z, wheelZ, 0.8, type);
     const [x] = outline[4];
     return { z, outline: [...outline, [x - 0.02, BED_FLOOR] as const] };
   });
@@ -325,7 +389,7 @@ const addBed = (
     top: tones.frame[0],
   });
   // Tailgate
-  const rear = bodySection(-HALF, wheelZ, 0.8);
+  const rear = bodySection(-HALF, wheelZ, 0.8, type);
   mesh.cap(rear, tones.body[1], -1);
   mesh.block({
     x: [-0.8, 0.8],
@@ -343,8 +407,7 @@ const addBed = (
     ],
     "rear"
   );
-  // Hornet has a closed engine cover.
-  if (type === "hornet") return;
+  if (type in CAGELESS) return;
   // Roll cage
   mesh.mirroredTube([0.62, 1.4, -0.5], [0.7, 0.72, -2], 0.06, tones.chrome);
   mesh.mirroredTube([0.66, 1.08, -1.2], [0.7, 0.5, -0.85], 0.05, tones.chrome);
@@ -394,16 +457,18 @@ export const createBodyGeometry = (
     : { front: tones, cabin: tones, bed: tones };
   // The narrow strip between the sides and the top
   const shoulder = ({ body }: TruckTones): Surface =>
-    type === "frost" ? FROST_BACK : body[2];
+    type === "frost" ? FROST_BACK : type === "v8-truck" ? SIDE : body[2];
   addFront(mesh, zones.front, shoulder(zones.front), wheelZ, type);
-  addDoors(mesh, zones.cabin, shoulder(zones.cabin), wheelZ);
-  addCabin(mesh, zones.cabin, shoulder(zones.cabin), type);
+  addDoors(mesh, zones.cabin, shoulder(zones.cabin), wheelZ, type);
+  addCabin(
+    mesh,
+    zones.cabin,
+    type === "v8-truck" ? tones.body[2] : shoulder(zones.cabin),
+    type
+  );
   addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ, type);
-  if (type !== "hornet") addBumpers(mesh, tones);
-  // The other types have their own pipes.
-  if (!hades && type !== "mammoth" && type !== "hornet") {
-    addExhausts(mesh, tones);
-  }
+  if (type !== "hornet" && type !== "nomad") addBumpers(mesh, tones);
+  if (!(type in OWN_PIPES)) addExhausts(mesh, tones);
   if (type === "thunder") {
     addThunderRam(mesh, tones);
     addThunderRig(mesh, tones);
@@ -415,8 +480,10 @@ export const createBodyGeometry = (
     addMammothBody(mesh, tones);
   } else if (hades) {
     addHadesBody(mesh, tones, ramps);
-  } else if (type === "bunker") {
-    addBunkerBody(mesh, tones, ramps);
+  } else if (type === "nomad") {
+    addNomadBody(mesh, tones, ramps);
+  } else if (type === "v8-truck") {
+    addV8Body(mesh, tones, ramps);
   } else if (type === "hornet") {
     addHornetBody(mesh, ramps);
   } else {
@@ -433,6 +500,8 @@ interface WheelStyle {
   spoke: Tones;
   spokes: number;
   treadBlocks: number;
+  /** The width of a spoke, as a multiple of the usual width. */
+  spokeWidth?: number;
   /** Half the length of a tread block, as a share of the radius. */
   blockLength?: number;
   /** Ice studs on the tread blocks. */
@@ -443,11 +512,15 @@ interface WheelStyle {
   /** A closed disc in place of the deep rim, and a square plate with four bolts on it. */
   disc?: string;
   plate?: Tones;
+  /** Nomad: six bolts on the closed disc. */
+  bolts?: Tones;
   /** Deep gaps in the tread, so that the blocks show in the outline. The scrap tires always have them. */
   deep?: boolean;
   /** Mammoth: a small nail on the shoulder of each block, on both sides. */
   nails?: Tones;
   /** Thunder: V bars in place of the blocks. */
+  /** Two tires next to each other on one hub. Only with `chevrons`. */
+  dual?: boolean;
   chevrons?: boolean;
   /** Junkburner: the parts that the owner put on the tire. */
   scrap?: Scrap;
@@ -517,22 +590,35 @@ const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
         wall: brown[1],
         tread: brown[0],
       };
-    // Bunker: a closed steel disc with a bolted plate, and few large, square blocks
-    case "bunker": {
-      const metal = steelOf(ramps);
+    // Nomad: a closed steel hub with six bolts, and tractor tires with dust on them. The rear wheels are double.
+    case "nomad":
       return {
         hub: ink[0],
-        ring: metal,
-        spoke: [ink[0], metal, ink[0]],
+        disc: ink[0],
+        ring: brown[1],
+        spoke: flat(ink[0]),
         spokes: 0,
-        treadBlocks: 6,
-        blockLength: 0.38,
-        wall: ink[0],
-        disc: navy[1],
-        plate: [navy[0], metal, metal],
+        bolts: flat(steelOf(ramps)),
+        treadBlocks: 10,
+        chevrons: true,
+        dual: index >= 2,
+        wall: dim(bone[0], DUST),
+        tread: brown[0],
         deep: true,
       };
-    }
+    // Bully: a black rim with a red ring and five thick chrome spokes
+    case "v8-truck":
+      return {
+        hub: chrome[1],
+        ring: blood[2],
+        spoke: [navy[1], chrome[0], navy[1]],
+        spokes: 5,
+        spokeWidth: 1.5,
+        treadBlocks: 9,
+        blockLength: 0.24,
+        wall: ink[0],
+        deep: true,
+      };
     // Hornet: a dark violet rim with a thin yellow ring, and narrow paddles for sand
     case "hornet":
       return {
@@ -601,7 +687,7 @@ const junkburnerWheel = (ramps: Ramps, index: number): WheelStyle => {
 
 /** The number of different wheels. They have the same order as the wheels of the truck. */
 export const wheelCount = (type: string): number =>
-  type === "junkburner" ? 4 : 1;
+  type === "junkburner" || type === "v8-truck" || type === "nomad" ? 4 : 1;
 
 /** The plates, the chains and the patches on a tire. They go over the tread by 2% of the radius at most. */
 const addScrap = (
@@ -671,7 +757,9 @@ export const createWheelGeometry = (
   index: number
 ): BufferGeometry => {
   const { wheelRadius: radius } = size;
-  const halfWidth = size.wheelWidth / 2;
+  // The rear tires of Bully and Nomad look wider. The sim does not know it.
+  const wide = index >= 2 ? (WIDE_REAR[type] ?? 1) : 1;
+  const halfWidth = (size.wheelWidth / 2) * wide;
   const { ink, navy } = ramps;
   const style = wheelStyle(ramps, type, index);
   const { scrap } = style;
@@ -692,6 +780,14 @@ export const createWheelGeometry = (
   // A profile goes from -X to +X. The color of a point belongs to the surface after it.
   mesh.lathe([
     ...half.map(([x, r], i) => [-x, r, half[i][2]] as const),
+    ...(style.dual
+      ? ([
+          [-DUAL_GAP * halfWidth, radius * 0.82, ink[0]],
+          [-DUAL_GAP * halfWidth, radius * 0.5, ink[0]],
+          [DUAL_GAP * halfWidth, radius * 0.5, ink[0]],
+          [DUAL_GAP * halfWidth, radius * 0.82, ink[0]],
+        ] as const)
+      : []),
     ...half
       .map(([x, r], i) => [x, r, half[Math.max(0, i - 1)][2]] as const)
       .reverse(),
@@ -707,7 +803,20 @@ export const createWheelGeometry = (
       mesh.transform.multiply(turn);
     }
     if (style.chevrons) {
-      addChevron(mesh, radius, halfWidth, [ink[0], navy[0], navy[0]]);
+      const tread = style.tread ?? navy[0];
+      const tones: Tones = [ink[0], tread, tread];
+      if (!style.dual) {
+        addChevron(mesh, radius, halfWidth, tones);
+        continue;
+      }
+      const angle = mesh.transform.clone();
+      const center = (halfWidth * (1 + DUAL_GAP)) / 2;
+      for (const side of [1, -1]) {
+        mesh.transform
+          .copy(angle)
+          .multiply(turn.makeTranslation(side * center, 0, 0));
+        addChevron(mesh, radius, (halfWidth * (1 - DUAL_GAP)) / 2, tones);
+      }
       continue;
     }
     const length =
@@ -742,15 +851,27 @@ export const createWheelGeometry = (
       }
     }
   }
+  const thick = style.spokeWidth ?? 1;
   for (let i = 0; i < style.spokes; i++) {
     mesh.transform.makeRotationX((i / style.spokes) * Math.PI * 2);
     mesh.block({
       x: [-rimX + 0.01, rimX - 0.01],
       y: [radius * 0.08, radius * 0.37],
-      z: [-radius * 0.07, radius * 0.07],
-      topZ: [-radius * 0.11, radius * 0.11],
+      z: [-radius * 0.07 * thick, radius * 0.07 * thick],
+      topZ: [-radius * 0.11 * thick, radius * 0.11 * thick],
       tones: style.spoke,
     });
+  }
+  if (style.bolts) {
+    for (let i = 0; i < 6; i++) {
+      mesh.transform.makeRotationX((i / 6) * Math.PI * 2);
+      mesh.block({
+        x: [-rimX - 0.05, rimX + 0.05],
+        y: [radius * 0.25 - 0.075, radius * 0.25 + 0.075],
+        z: [-0.075, 0.075],
+        tones: style.bolts,
+      });
+    }
   }
   if (scrap) addScrap(mesh, scrap, radius, halfWidth, style.treadBlocks);
   mesh.transform.identity();
@@ -836,8 +957,9 @@ export const createBrakeLampGeometry = (
     mammoth: hazard[1],
     hades: hazard[1],
     junkburner: blood[3],
-    bunker: hazard[1],
+    nomad: blood[3],
     hornet: blood[3],
+    "v8-truck": blood[3],
   };
   const color = colors[type];
   TAILS[type](mesh, [color, color, color], BRAKE_Z);
@@ -847,7 +969,8 @@ export const createBrakeLampGeometry = (
 /** A bar from y = 0 to y = 1. The view stretches it between two points. */
 export const createStrutGeometry = (
   ramps: Ramps,
-  atlas: PaintAtlas
+  atlas: PaintAtlas,
+  type: string
 ): BufferGeometry => {
   const { chrome, navy } = ramps;
   const mesh = new MeshBuilder(atlas);
@@ -855,7 +978,8 @@ export const createStrutGeometry = (
     x: [-0.5, 0.5],
     y: [0, 1],
     z: [-0.5, 0.5],
-    tones: [navy[2], chrome[0], chrome[0]],
+    tones:
+      type === "nomad" ? flat(steelOf(ramps)) : [navy[2], chrome[0], chrome[0]],
   });
   return mesh.build();
 };

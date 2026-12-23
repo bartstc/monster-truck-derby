@@ -51,8 +51,9 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.cryo) return "cryo";
   if (tuning.stampede) return "stampede";
   if (tuning.ignite) return "ignite";
-  if (tuning.brace) return "brace";
   if (tuning.sting) return "sting";
+  if (tuning.spikes) return "spikes";
+  if (tuning.plow) return "plow";
   return undefined;
 };
 
@@ -64,8 +65,9 @@ export const cooldownOf = (tuning: TruckTuning): number =>
     tuning.cryo ??
     tuning.stampede ??
     tuning.ignite ??
-    tuning.brace ??
-    tuning.sting
+    tuning.sting ??
+    tuning.spikes ??
+    tuning.plow
   )?.cooldownSeconds ?? 0;
 
 /** The telegraph and the active time together. */
@@ -79,7 +81,7 @@ export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.cryo?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
   tuning.sting?.bonusSeconds ??
-  telegraphedSecondsOf(tuning.ignite ?? tuning.brace) ??
+  telegraphedSecondsOf(tuning.ignite ?? tuning.spikes ?? tuning.plow) ??
   (tuning.fullSend
     ? tuning.fullSend.chargeSeconds + tuning.fullSend.launchSeconds
     : 0);
@@ -131,7 +133,7 @@ const slow = (state: TruckState, share: number, seconds: number): void => {
   if (t > state.slowTicks) state.slowTicks = t;
 };
 
-const inRange = (
+export const inRange = (
   a: Readonly<TruckState>,
   x: number,
   z: number,
@@ -174,7 +176,7 @@ const releaseThunder = (
 const impulse: Vec3 = { x: 0, y: 0, z: 0 };
 
 /** Gives `truck` the speed `speed` away from the point (x, z), and a little up. */
-const push = (
+export const push = (
   { state, body }: Truck,
   x: number,
   z: number,
@@ -233,6 +235,7 @@ const cryoPunch = (attacker: Truck, target: Truck): void => {
   if (state.hp === 0) return;
   if (state.chillTicks > 0 && state.freezeImmuneTicks === 0) {
     state.frozenTicks = ticks(cryo.freezeSeconds);
+    state.frozenBy = attacker.state.id;
     state.freezeImmuneTicks = ticks(
       cryo.freezeSeconds + cryo.freezeImmuneSeconds
     );
@@ -301,7 +304,7 @@ const countDown = (state: TruckState): void => {
  */
 // AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. Full Send has its
 // own step before the physics (`full-send.ts`). Cryo drops trail segments while it is active. The Thunder stun does not end a power.
-// Brace changes the damage, so it works in `resolveHits`. Only its timers run here. The dash of Sting has its
+// Hidden Spikes pushes at its start (`spikes.ts`) and changes the damage in `resolveHits`. Plow changes the drive (`plow.ts`). Only their timers run here. The dash of Sting has its
 // own step before the physics (`sting.ts`), and a hit or a wall ends it here.
 // Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (

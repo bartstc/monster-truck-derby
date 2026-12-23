@@ -10,7 +10,9 @@ import {
   setDifference,
   upOf,
 } from "../math/vec";
-import { braceShareOf } from "../powers/brace";
+import { massOf } from "../powers/plow";
+import { spendFreeze } from "../powers/shatter";
+import { hasSpikesOut } from "../powers/spikes";
 import { spendSting } from "../powers/sting";
 import {
   type SimEvent,
@@ -172,7 +174,28 @@ const pushHit = (
 };
 
 const massRatio = (attacker: Truck, defender: Truck): number =>
-  attacker.tuning.body.massKg / defender.tuning.body.massKg;
+  massOf(attacker) / massOf(defender);
+
+/**
+ * The damage of a hit between two trucks. With its spikes out, the defender takes nothing and the attacker takes it.
+ * AIDEV-NOTE: The returned damage is not a hit. It triggers no power, and it is never returned again.
+ */
+const hurt = (
+  attacker: Truck,
+  defender: Truck,
+  dmg: number,
+  shieldShare: number,
+  events: SimEvent[]
+): void => {
+  if (!hasSpikesOut(defender)) {
+    damageTruck(defender, dmg, shieldShare, events, attacker);
+    return;
+  }
+  if (hasSpikesOut(attacker)) return;
+  const limit =
+    attacker.state.maxHp * (defender.tuning.spikes?.maxReturnShare ?? 0);
+  damageTruck(attacker, Math.min(dmg, limit), shieldShare, events, defender);
+};
 
 const crush = (
   attacker: Truck,
@@ -186,7 +209,7 @@ const crush = (
     hitDamage(speed, 0, 1, massRatio(attacker, defender), damage) *
     tuning.multiplier;
   pushHit(attacker, defender, dmg, true, events);
-  damageTruck(defender, dmg, powerups.shieldDamageShare, events, attacker);
+  hurt(attacker, defender, dmg, powerups.shieldDamageShare, events);
 };
 
 /** The hit truck flies away from the attacker, and a little up. `sign` gives the direction to the defender. */
@@ -201,37 +224,6 @@ const knockBack = (
   point.y = Math.abs(contact.normal.y) * speed + upShare * speed;
   point.z = sign * contact.normal.z * speed;
   body.applyImpulse(point, true);
-};
-
-/**
- * The armor of Brace takes a part of a ram, and gives a part of that back to the attacker.
- * AIDEV-NOTE: The reflected damage is not a hit. It triggers no power, it is not reflected again, and it never
- * eliminates. Thus a truck that only waits cannot win. For two trucks with armor, the ram of the lower id is first.
- */
-const brace = (
-  attacker: Truck,
-  defender: Truck,
-  dmg: number,
-  share: number,
-  shieldShare: number,
-  events: SimEvent[]
-): void => {
-  const { brace: tuning } = defender.tuning;
-  if (!tuning) return;
-  // The stronger protection counts, not the product of the shield and the armor.
-  const shielded = defender.state.shieldTicks > 0 ? shieldShare : 1;
-  damageTruck(defender, dmg * Math.min(share, shielded), 1, events, attacker);
-  const reflected = dmg * (1 - share) * tuning.reflectShare;
-  const limit = Math.max(0, attacker.state.hp - 1);
-  damageTruck(attacker, Math.min(reflected, limit), shieldShare, events);
-  if (dmg < tuning.minDamage) return;
-  events.push({
-    t: "power",
-    e: defender.state.id,
-    power: "brace",
-    pos: { ...contact.pos },
-    radius: 0,
-  });
 };
 
 /** `share` is the part of the closing speed that comes from the attacker. `sign` gives the direction to the defender. */
@@ -252,19 +244,21 @@ const ram = (
   const side = 1 - Math.abs(dot(forward, contact.normal));
   const ratio = massRatio(attacker, defender);
   const base = share * hitDamage(contact.closing, nose, side, ratio, tuning);
-  const dmg = base * spendSting(attacker, base);
+  const dmg =
+    base *
+    spendSting(attacker, base) *
+    spendFreeze(attacker, defender.state, base);
   pushHit(attacker, defender, dmg, false, events);
   const { shieldDamageShare } = powerups;
-  const braced = braceShareOf(defender);
-  if (braced < 1) {
-    brace(attacker, defender, dmg, braced, shieldDamageShare, events);
-  } else damageTruck(defender, dmg, shieldDamageShare, events, attacker);
-  damageTruck(
-    attacker,
-    base * tuning.selfShare * (1 - nose),
-    shieldDamageShare,
-    events
-  );
+  hurt(attacker, defender, dmg, shieldDamageShare, events);
+  if (!hasSpikesOut(attacker)) {
+    damageTruck(
+      attacker,
+      base * tuning.selfShare * (1 - nose),
+      shieldDamageShare,
+      events
+    );
+  }
   knockBack(defender, dmg, sign, knockback);
 };
 

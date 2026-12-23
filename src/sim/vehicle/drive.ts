@@ -1,8 +1,10 @@
 import { DT } from "../constants";
+import { activePlow } from "../powers/plow";
 import { type InputCommand } from "../types";
 
 import {
   isFrontWheel,
+  type PlowTuning,
   type Truck,
   type TruckTuning,
   WHEEL_COUNT,
@@ -31,24 +33,27 @@ const engineForce = (
   speed: number,
   boost: boolean,
   slowShare: number,
-  tuning: TruckTuning
+  tuning: TruckTuning,
+  plow: PlowTuning | undefined
 ): number => {
   const { engine } = tuning;
   const slow = 1 - slowShare;
-  const forwardTop = (boost ? tuning.boost.topSpeed : engine.topSpeed) * slow;
+  const usualTop = boost ? tuning.boost.topSpeed : engine.topSpeed;
+  const forwardTop = (plow?.topSpeed ?? usualTop) * slow;
   const top = throttle > 0 ? forwardTop : engine.reverseTopSpeed;
   const share = (speed * Math.sign(throttle)) / top;
   const fade = clamp((1 - share) / engine.fadeShare, 0, 1);
-  const factor = boost ? tuning.boost.forceFactor : 1;
+  const factor = plow?.forceFactor ?? (boost ? tuning.boost.forceFactor : 1);
   return throttle * engine.forcePerRearWheelN * factor * fade * slow;
 };
 
 /** Steer, engine, brake and grip. Refer to `specs/005-one-truck/contracts/drive-truck.md`. */
 export const driveTruck = (
-  { vehicle, state }: Truck,
+  truck: Truck,
   command: Readonly<InputCommand>,
   tuning: TruckTuning
 ): void => {
+  const { vehicle, state } = truck;
   const { suspension, brakes, grip } = tuning;
   const { speed } = state;
   const { throttle, handbrake } = command;
@@ -62,7 +67,8 @@ export const driveTruck = (
           speed,
           state.boostActive,
           state.slowShare,
-          tuning
+          tuning,
+          activePlow(truck)
         );
   let brake = 0;
   if (handbrake) brake = brakes.brake;

@@ -136,6 +136,7 @@ const truck = (c: Codec, t: TruckState): void => {
   t.slowShare = c.num(t.slowShare);
   t.chillTicks = c.num(t.chillTicks);
   t.frozenTicks = c.num(t.frozenTicks);
+  t.frozenBy = c.num(t.frozenBy);
   t.freezeImmuneTicks = c.num(t.freezeImmuneTicks);
   t.fireTicks = c.num(t.fireTicks);
   t.fireOwner = c.num(t.fireOwner);

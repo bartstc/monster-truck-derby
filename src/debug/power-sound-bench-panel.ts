@@ -8,10 +8,13 @@ export interface PowerSoundBenchPanel {
   crash: boolean;
   /** False when the strike plays only the normal crash (Cryo). */
   layer: boolean;
+  /** True for a power with a second layer (Hidden Spikes, Plow). */
+  extra: boolean;
   engineOn: boolean;
   onLoop: () => void;
   /** The crash (if any) and the strike layer. */
   onStrike: () => void;
+  onExtra: () => void;
   /** The loop for 2 s (or its full time, if shorter), then the strike. */
   onSequence: () => void;
   onEngine: (on: boolean) => void;
@@ -33,6 +36,7 @@ export const createPowerSoundBenchPanel = (
   const seconds = Math.min(2, panel.loopSeconds);
   gui.add(choice, "onLoop").name(`▶ loop (${panel.loopSeconds} s)`);
   gui.add(choice, "onStrike").name(strikeName(panel));
+  if (panel.extra) gui.add(choice, "onExtra").name("▶ extra layer");
   gui.add(choice, "onSequence").name(`▶ full: loop ${seconds} s → strike`);
   gui.add(choice, "engine").name("idle engine bed").onChange(panel.onEngine);
   return () => gui.destroy();

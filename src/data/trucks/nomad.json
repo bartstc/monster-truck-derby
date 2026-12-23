@@ -4,7 +4,7 @@
     "halfWidth": 1.1,
     "halfHeight": 0.45,
     "halfLength": 2.35,
-    "massKg": 3600,
+    "massKg": 3300,
     "lowMassShare": 0.7,
     "lowMassY": -0.35,
     "friction": 0.3,
@@ -36,14 +36,14 @@
     "maxForceN": 40000
   },
   "engine": {
-    "forcePerRearWheelN": 21000,
-    "topSpeed": 28,
+    "forcePerRearWheelN": 19500,
+    "topSpeed": 29,
     "reverseTopSpeed": 10,
     "fadeShare": 0.8
   },
   "steering": {
     "maxSteerRad": 0.5,
-    "rateRadPerSecond": 2.2,
+    "rateRadPerSecond": 2.5,
     "fastSpeed": 20,
     "fastReduction": 0.4
   },
@@ -98,12 +98,14 @@
     "liftHeight": 1,
     "cooldownSeconds": 3
   },
-  "brace": {
-    "telegraphSeconds": 0.3,
+  "spikes": {
+    "telegraphSeconds": 0,
     "activeSeconds": 3,
-    "cooldownSeconds": 10,
-    "damageShare": 0.4,
-    "reflectShare": 0.3,
-    "minDamage": 20
+    "cooldownSeconds": 17,
+    "stopCooldownSeconds": 7,
+    "maxReturnShare": 0.25,
+    "pushRadius": 7,
+    "pushSpeed": 8,
+    "pushUpShare": 0.25
   }
 }

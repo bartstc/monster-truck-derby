@@ -1,11 +1,14 @@
 import { type Tones } from "./mesh-builder";
 import { dim, type Ramps } from "./paint-map";
 
-/** Bunker: the shares of `chrome` for the concrete and for the dark steel. `bone` has brown shadows. */
-export const CONCRETE = 0.6;
-export const GUNMETAL = 0.2;
 /** Hornet: the share of `volt` for a yellow paint without neon light. */
 export const YELLOW = 0.6;
+/** Nomad: the shares of `bone` for matte sand paint, canvas and dust. The ramp has only one step. */
+const SAND = 0.48;
+export const CANVAS = 0.42;
+export const DUST = 0.18;
+/** Nomad: the share of the lightest `brown` for the dark side of the sand paint. A darker `bone` is blue at night. */
+export const SAND_DARK = 0.7;
 
 /** The materials of the truck. The colors of the body are in the paint maps too. */
 export const createTones = (ramps: Ramps, type: string) => {
@@ -27,7 +30,6 @@ export const createTones = (ramps: Ramps, type: string) => {
   const frost = type === "frost";
   const mammoth = type === "mammoth";
   const hades = type === "hades";
-  const bunker = type === "bunker";
   const hornet = type === "hornet";
   const bodies: Record<string, Tones> = {
     thunder: [blue[0], blue[1], blue[2]],
@@ -35,8 +37,9 @@ export const createTones = (ramps: Ramps, type: string) => {
     mammoth: [brown[0], brown[1], brown[2]],
     hades: [ink[0], blood[0], blood[0]],
     junkburner: [teal[0], teal[1], teal[1]],
-    bunker: [ink[0], dim(chrome[0], CONCRETE), dim(chrome[0], CONCRETE)],
+    nomad: [dim(brown[3], SAND_DARK), dim(bone[0], SAND), dim(bone[0], SAND)],
     hornet: [violet[0], dim(volt[0], YELLOW), dim(volt[1], YELLOW)],
+    "v8-truck": [ink[0], ink[0], navy[0]],
   };
   return {
     body: bodies[type],
@@ -46,14 +49,12 @@ export const createTones = (ramps: Ramps, type: string) => {
       ? [brown[1], brown[2], brown[3]]
       : frost
         ? [blue[1], blue[2], chrome[1]]
-        : bunker
-          ? [navy[0], navy[1], chrome[0]]
-          : hornet
-            ? [ink[0], violet[0], violet[1]]
-            : [navy[2], chrome[0], chrome[1]],
+        : hornet
+          ? [ink[0], violet[0], violet[1]]
+          : [navy[2], chrome[0], chrome[1]],
     lamp: thunder
       ? [volt[0], volt[1], volt[1]]
-      : mammoth || bunker
+      : mammoth
         ? [hazard[0], hazard[1], hazard[1]]
         : hades
           ? [blood[1], blood[2], blood[3]]

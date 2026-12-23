@@ -41,7 +41,9 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 - **Unstick** reverses for 1 s. The second try in a row also sends `flip`.
 - **Pickup:** in **charge**, a bot drives to the nearest full pad within 20 m that has a powerup that it needs. It needs a
   shield always, a repair below 30% HP, and a boost below 30% nitro.
-- **Brace and Sting** use the common power rule: the target is near and in front. No bot uses Sting to escape yet (D087).
+- **Sting and Plow** use the common power rule: the target is near and in front. No bot uses Sting to escape yet (D087).
+- **Hidden Spikes** has its own rule: a truck is within 7 m (the radius of the push), from any side, and comes nearer with 3 m/s or more (`guard` in
+  `ai.json`, D088).
 - Not done yet: waypoints, launch lanes and `evade`.
 
 ## Difficulty

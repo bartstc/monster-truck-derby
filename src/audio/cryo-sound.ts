@@ -8,6 +8,8 @@ import {
   bandClick,
   createSamples,
   dbGain,
+  drive,
+  envelope,
   fadeOut,
   filter,
   mixInto,
@@ -15,6 +17,7 @@ import {
   poisson,
   rand,
   type Samples,
+  thump,
   wander,
   whiteNoise,
 } from "./power-synth";
@@ -81,11 +84,62 @@ const renderLoop = (sampleRate: number, seconds: number): Samples => {
   return samples;
 };
 
-/** Cryo Mode: the loop plays while the mode is active. A punch plays only the normal crash. */
+/** The resonances of a thick block of ice. They are not in tune, and they are low, so the crack is thick. */
+const ICE_HZ = [240, 410, 730, 1250];
+
+/** One break of thick ice: a hard click through the resonances of the block. */
+const iceBreak = (sampleRate: number, pitch: number): Samples => {
+  const samples = createSamples(sampleRate, 0.25);
+  const click = whiteNoise(sampleRate, 0.25);
+  envelope(click, sampleRate, 0.0005, 0.012);
+  ICE_HZ.forEach((hz, i) => {
+    const part = normalize(
+      filter(click.slice(), sampleRate, "bandpass", hz * pitch, 5)
+    );
+    mixInto(samples, part, sampleRate, 0, dbGain(-2 * i));
+  });
+  return normalize(samples);
+};
+
+/** Shatter: a deep hit and one loud crack, then lower breaks as the pieces come off. */
+const renderShatter = (sampleRate: number): Samples => {
+  const samples = createSamples(sampleRate, 0.7);
+  mixInto(
+    samples,
+    thump(sampleRate, 150, 48, 0.07, 0.001, 0.11),
+    sampleRate,
+    0
+  );
+  mixInto(samples, iceBreak(sampleRate, rand(0.9, 1.1)), sampleRate, 0);
+  const snap = normalize(bandClick(sampleRate, 0.008, rand(1800, 2600), 0.8));
+  mixInto(samples, snap, sampleRate, 0, dbGain(-3));
+  let level = -4;
+  for (let t = rand(0.03, 0.05); t < 0.4; t += rand(0.03, 0.09)) {
+    const piece = iceBreak(sampleRate, rand(0.8, 1.7));
+    mixInto(samples, piece, sampleRate, t, dbGain(level));
+    level -= rand(1, 3);
+  }
+  return samples;
+};
+
+/**
+ * Cryo Mode: the loop plays while the mode is active. A punch plays only the normal crash. The extra layer is the crack
+ * of Shatter.
+ */
 export const cryoRecipe = (
   tuning: Readonly<PowerSoundTuning>,
   seconds: number
-): PowerRecipe =>
-  recipeOf(tuning, (rate) =>
+): PowerRecipe => ({
+  ...recipeOf(tuning, (rate) =>
     fadeOut(normalize(renderLoop(rate, seconds), tuning.loopPeakDb), rate, 0.03)
-  );
+  ),
+  renderExtra: (rate) =>
+    fadeOut(
+      normalize(
+        drive(normalize(renderShatter(rate)), 2.5),
+        tuning.strikePeakDb
+      ),
+      rate,
+      0.1
+    ),
+});

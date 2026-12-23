@@ -39,14 +39,14 @@
     "strikeEndsLoop": true,
     "takes": {
       "loop": 2,
-      "strike": 0
+      "strike": 3
     },
     "fadeSeconds": 0.15,
     "hearingMeters": 30,
     "farLoudness": 0.25,
     "loopPeakDb": -12,
     "strikePeakDb": -1,
-    "strikeDb": 0
+    "strikeDb": 4
   },
   "stampede": {
     "volume": 0.9,
@@ -86,22 +86,41 @@
     "strikePeakDb": -3,
     "strikeDb": -4
   },
-  "brace": {
+  "spikes": {
     "volume": 0.9,
     "duck": {
-      "db": 5,
-      "seconds": 0.4
+      "db": 6,
+      "seconds": 0.25
     },
-    "crash": true,
+    "crash": false,
+    "strikeEndsLoop": false,
+    "takes": {
+      "loop": 0,
+      "strike": 3
+    },
+    "fadeSeconds": 0.15,
+    "hearingMeters": 30,
+    "farLoudness": 0.25,
+    "loopPeakDb": -8,
+    "strikePeakDb": -1,
+    "strikeDb": 2
+  },
+  "plow": {
+    "volume": 0.9,
+    "duck": {
+      "db": 6,
+      "seconds": 0.3
+    },
+    "crash": false,
     "strikeEndsLoop": false,
     "takes": {
       "loop": 2,
       "strike": 3
     },
-    "fadeSeconds": 0.2,
+    "fadeSeconds": 0.15,
     "hearingMeters": 30,
     "farLoudness": 0.25,
-    "loopPeakDb": -5,
+    "loopPeakDb": -6,
     "strikePeakDb": -1,
     "strikeDb": 3
   },

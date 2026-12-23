@@ -104,11 +104,13 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
 - **Power: Cryo Mode.** Active for 6 s. The truck leaves a frost trail: a truck on it is slower by about 40% for 4 s for
   each segment. Punches apply Chill (slower by about 25%). A second punch on a chilled target within 4 s freezes it for
   about 1.5 s.
+- **Shatter (D090):** the first ram by Frost on a truck that it froze does 40% more damage and ends the freeze. The ice
+  breaks into 14 pieces that fly in the direction of the hit. The ram needs 20 damage or more, and a crush does not count.
 - **Cooldown:** 18 s.
 - **Limits:** a frozen truck cannot move or punch. After a freeze, the target is immune to a freeze for 4 s.
 - **Telegraph:** icy mist and sparkles around the truck. The trail shows on the ground.
 - **Weakness:** needs two hits in a time window. Weak against groups.
-- **Look (built, no power yet):** an original ice shark. Do not copy a real shark truck.
+- **Look:** an original ice shark. Do not copy a real shark truck.
   - Body: pale icy blue on the hood, the roof and the top of the box, and white on the lower sides and the bumper. A
     jagged, dithered frost line separates them (`src/data/truck-paint/frost.json`, D076).
   - Front: a long snout over a wide, very dark mouth with 5 thick icicle teeth, a long lower jaw as the ram, and two
@@ -118,11 +120,12 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
     darker blue face and a white edge with two chips. A white frost patch is at its base. The fin is higher than the
     collision shell.
   - Tail: a small, upright ice tail fin at the rear end of the box.
-  - Sides: three thick, dark gills on each side. They glow in Cryo Mode.
+  - Sides: three thick, dark gills on each side. They glow in Cryo Mode. Below them, a side fin of ice
+    points out between the wheels. It has a light front, a dark rear and a white edge with one chip.
   - Wheels: a white rim with six spokes like a snowflake, a cyan hub and ring, and cyan ice studs in the tread.
   - Tail lights: a row of cyan icicles that hang from one line on each side.
   - Ground symbol: a white crystal hexagon with spikes on its corners and a snowflake of six arms inside.
-  - Tuning: a copy of `default.json` in `src/data/trucks/frost.json`. Cryo Mode is not built.
+  - Tuning: a copy of `default.json` in `src/data/trucks/frost.json`, plus the `cryo` values.
 
 ## Mammoth (`mammoth`) — built
 
@@ -192,27 +195,52 @@ truck to truck in a crash (D075).
 - **Sounds:** a burner loop, a whoomph at each new fire, and a crackle on each burning truck ([audio.md](audio.md)).
 - **Not built:** the bot tuning and the debug panel.
 
-## Bunker (`bunker`) — built
+## Nomad (`nomad`) — built
 
-A rolling block of concrete. Role: defense. It wins when the enemy attacks at the wrong time (D080).
+A hard desert raider that travels alone. Role: defense. Theme: "Calm outside. Steel inside." It wins when the enemy attacks at the wrong time (D088).
 
-- **Power: Brace.** A telegraph of 0.3 s, then 3 s in which the truck takes 60% less ram damage. The attacker gets 30% of
-  the blocked damage back. Cooldown 10 s.
-- **Limits:** a crush, a wall, the crusher and fire go past the plates. Hits below `minDamage` give nothing back. The rules
-  for a shield and for two Bunkers are in `brace.ts` and D080.
-- **Weakness:** slow (28 m/s), and weak on the roof. An enemy can wait for 3 s and then attack.
-- **Tuning:** 3600 kg and 21000 N for each rear wheel.
-- **Look** (`bunker-geometry.ts`): a vault on wheels. Concrete slabs and corner posts on dark steel, a large vault dial on
-  the bed, a channel of amber core lamps in the hood, a wide ram with hazard chevrons, and four thick plates with hazard
-  stripes between the wheels. The only accent is amber.
-  - Idle: the dial stands still and glows, and the core lamps pulse. Both lights are dark in the cooldown.
-  - Wheels: closed steel discs, and tires with 6 large, square blocks.
-  - Tail lights: two wide, low amber bars.
-  - Ground symbol: a gear that turns as a dial, in four brackets. In Brace the brackets move in, become heavy, and a
-    square closes between them.
-- **Power look** (`BunkerRig`): the plates slide out in front of the wheels in 4 steps, the wedge goes up, the dial turns fast, the
-  bolts of the vault come out and the body goes down. Then amber lock lamps light. A blocked hit makes the plates flash and sends sparks. The lamps blink in the last
-  0.75 s, and then the plates close.
+- **Power: Hidden Spikes.** At the press, a push without damage: all trucks within 7 m get 8 m/s away from Nomad. A truck that
+  stands moves about 3 m (from its side) to 8 m (from its front or rear). Then, for 3 s, the attacker takes the damage of its own ram or crush, up to 25%
+  of its maximum HP for each hit. Nomad takes nothing. Cooldown 17 s (D091).
+- **Limits:** walls and fire are not returned. A punch keeps its knockback and its status. Between two trucks with spikes,
+  nothing goes back.
+- **Weakness:** slow (29 m/s). An enemy can wait for 3 s and then attack.
+- **Tuning:** 3300 kg and 19500 N for each rear wheel.
+- **Look** (`nomad-geometry.ts`): pale sand paint over a brown lower part, three dark steel plates on each side, and a canvas tent
+  over steel ribs in the bed. A rolled canvas lies on the roof. The large spikes at the front and on the sides show only their
+  tips. The spikes below the canvas are hidden.
+  - Front: four steel blades that point down and forward, with shelves between them and a chrome grille. The lamps are two slits.
+  - Rear: two flags on leaning poles, one red and one black. They hang when the truck stands, and go up with the speed. The
+    tailgate shows the upper mount of two thick shocks.
+  - Pipes: two on each side. They go along the door and then up over the rear wheel. Each one has a nitro flame.
+  - Wheels: a closed steel hub with six bolts, and tractor tires with dust. The rear wheels are double, but only in the render.
+- **Power look** (`NomadRig`): at the press the lamp slits become bright, and the spikes come out with a burst of sand that shows the push. A
+  light goes over the tips each 0.5 s. They go back in 0.2 s. A hit on the spikes throws 10 splinters at the attacker, which
+  flashes white. The spikes do not change the collision shell.
+- **Not built:** the canvas and the plates do not move, and no sand blows around the truck while the spikes are out.
+
+e spikes do not change the collision shell.
+
+## Bully (`v8-truck`) — built
+
+A muscle pickup with a bare V8. Role: a straight run through a group (D089). "Bully" is a working name.
+
+- **Power: Plow.** A warning of 0.3 s, then 3 s with 60% more mass, 2.5 times the engine force and a fixed top speed of 38 m/s.
+  The steering is 50% weaker. A hit does not end it. Cooldown 14 s.
+- **Limits:** a stun or a freeze ends Plow. The boost does nothing in this time and uses no nitro.
+- **Weakness:** it cannot turn in Plow. An enemy steps to the side.
+- **Tuning:** 3500 kg, 30 m/s and 21000 N for each rear wheel. The chassis does not bounce (`restitution` 0).
+- **Look** (`v8-truck-geometry.ts`): an old muscle coupe on large wheels, in black and red. It has a long flat hood and a low roof
+  that goes down to the tail in one line. A wide red band goes around the tail. It has no brand and no logo.
+  - Engine: a chrome blower with a scoop of three round intakes, red covers on the cylinder banks and a belt.
+  - Front: a wide dark mouth with a thin chrome frame, two round lamps on each side and a bull bar of tubes.
+  - Rear: one large spare tire with a red strap, one wide red light panel and a bumper made of tubes.
+  - Sides: four short chrome pipes on each side.
+  - Idle: the engine shakes by one art pixel, and the truck rocks a little.
+  - Wheels: chrome hubs with five thick spokes and a red ring. The rear tires are 15% wider, only in the render.
+- **Power look** (`V8TruckRig`): flames from all pipes and tire smoke in the warning. Then the rear goes down, the blower glows, the
+  pipes fire one after the other, and the tires leave two marks for 3 s. Each hit throws a wide fan of sparks. A backfire and
+  black smoke show the end.
 
 ## Hornet (`hornet`) — built
 
@@ -226,12 +254,13 @@ A light sports car on large wheels. Role: hit and run (D087).
 - **Weakness:** very light, so each hit that it does not avoid hurts it. Hornet can be hit in the dash.
 - **Tuning:** 2500 kg, 35 m/s and 16500 N for each rear wheel.
 - **Look** (`hornet-geometry.ts`): amber and yellow paint over a dark violet sill, with a violet stripe over the hood and the
-  roof. The form is streamlined: a low nose, a teardrop roof and an engine cover with dark slats that goes to the tail in one
-  line. A wide dark grille between two yellow corners, a splitter, dark intakes behind the doors, a rear wing on two struts and
+  roof. The form is streamlined: a low nose, a low and narrow teardrop roof, and an engine cover with dark slats that goes to the
+  tail in one line. Round, wide fenders stand over the wheels, and the body is narrower between them. The front of each rear
+  fender is a dark air intake. A wide dark grille between two yellow corners, a wide splitter, a rear wing on two struts and
   a tall diffuser with four yellow fins. One flat, wide exhaust pipe in the center turns up, and the nitro flame follows it.
   It has no headlights and no roof lamps.
   - Wheels: a dark violet rim with an amber ring, and 8 narrow paddles.
-  - Tail lights: two wide red lamps that become thin to the center and continue around the corner.
+  - Tail lights: two wide red lamps that become thin to the center.
   - Ground symbol: three arcs that turn fast, with a thick head and a thin tail. It is hidden (D083).
 - **Power look** (`HornetRig`, `DashCopies`): the front goes up 8° for 0.15 s, only in the render. Three flat `violet` copies
   stay behind the truck and fade in 0.25 s. The rear wheels leave two short marks and a small puff of dust. The camera of the
@@ -240,8 +269,8 @@ A light sports car on large wheels. Role: hit and run (D087).
 ## Truck Detail Ideas
 
 These are ideas of the dev. Idea 4 is built on Mammoth with horizontal pipes. Hades gets the version with pipes that
-bend up. No type has idea 3 now, because the dev removed the roof lamps of Hornet (D087). The dev keeps ideas 1, 2 and 5
-for the next trucks.
+bend up. No type has idea 3 now, because the dev removed the roof lamps of Hornet (D087). Idea 5 is built on
+Bully (D089). The dev keeps ideas 1 and 2 for the next trucks.
 
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
@@ -261,15 +290,15 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 
 ## Power Implementation
 
-`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `brace.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. `sting.ts` also has the dash of Hornet. The numbers are in the power field of each file in
+`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `spikes.ts`, `plow.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. `warned-power.ts` has the warning of `spikes.ts` and `plow.ts`. `sting.ts` also has the dash of Hornet. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
 - **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge and then the launch (Full Send), or the active
-  time (Cryo, and Ignite and Brace with their telegraph). For Sting, it counts the time of the bonus, and the dash is its first part.
+  time (Cryo, and Ignite, Hidden Spikes and Plow with their telegraph). For Sting, it counts the time of the bonus, and the dash is its first part.
 - **Full Send.** `full-send.ts` has the charge, the launch and the overspeed. `launchX` and `launchZ` keep the direction
   from the launch until the truck is at its usual top speed again. The boost gives no start impulse in this time.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
-  `chillTicks`, `frozenTicks` and `freezeImmuneTicks` are for Cryo. A frozen truck gets neutral commands.
+  `chillTicks`, `frozenTicks` and `freezeImmuneTicks` are for Cryo. `frozenBy` is the id of the Frost that made the freeze, for Shatter. A frozen truck gets neutral commands.
   `fireTicks` and `fireOwner` are the one fire of a truck, and `fireDealt` counts its damage for the owner. The spread
   reads the fires from before the tick, so the order of the hits does not change the result.
 - **Trails.** `SimState.trails` is a pool of 64 segments. Cryo drops a segment each 0.2 s. A new segment
@@ -297,7 +326,7 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   pale paint. Small amber bolts jump around a stunned truck, and flames burn on a burning truck. These looks
   are only in `render/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
-  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Brace and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Hidden Spikes, Plow and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 

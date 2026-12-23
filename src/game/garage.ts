@@ -19,8 +19,6 @@ import { createArenaScene } from "./arenas";
 import type { PowerSoundBench } from "./power-sound-bench";
 import { TRUCK_TYPES } from "./truck-types";
 
-/** Brace: the time from the lock to the blocked hit. */
-const BLOCK_SECONDS = 1.2;
 /** The demo of Full Send: the time of the overspeed, and the time in which the power is ready. */
 const OVERSPEED_SECONDS = 0.75;
 const READY_SECONDS = 0.8;
@@ -142,7 +140,7 @@ export class Garage {
         (tuning.ignite?.activeSeconds ??
           tuning.stampede?.loadSeconds ??
           tuning.fullSend?.launchSeconds ??
-          tuning.brace?.activeSeconds ??
+          (tuning.spikes ?? tuning.plow)?.activeSeconds ??
           tuning.sting?.bonusSeconds ??
           0) / DT
       )
@@ -214,8 +212,10 @@ export class Garage {
     } = garageData.demo;
     const { yaw } = this;
     // These powers have steps in their look, so they run for their real time.
-    const { fullSend, brace, sting } = tuning;
-    const real = tuning.ignite ?? tuning.stampede ?? fullSend ?? brace ?? sting;
+    const { fullSend, sting } = tuning;
+    const warned = tuning.spikes ?? tuning.plow;
+    const real =
+      tuning.ignite ?? tuning.stampede ?? fullSend ?? warned ?? sting;
     const loadSeconds = real ? activeSecondsOf(tuning) : baseLoad;
     const demoSeconds = baseSeconds - baseLoad + loadSeconds;
     const phase = seconds % demoSeconds;
@@ -223,10 +223,11 @@ export class Garage {
     const trail = power === "cryo";
     const truck = this.curr.trucks[0];
     // Full Send has its launch before the end, then the overspeed, and a cooldown until shortly before the next charge.
-    // Brace shows one blocked hit while the plates are closed.
+    // Plow has its event after the warning. Hidden Spikes has no warning, so its event is at the start.
     const releaseSeconds =
       (sting ? 0 : fullSend?.chargeSeconds) ??
-      (brace ? brace.telegraphSeconds + BLOCK_SECONDS : loadSeconds);
+      warned?.telegraphSeconds ??
+      loadSeconds;
     const released = phase >= releaseSeconds;
     for (const state of [this.prev, this.curr]) {
       state.trucks[0].powerTicks = loaded
@@ -257,11 +258,9 @@ export class Garage {
     if (tuning.ignite) return;
     const radius = tuning.thunder?.radius ?? tuning.stampede?.radius ?? 0;
     const { pos } = this;
-    // The contact of Brace is at the nose.
-    const reach = brace ? tuning.body.halfLength : 0;
-    pos.x = truck.pos.x + Math.sin(yaw) * reach;
+    pos.x = truck.pos.x;
     pos.y = truck.pos.y;
-    pos.z = truck.pos.z + Math.cos(yaw) * reach;
+    pos.z = truck.pos.z;
     this.renderer.power(TRUCK_ID, power, pos, radius, tick);
   }
 }
