@@ -54,6 +54,8 @@ export const powerOf = (tuning: TruckTuning): PowerId | undefined => {
   if (tuning.sting) return "sting";
   if (tuning.spikes) return "spikes";
   if (tuning.plow) return "plow";
+  if (tuning.wreckingBall) return "wreckingBall";
+  if (tuning.blades) return "blades";
   return undefined;
 };
 
@@ -67,7 +69,9 @@ export const cooldownOf = (tuning: TruckTuning): number =>
     tuning.ignite ??
     tuning.sting ??
     tuning.spikes ??
-    tuning.plow
+    tuning.plow ??
+    tuning.wreckingBall ??
+    tuning.blades
   )?.cooldownSeconds ?? 0;
 
 /** The telegraph and the active time together. */
@@ -81,7 +85,13 @@ export const activeSecondsOf = (tuning: TruckTuning): number =>
   tuning.cryo?.activeSeconds ??
   tuning.stampede?.loadSeconds ??
   tuning.sting?.bonusSeconds ??
-  telegraphedSecondsOf(tuning.ignite ?? tuning.spikes ?? tuning.plow) ??
+  telegraphedSecondsOf(
+    tuning.ignite ??
+      tuning.spikes ??
+      tuning.plow ??
+      tuning.wreckingBall ??
+      tuning.blades
+  ) ??
   (tuning.fullSend
     ? tuning.fullSend.chargeSeconds + tuning.fullSend.launchSeconds
     : 0);
@@ -304,7 +314,8 @@ const countDown = (state: TruckState): void => {
  */
 // AIDEV-NOTE: A loaded power (Thunder, Stampede) ends at a hit or at the end of the load. Full Send has its
 // own step before the physics (`full-send.ts`). Cryo drops trail segments while it is active. The Thunder stun does not end a power.
-// Hidden Spikes pushes at its start (`spikes.ts`) and changes the damage in `resolveHits`. Plow changes the drive (`plow.ts`). Only their timers run here. The dash of Sting has its
+// Hidden Spikes pushes at its start (`spikes.ts`) and changes the damage in `resolveHits`. Plow changes the drive (`plow.ts`). The
+// Wrecking Ball and the Blades damage before the physics (`wrecking-ball.ts`, `blades.ts`). Only their timers run here. The dash of Sting has its
 // own step before the physics (`sting.ts`), and a hit or a wall ends it here.
 // Ignite has its own pass after the other hits, so a freeze of this tick is complete before it.
 export const updatePowers = (

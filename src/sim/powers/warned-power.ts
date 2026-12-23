@@ -11,7 +11,7 @@ export const isActive = (
 ): boolean => hp > 0 && powerTicks > 0 && powerTicks <= ticks(activeSeconds);
 
 /**
- * The warning of Hidden Spikes and Plow. It sends the event at the start of the active time. Run it in each tick after
+ * The warning of Hidden Spikes, Plow, Wrecking Ball and Blades. It sends the event at the start of the active time. Run it in each tick after
  * `startPower`. A stun or a freeze in the warning stops the power. `updatePowers` counts the time.
  */
 export const driveWarning = (

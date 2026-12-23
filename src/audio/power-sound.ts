@@ -20,8 +20,10 @@ export interface PowerRecipe {
   renderLoop?: (sampleRate: number) => Samples;
   /** Without it and without `samples`, a strike plays only the normal crash. */
   renderStrike?: (sampleRate: number) => Samples;
-  /** A second layer with the distance, at the same gain: a hit on the spikes of Nomad, the backfire of Bully, and the crack of Shatter. */
+  /** A second layer with the distance, at the same gain: a hit on the spikes of Nomad, the backfire of Bully, the warning of Demolisher, the cut of Gladiator, and the crack of Shatter. */
   renderExtra?: (sampleRate: number) => Samples;
+  /** A third layer with the distance: the blades of Gladiator go in. */
+  renderEnd?: (sampleRate: number) => Samples;
   /** Full Send: files in place of the two renders, one for each take. `loopDb` is the gain of the loop. */
   samples?: { loop: string[]; strike: string[]; loopDb: number };
   /** Full Send: the power of the player is ready again, and a stun or a freeze stopped the charge. */
@@ -55,6 +57,7 @@ export class PowerSound {
   private readonly loops: AudioBuffer[];
   private readonly strikes: AudioBuffer[];
   private readonly extras: AudioBuffer[];
+  private readonly ends: AudioBuffer[];
   private readonly ready: AudioBuffer | null;
   private readonly stopped: AudioBuffer | null;
   private take = 0;
@@ -67,7 +70,7 @@ export class PowerSound {
   ) {
     const rate = context.sampleRate;
     const { renderLoop, renderStrike, renderExtra } = recipe;
-    const { renderReady, renderStopped } = recipe;
+    const { renderEnd, renderReady, renderStopped } = recipe;
     this.loops = renderLoop
       ? Array.from({ length: recipe.takes.loop }, () =>
           this.buffer(renderLoop(rate))
@@ -85,6 +88,7 @@ export class PowerSound {
           this.buffer(renderExtra(rate))
         )
       : [];
+    this.ends = renderEnd ? [this.buffer(renderEnd(rate))] : [];
     if (recipe.samples) {
       const { loop, strike } = recipe.samples;
       this.load(loop.slice(0, recipe.takes.loop), this.loops);
@@ -119,6 +123,11 @@ export class PowerSound {
   /** The second layer, `distance` m from the player. */
   extra(distance: number, muted: boolean): void {
     this.playFar(this.extras, distance, muted);
+  }
+
+  /** The third layer, `distance` m from the player. */
+  end(distance: number, muted: boolean): void {
+    this.playFar(this.ends, distance, muted);
   }
 
   private playFar(

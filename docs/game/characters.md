@@ -56,7 +56,7 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
   each truck within 11.75 m of it (about 2.5 truck lengths) are stunned for 1 s. The attacker is not stunned.
 - **Cooldown:** 14 s after a release. After a load time without a hit, only 50% (7 s).
 - **Telegraph:** while it is loaded, a hex ring crackles around the truck in white and amber. Thick, stepped
-  yellow arcs jump from the side coils to the ram, and cyan arcs jump between the three coils (`ThunderArcs`). The glow parts stay on, and the ground symbol is brighter (`loadStrength`).
+  yellow arcs jump from the side coils to the ram, and cyan arcs jump between the three rear coils and between the two front coils (`ThunderArcs`). The glow parts stay on, and the ground symbol is brighter (`loadStrength`).
 - **Release:** a white flash of 1–3 frames, a branching stepped bolt from the sky, and a stepped yellow shock
   ring on the ground. Small bolts jump around a stunned truck.
 - **Idle:** the capacitor cells, the coil tips and the other glow parts flicker.
@@ -64,7 +64,7 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 - **Weakness:** easy to predict while it is loaded. No help for mobility.
 - **Tuning:** heavier (3,400 kg) and slower (30 m/s). The numbers are in `src/data/trucks/thunder.json`.
 - **Paint:** `blue` body, cyan neon and strong yellow `volt` stripes (`src/data/truck-paint/thunder.json`, only a legend).
-- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils (a wide base, tight amber windings, a round chrome top load and a spark tip) with a cyan arc between them, a lower and thicker core coil on the floor of the bed, a zig-zag
+- **Parts** (`truck-geometry.ts`): a hammer-head ram with a headlight bar, two tesla coils (a wide base, tight amber windings, a round chrome top load and a spark tip) with a cyan arc between them, a lower and thicker core coil on the floor of the bed, two small coils on the front corners of the hood, a zig-zag
   bolt light bar on the roof, stacked capacitor cells and armor skirts on the sides, cables, twin exhaust stacks, glowing
   hood vents, and a flat spoiler with a bolt cutout. The glow parts are a separate mesh (`createThunderGlowGeometry`).
 - **Wheels:** an amber hub, a yellow ring and a blue rim with six spokes. The dark tread has nine V bars
@@ -168,7 +168,8 @@ truck to truck in a crash (D075).
   - Body: an orange hood that is hottest at the nose, a dark red cabin and a dark brown bed.
     The metal parts are copper, rust brown and red. They do not use `chrome` or `navy`, because the palettes of the
     arenas make these ramps blue and violet.
-  - Front: a firebox grille with five glowing gaps, and a red cast bumper. A red heat shield is above the roof.
+  - Front: a firebox grille with five glowing gaps, and a red cast bumper. A red heat shield is above the roof,
+    with four round yellow lamps on its front edge (idea 3 of "Truck Detail Ideas").
   - Side pipes: two copper pipes on each side. They come out behind the cab and bend up (idea 4 of "Truck Detail Ideas"). The smoke
     and the boost flames come from their ends.
   - Bed: a ladle of molten metal between two posts, a spout above the tailgate, and four cooling fins on each side.
@@ -266,11 +267,46 @@ A light sports car on large wheels. Role: hit and run (D087).
   stay behind the truck and fade in 0.25 s. The rear wheels leave two short marks and a small puff of dust. The camera of the
   player makes a short zoom kick.
 
+## Demolisher (`demolisher`) — built
+
+A pickup with a crane and a steel ball. "Everything near it falls down." Role: damage to all near trucks (D092).
+
+- **Power: Wrecking Ball.** A warning of 0.4 s, then two turns in 2 s, 4.2 m from the truck. The ball starts at the rear and goes to
+  the left side first. Each hit takes 6% of the maximum HP and pushes with 5 m/s along the path. Cooldown 14 s.
+- **Limits:** one hit for each truck in each turn. A stun or a freeze stops it. A stop in the warning gives a cooldown of 7 s.
+- **Weakness:** it does nothing at a distance. An enemy can drive away in the warning.
+- **Tuning:** 3500 kg, 29 m/s and 21000 N for each rear wheel.
+- **Look** (`demolisher-geometry.ts`): a green construction pickup with a square nose, an upright white cab and an open bed. The front has a
+  plate with stripes, a winch, a grille and square lamps. The hood has a scoop, vents and two white bands. Wide green
+  fenders with a black lip cover the inner half of the tires. The cab has window bars, a
+  visor, two amber beacons, an air intake and an exhaust. The bed has a toolbox, two traffic cones and two folded supports. The white
+  crane arm has green bands, a cylinder, a cable drum and a wheel. The ball has 18 steel spikes and lies in a steel ring.
+- **Power look** (`DemolisherRig`): the arm goes up, then the ball flies on its chain with a trail of a quarter turn. The body leans
+  5° away from the ball. A hit has a flash, 14 sparks and panels. At the end the ball falls into the ring and the truck shakes.
+
+## Gladiator (`gladiator`) — built
+
+A rusty hot rod with a blade on each side. Role: damage while it drives past (D093, D094).
+
+- **Power: Blades.** A warning of 0.3 s, then the blades are out for 4 s. Each truck beside Gladiator loses 5% of its maximum HP,
+  one time each second and 3 times at most. The blades push nobody. Cooldown 14 s.
+- **Limits:** the reach is 1.2 m from the outer side of the tires. A stun or a freeze stops the power. A stop in the warning gives a
+  cooldown of 7 s.
+- **Weakness:** the front and the rear have no blades, and the player must drive close to the target.
+- **Tuning:** the values of Junkburner, with 18600 N for each rear wheel and 33 m/s.
+- **Look** (`gladiator-geometry.ts`): an old rusty coupe with a tall round cabin at the rear and a sloped tail with round
+  fenders. Two curved iron bars go from the roof to the rear bumper. A long open V engine with three intakes and six thick pipes is between
+  the cabin and a tall bronze grille that has a T opening. A small iron wedge without spikes is below the grille. It has thick
+  tires with two rows of blocks. One row is half a block behind the other, with a groove between them. Each rim is bronze with eight spokes and a blunt spike. The bronze is a
+  dark share of `volt`. One narrow curved steel blade with a bright edge is on each side. It ends in a long point at the rear.
+- **Power look** (`GladiatorRig`): the blades shake and throw sparks, then swing out in 0.1 s on two bars. A light runs
+  along each edge, and a short trail follows each point. A cut shows a bright line on the target, long sparks and one part in the color of the target.
+
 ## Truck Detail Ideas
 
 These are ideas of the dev. Idea 4 is built on Mammoth with horizontal pipes. Hades gets the version with pipes that
-bend up. No type has idea 3 now, because the dev removed the roof lamps of Hornet (D087). Idea 5 is built on
-Bully (D089). The dev keeps ideas 1 and 2 for the next trucks.
+bend up. Idea 3 is built on Hades, on the front edge of the heat shield. The dev removed the roof lamps of
+Hornet (D087). Idea 5 is built on Bully (D089). The dev keeps ideas 1 and 2 for the next trucks.
 
 1. **Two vertical exhaust pipes at the front.** They stand on the hood, one on each side, as in the
    [long pickup](./references/truck-long-pickup.png). The picture also shows flames and smoke from the pipes. The truck
@@ -290,11 +326,11 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 
 ## Power Implementation
 
-`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `spikes.ts`, `plow.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. `warned-power.ts` has the warning of `spikes.ts` and `plow.ts`. `sting.ts` also has the dash of Hornet. The numbers are in the power field of each file in
+`src/sim/powers/update-powers.ts` has all powers, and `ignite.ts` has the fire of Hades. `spikes.ts`, `plow.ts` and `sting.ts` change the damage of a hit in `resolve-hits.ts`. `warned-power.ts` has the warning of `spikes.ts` and `plow.ts`. `wrecking-ball.ts` has the path and the hits of the ball. `sting.ts` also has the dash of Hornet. The numbers are in the power field of each file in
 `src/data/trucks/`.
 
 - **Timers.** `powerTicks` counts the load (Thunder, Stampede), the charge and then the launch (Full Send), or the active
-  time (Cryo, and Ignite, Hidden Spikes and Plow with their telegraph). For Sting, it counts the time of the bonus, and the dash is its first part.
+  time (Cryo, and Ignite, Hidden Spikes, Plow and Wrecking Ball with their telegraph). For Sting, it counts the time of the bonus, and the dash is its first part.
 - **Full Send.** `full-send.ts` has the charge, the launch and the overspeed. `launchX` and `launchZ` keep the direction
   from the launch until the truck is at its usual top speed again. The boost gives no start impulse in this time.
 - **Status.** `slowTicks` and `slowShare` scale the engine force and the top speed. The largest share wins.
@@ -326,7 +362,7 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   pale paint. Small amber bolts jump around a stunned truck, and flames burn on a burning truck. These looks
   are only in `render/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
-  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Hidden Spikes, Plow and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
+  truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Hidden Spikes, Plow, Wrecking Ball and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.
 

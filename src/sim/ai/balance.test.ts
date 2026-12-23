@@ -22,16 +22,16 @@ describe("Character balance", () => {
     const wins = new Map<string, number>();
     let decided = 0;
     for (let seed = 1; seed <= matches; seed++) {
-      // AIDEV-NOTE: The spawn order turns with the seed, so that no type keeps a good spawn point.
+      // AIDEV-NOTE: The types turn with the seed, so that no type keeps a good spawn point. There are more types than
+      // spawn points, so one type is absent in each match.
       const sim = await Sim.create({
         seed,
         arena: createFlatArena(junkyard),
         combat: combatData,
-        trucks: TYPES.map((entry, i) => ({
-          type: entry.type,
-          tuning: structuredClone(entry.tuning),
-          point: junkyard.spawns[(i + seed) % junkyard.spawns.length],
-        })),
+        trucks: junkyard.spawns.map((point, i) => {
+          const { type, tuning } = TYPES[(i + seed) % TYPES.length];
+          return { type, tuning: structuredClone(tuning), point };
+        }),
       });
       const bots = new Bots(aiData, junkyard, {
         seed,

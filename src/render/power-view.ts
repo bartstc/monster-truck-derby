@@ -281,6 +281,8 @@ export class PowerView {
         ignite: igniteRing,
         spikes: basic(ramps.bone[0]),
         plow: basic(ramps.hazard[0]),
+        wreckingBall: basic(ramps.chrome[0]),
+        blades: basic(ramps.chrome[0]),
         sting: basic(ramps.violet[1]),
       },
     };

@@ -128,6 +128,8 @@ export interface TruckTuning {
   sting?: StingTuning;
   spikes?: SpikesTuning;
   plow?: PlowTuning;
+  wreckingBall?: WreckingBallTuning;
+  blades?: BladesTuning;
 }
 
 /** The times of a power that waits for a short warning and then works for a fixed time. */
@@ -161,6 +163,34 @@ export interface PlowTuning extends WarnedPowerTuning {
   topSpeed: number;
   /** The share of the steer command that stays. */
   steerShare: number;
+}
+
+/** Wrecking Ball: a steel ball goes around the truck and hits the near trucks. Lengths in m. */
+export interface WreckingBallTuning extends WarnedPowerTuning {
+  /** The number of full turns in `activeSeconds`. */
+  turns: number;
+  /** From the center of the truck to the center of the ball. */
+  radius: number;
+  /** The ball hits a truck when its center is nearer than this to the ball. */
+  hitRadius: number;
+  /** The share of the maximum HP of the target, for each hit. */
+  damageShare: number;
+  /** In m/s, along the path of the ball. */
+  pushSpeed: number;
+}
+
+/** Blades: a box on each side of the truck cuts the trucks in it. Lengths in m. */
+export interface BladesTuning extends WarnedPowerTuning {
+  /** Along the truck. */
+  length: number;
+  /** Out from the outer side of the tires. */
+  reach: number;
+  /** The share of the maximum HP of the target, for each cut. */
+  damageShare: number;
+  /** The time until the same truck can get a new cut. */
+  repeatSeconds: number;
+  /** For each truck in one use. */
+  maxCuts: number;
 }
 
 /** Sting: a small dash in the direction of the nose, and more damage for the first punch after it. */
@@ -361,6 +391,9 @@ export const createTruckState = (
     hp: spawn.tuning.maxHp,
     maxHp: spawn.tuning.maxHp,
     hitCooldowns: Array.from({ length: truckCount }, () => 0),
+    ballTurns: Array.from({ length: truckCount }, () => 0),
+    bladeCuts: Array.from({ length: truckCount }, () => 0),
+    bladeNext: Array.from({ length: truckCount }, () => 0),
     wheels: Array.from({ length: WHEEL_COUNT }, () => ({
       contact: false,
       suspensionLength: spawn.tuning.suspension.restLength,
@@ -509,6 +542,9 @@ export const copyTruckState = (
   out.maxHp = from.maxHp;
   for (let i = 0; i < from.hitCooldowns.length; i++) {
     out.hitCooldowns[i] = from.hitCooldowns[i];
+    out.ballTurns[i] = from.ballTurns[i];
+    out.bladeCuts[i] = from.bladeCuts[i];
+    out.bladeNext[i] = from.bladeNext[i];
   }
   for (let i = 0; i < WHEEL_COUNT; i++) {
     out.wheels[i].contact = from.wheels[i].contact;

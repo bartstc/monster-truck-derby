@@ -1,5 +1,6 @@
 import {
   type BufferGeometry,
+  Color,
   Group,
   InstancedMesh,
   type Material,
@@ -12,10 +13,16 @@ import {
 } from "three";
 
 import { DT } from "@/sim/constants";
-import { type TruckState } from "@/sim/types";
-import { type TruckTuning } from "@/sim/vehicle/truck";
+import { type TruckState, type Vec3 } from "@/sim/types";
+import {
+  type BladesTuning,
+  type TruckTuning,
+  type WreckingBallTuning,
+} from "@/sim/vehicle/truck";
 
+import { DemolisherRig } from "./demolisher-rig";
 import { FIN_PIVOT } from "./frost-geometry";
+import { GladiatorRig } from "./gladiator-rig";
 import { type GroundLight } from "./ground-light";
 import {
   createHadesColdGrilleGeometry,
@@ -32,6 +39,7 @@ import {
   HORNET_FLAME_TURN_RAD,
 } from "./hornet-geometry";
 import { HornetRig } from "./hornet-rig";
+import { flat } from "./junkburner-geometry";
 import { JunkburnerRig } from "./junkburner-rig";
 import {
   EFFECT_LAYER,
@@ -45,6 +53,7 @@ import {
   MAMMOTH_FLAME_TURN_RAD,
 } from "./mammoth-geometry";
 import { MammothRig } from "./mammoth-rig";
+import { MeshBuilder } from "./mesh-builder";
 import { NOMAD_FLAME_TURN_RAD, NOMAD_PIPE_ENDS } from "./nomad-geometry";
 import { NomadRig } from "./nomad-rig";
 import { type PaintAtlas, type Ramps } from "./paint-map";
@@ -65,6 +74,7 @@ import {
   exhaustY,
   exhaustZ,
 } from "./truck-geometry";
+import { createTones } from "./truck-tones";
 import {
   createV8FlameGeometry,
   V8_FLAME_TURN_RAD,
@@ -106,6 +116,10 @@ const IGNITE_FLAME_LENGTHS = [0.5, 0.4, 0.6, 0.45];
 const FLASH_WHITE_TICKS = 4;
 const IGNITE_END_TICKS = 60;
 const TICKS_PER_FLICKER = 5;
+/** The bright line of a cut from Gladiator: its time, its distance from the center, and its length in m. */
+const CUT_TICKS = 9;
+const CUT_X = 1.14;
+const CUT_LENGTH = 2.6;
 
 const MODEL_HALF_SIZE = { x: 1.1, y: 0.45, z: 2.35 };
 
@@ -154,10 +168,16 @@ export class TruckView {
   readonly mammoth?: MammothRig;
   readonly junkburner?: JunkburnerRig;
   readonly nomad?: NomadRig;
+  readonly demolisher?: DemolisherRig;
   readonly v8Truck?: V8TruckRig;
   readonly hornet?: HornetRig;
+  readonly gladiator?: GladiatorRig;
   private readonly dipped: Object3D[] = [];
   /** The truck is white until this tick. */
+  /** The color of the body, for the parts that fly off. */
+  readonly bodyColor: Color;
+  private readonly cutLine: Mesh;
+  private cutUntil = -Infinity;
   private flashUntil = -Infinity;
 
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
@@ -188,7 +208,10 @@ export class TruckView {
      * Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time.
      * Nomad: the active time of Hidden Spikes. Bully: the active time of Plow. Hornet: the time of the damage bonus of Sting.
      */
-    private readonly activeTicks: number
+    private readonly activeTicks: number,
+    /** Demolisher: the path of the ball. */
+    wreckingBall?: WreckingBallTuning,
+    blades?: BladesTuning
   ) {
     const body = createBodyGeometry(size, ramps, atlas, type);
     const wheels: BufferGeometry[] = [];
@@ -196,6 +219,16 @@ export class TruckView {
       wheels.push(createWheelGeometry(size, ramps, atlas, type, i));
     }
     const strut = createStrutGeometry(ramps, atlas, type);
+    this.bodyColor = new Color(createTones(ramps, type).body[1]);
+    const cutLine = new MeshBuilder(atlas);
+    cutLine.block({
+      x: [-0.06, 0.06],
+      y: [-0.08, 0.08],
+      z: [-CUT_LENGTH / 2, CUT_LENGTH / 2],
+      tones: flat(ramps.bone[0]),
+    });
+    this.cutLine = this.addGlow(cutLine.build(), glowMaterial);
+    this.cutLine.visible = false;
     const hades = type === "hades";
     const mammoth = type === "mammoth";
     const v8 = type === "v8-truck";
@@ -214,7 +247,14 @@ export class TruckView {
             ? createV8FlameGeometry(ramps, atlas)
             : createFlameGeometry(size, ramps, atlas, type);
     const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
-    this.geometries = [body, ...wheels, strut, flame, lamps];
+    this.geometries = [
+      body,
+      ...wheels,
+      strut,
+      flame,
+      lamps,
+      this.cutLine.geometry,
+    ];
 
     const pipeEnd = hades
       ? HADES_EXHAUST
@@ -396,6 +436,25 @@ export class TruckView {
       this.painted.push(...rig.painted);
       this.object.add(rig.object);
     }
+    if (wreckingBall) {
+      const rig = new DemolisherRig(size, ramps, atlas, material, wreckingBall);
+      this.demolisher = rig;
+      for (const mesh of rig.painted) {
+        this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
+      }
+      this.painted.push(...rig.painted);
+      this.object.add(rig.object);
+      this.dipped.push(bodyMesh, hiddenBody, this.flames, this.brakeLamps);
+    }
+    if (blades) {
+      const rig = new GladiatorRig(size, ramps, atlas, material, blades);
+      this.gladiator = rig;
+      for (const mesh of rig.painted) {
+        this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
+      }
+      this.painted.push(...rig.painted);
+      this.object.add(rig.object);
+    }
     if (v8) {
       const rig = new V8TruckRig(
         size,
@@ -463,6 +522,16 @@ export class TruckView {
     this.flashUntil = tick + FLASH_WHITE_TICKS;
   }
 
+  /** A blade cuts the side of the truck that is nearer to `pos`. */
+  cut(pos: Readonly<Vec3>, tick: number): void {
+    const { cutLine } = this;
+    cutLine.position.set(pos.x, pos.y, pos.z);
+    this.object.worldToLocal(cutLine.position);
+    const side = cutLine.position.x >= 0 ? 1 : -1;
+    cutLine.position.set(side * CUT_X, 0.4, 0);
+    this.cutUntil = tick + CUT_TICKS;
+  }
+
   /** The body and the wheels, for flat copies of the truck. */
   get shape(): readonly Mesh[] {
     return this.painted.filter((mesh) => mesh !== this.struts);
@@ -516,6 +585,8 @@ export class TruckView {
     this.updateLights(curr, tick);
     const loaded = curr.powerTicks > 0 && !wreck;
     this.updateJunkburner(curr, wreck, tick);
+    this.gladiator?.update(curr, wreck, alpha, tick);
+    this.cutLine.visible = tick < this.cutUntil;
     this.updateGroundLight(curr.boostActive && !wreck, loaded, tick);
     this.updateThunder(loaded, wreck, tick);
     this.updateLoadGlow(loaded, tick);
@@ -523,6 +594,7 @@ export class TruckView {
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
     this.nomad?.update(curr, wreck, tick);
+    this.updateDemolisher(curr, wreck, alpha, tick);
     this.updateV8Truck(curr.powerTicks, wreck, tick);
     this.updateHornet(curr.powerTicks, wreck, tick);
   }
@@ -539,6 +611,22 @@ export class TruckView {
     for (const part of dipped) {
       part.rotation.x = junkburner.pitch;
       part.scale.z = junkburner.stretch;
+    }
+  }
+
+  /** The body leans away from the ball. The wheels stay on the floor. */
+  private updateDemolisher(
+    curr: Readonly<TruckState>,
+    wreck: boolean,
+    alpha: number,
+    tick: number
+  ): void {
+    const { demolisher, dipped } = this;
+    if (!demolisher) return;
+    demolisher.update(curr, this.object.quaternion, wreck, alpha, tick);
+    for (const part of dipped) {
+      part.rotation.x = demolisher.pitch;
+      part.rotation.z = demolisher.roll;
     }
   }
 
@@ -642,6 +730,8 @@ export class TruckView {
     this.mammoth?.dispose();
     this.junkburner?.dispose();
     this.nomad?.dispose();
+    this.demolisher?.dispose();
+    this.gladiator?.dispose();
     this.v8Truck?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();

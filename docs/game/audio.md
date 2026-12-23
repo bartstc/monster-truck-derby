@@ -126,6 +126,14 @@ The randomness here uses `Math.random`, never the generator of the sim.
     and a low blast of air. The second layer is a crunch at each hit on the spikes. The engine ducks 6 dB.
   - **Plow (Bully, D089):** the loop is a V8 roar with a quiet blower. The strike layer has a bark, a thump and a tire screech
     at the start of the active time. The second layer is a backfire at the end of Plow. The engine ducks 6 dB.
+  - **Wrecking Ball (Demolisher, D092):** the loop is low moving air, loudest one time in each turn, with jerks of the chain. The
+    strike layer is a blow on steel: a thump, damped steel modes, sheet metal that folds, and pieces that fall. The second layer is
+    the warning: a lock, a diesel winch, oil noise and a chain that becomes tight. All metal is a sum of damped modes at random
+    frequencies. The engine ducks 6 dB for 0.35 s at a hit of or on the player.
+  - **Blades (Gladiator, D094):** the strike layer plays when the blades come out: a slide of steel, a clear ring and a clank. The
+    loop is a thin steel hum with air noise. It becomes 3 dB louder in the 4 s, and only the player hears it. The second layer is a
+    cut: a bite, sheet metal that tears from 5 to 1 kHz, and a thump. A third layer (`renderEnd`) plays when the blades go in. The
+    engine ducks 3 dB for 0.2 s at the strike.
   - **Sting (Hornet, D087):** it has no loop. The one sound of 0.35 s plays at the press: an air whip from 800 to 4000 to
     1200 Hz, a short tire chirp at 1.5–3 kHz and a low layer below them. The engine ducks 3 dB for 0.15 s. All parts are
     synthetic.

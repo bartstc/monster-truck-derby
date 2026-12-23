@@ -140,10 +140,13 @@ export class Garage {
         (tuning.ignite?.activeSeconds ??
           tuning.stampede?.loadSeconds ??
           tuning.fullSend?.launchSeconds ??
-          (tuning.spikes ?? tuning.plow)?.activeSeconds ??
+          (tuning.spikes ?? tuning.plow ?? tuning.wreckingBall ?? tuning.blades)
+            ?.activeSeconds ??
           tuning.sting?.bonusSeconds ??
           0) / DT
-      )
+      ),
+      tuning.wreckingBall,
+      tuning.blades
     );
   }
 
@@ -213,7 +216,8 @@ export class Garage {
     const { yaw } = this;
     // These powers have steps in their look, so they run for their real time.
     const { fullSend, sting } = tuning;
-    const warned = tuning.spikes ?? tuning.plow;
+    const warned =
+      tuning.spikes ?? tuning.plow ?? tuning.wreckingBall ?? tuning.blades;
     const real =
       tuning.ignite ?? tuning.stampede ?? fullSend ?? warned ?? sting;
     const loadSeconds = real ? activeSecondsOf(tuning) : baseLoad;
@@ -223,7 +227,7 @@ export class Garage {
     const trail = power === "cryo";
     const truck = this.curr.trucks[0];
     // Full Send has its launch before the end, then the overspeed, and a cooldown until shortly before the next charge.
-    // Plow has its event after the warning. Hidden Spikes has no warning, so its event is at the start.
+    // Plow, Wrecking Ball and Blades have their event after the warning. Hidden Spikes has no warning, so its event is at the start.
     const releaseSeconds =
       (sting ? 0 : fullSend?.chargeSeconds) ??
       warned?.telegraphSeconds ??

@@ -1,0 +1,115 @@
+{
+  "legend": {
+    "g": {
+      "ramp": "acid",
+      "step": 1,
+      "brightness": 0.5
+    },
+    "G": {
+      "ramp": "acid",
+      "step": 1,
+      "brightness": 0.4
+    },
+    "w": {
+      "ramp": "chrome",
+      "step": 1
+    },
+    "b": {
+      "ramp": "blue",
+      "step": 0
+    },
+    "B": {
+      "ramp": "blue",
+      "step": 2
+    }
+  },
+  "maps": {
+    "side": [
+      "GGGGGGGGGGGGGGGGGGGGkGGGGGGGGGGGGGGGGGGGGGGkGGGGGGGGGGGGGGGGGGGGG",
+      "ggggggggggggggggggggkggggggggggggggggggggggkggggggggggggggggggggg",
+      "ggggggggggggggggggggkggggggggggggggggggkkkgkggggggggggggggggggggg",
+      "kkggggggggggggggggggkggggggggggggggggggggggkgggggggggggggggggggkk",
+      "kkwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwkk",
+      "kkwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwkk",
+      "kkggggggggggggggggggkggggggggggggggggggggggkgggggggggggggggggggkk",
+      "ggggggggggggggggggggkggggggggggggggggggggggkggggggggggggggggggggg",
+      "ggggggggggggggggggggkwkkwwkkwwkkwwkkwwkkwwkkggggggggggggggggggggg",
+      "ggggggggggggggggggggkkkwwkkwwkkwwkkwwkkwwkkkggggggggggggggggggggg",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "cabinSide": [
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "gggggggggggggggggggggggggggg",
+      "gggggggggkbbbbbbbBbbbbbkgggg",
+      "ggggggggkbbbbbbBbbbbbbbkgggg",
+      "gggggggkbbbbbBbbbbbbbbbkgggg",
+      "ggggggkbbbbBbbbbbbbbbbbkgggg",
+      "gggggkbbbBbbbbbbbbbbbbbkgggg",
+      "ggggkbbBbbbbbbbbbbbbbbbkgggg",
+      "ggggkkkkkkkkkkkkkkkkkkkkgggg",
+      "gggggggggggggggggggggggggggg",
+      "gggggggggggggggggggggggggggg"
+    ],
+    "windshield": [
+      "wwwwwwwwwwwwwwwwww",
+      "kbbbbbbbbbbbBBbbbk",
+      "kbbbbbbbbbbBBbbbbk",
+      "kbbbbbbbbbBBbbbbbk",
+      "kbbbbbbbbBBbbbbbbk",
+      "kbbbbbbbBBbbbbbbbk",
+      "kbbbbbbBBbbbbbbbbk",
+      "kbbbbbBBbbbbbbbbbk",
+      "kkkkkkkkkkkkkkkkkk"
+    ],
+    "rearWindow": [
+      "gggggggggggggggg",
+      "ggbbbbbbbbbbbbgg",
+      "ggbbbbbbbBbbbbgg",
+      "ggbbbbbbBbbbbbgg",
+      "ggbbbbbbbbbbbbgg",
+      "gggggggggggggggg"
+    ],
+    "hood": [
+      "kkkkkkkkkkkkkkkkkkkk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kggwwggggggggggwwggk",
+      "kkkkkkkkkkkkkkkkkkkk"
+    ],
+    "front": [
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "kggggggggggggggggggggk",
+      "kggggggggggggggggggggk",
+      "kggggggggggggggggggggk",
+      "kggggggggggggggggggggk",
+      "kkkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "rear": [
+      "kkkkkkkkkkkkkkkkkkkkkk",
+      "gggggggggggggggggggggg",
+      "ggggggggkkkkkkgggggggg",
+      "gggggggggggggggggggggg",
+      "kkkwwwkkkwwwkkkwwwkkkw",
+      "kkwwwkkkwwwkkkwwwkkkww",
+      "kwwwkkkwwwkkkwwwkkkwww"
+    ],
+    "roof": [
+      "kkkkkkkkkkkkkkkk",
+      "wwwwwwwwwwwwwwww",
+      "wwgwwwwwwwwwwgww",
+      "wwgwwwwwwwwwwgww",
+      "wwgwwwwwwwwwwgww",
+      "wwgwwwwwwwwwwgww",
+      "wwgwwwwwwwwwwgww",
+      "wwwwwwwwwwwwwwww"
+    ]
+  }
+}

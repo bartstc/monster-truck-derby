@@ -16,4 +16,12 @@ describe("readMatchParams", () => {
   ])("reads %s", (_name, search, seed) => {
     expect(readMatchParams(search).seed).toBe(seed);
   });
+
+  it("reads the test switches", () => {
+    expect(readMatchParams("?dummies")).toEqual({
+      seed: 1,
+      dummies: true,
+    });
+    expect(readMatchParams("").dummies).toBe(false);
+  });
 });

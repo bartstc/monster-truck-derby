@@ -3,6 +3,8 @@ import { dim, type Ramps } from "./paint-map";
 
 /** Hornet: the share of `volt` for a yellow paint without neon light. */
 export const YELLOW = 0.6;
+/** Demolisher: the share of the light `acid` for a green paint without neon light. */
+export const DEMOLISHER_GREEN = 0.5;
 /** Nomad: the shares of `bone` for matte sand paint, canvas and dust. The ramp has only one step. */
 const SAND = 0.48;
 export const CANVAS = 0.42;
@@ -25,6 +27,7 @@ export const createTones = (ramps: Ramps, type: string) => {
     hazard,
     brown,
     violet,
+    acid,
   } = ramps;
   const thunder = type === "thunder";
   const frost = type === "frost";
@@ -40,6 +43,12 @@ export const createTones = (ramps: Ramps, type: string) => {
     nomad: [dim(brown[3], SAND_DARK), dim(bone[0], SAND), dim(bone[0], SAND)],
     hornet: [violet[0], dim(volt[0], YELLOW), dim(volt[1], YELLOW)],
     "v8-truck": [ink[0], ink[0], navy[0]],
+    demolisher: [
+      dim(acid[1], 0.32),
+      dim(acid[1], 0.4),
+      dim(acid[1], DEMOLISHER_GREEN),
+    ],
+    gladiator: [brown[0], brown[1], brown[1]],
   };
   return {
     body: bodies[type],

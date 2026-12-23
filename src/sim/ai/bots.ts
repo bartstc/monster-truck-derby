@@ -36,6 +36,15 @@ export interface AiTuning {
   power: { maxDistance: number; minCos: number };
   /** These types use their power when any enemy is near and comes nearer, on each side. */
   guard: { types: string[]; maxDistance: number; minClosingSpeed: number };
+  /** These types use their power when an enemy is nearer than `maxDistance` m, on any side. */
+  swing: { types: string[]; maxDistance: number };
+  /** These types use their power on an enemy in front. While it is active, they aim `sideDistance` m beside the target. */
+  pass: {
+    types: string[];
+    maxDistance: number;
+    minCos: number;
+    sideDistance: number;
+  };
   /** A bot drives to a near powerup that it needs, before it attacks again. */
   pickup: {
     /** In m. */
@@ -183,8 +192,15 @@ export class Bots {
       command.tick = state.tick;
       this.drive(this.memories[i], state, command);
       const self = state.trucks[this.memories[i].id - 1];
-      if (this.tuning.guard.types.includes(self.type)) {
-        command.power = self.hp > 0 && this.threatened(state, self);
+      const { guard, swing } = this.tuning;
+      if (guard.types.includes(self.type)) {
+        command.power =
+          self.hp > 0 &&
+          this.enemyNear(state, self, guard.maxDistance, guard.minClosingSpeed);
+      } else if (swing.types.includes(self.type)) {
+        command.power =
+          self.hp > 0 &&
+          this.enemyNear(state, self, swing.maxDistance, -Infinity);
       }
     }
   }
@@ -208,12 +224,13 @@ export class Bots {
     return (old % this.ringSize) * this.frame + index * FIELDS;
   }
 
-  /** An enemy is nearer than `guard.maxDistance` m and comes nearer. */
-  private threatened(
+  /** An enemy is nearer than `maxDistance` m and comes nearer with more than `minClosingSpeed` m/s. */
+  private enemyNear(
     state: Readonly<SimState>,
-    self: Readonly<TruckState>
+    self: Readonly<TruckState>,
+    maxDistance: number,
+    minClosingSpeed: number
   ): boolean {
-    const { maxDistance, minClosingSpeed } = this.tuning.guard;
     for (let i = 0; i < state.trucks.length; i++) {
       const o = this.seen(state.tick, i);
       if (i === self.id - 1 || this.ring[o + 4] <= 0) continue;
@@ -229,13 +246,15 @@ export class Bots {
   }
 
   private remember(event: Readonly<SimEvent>, tick: number): void {
-    if (event.t !== "hit") return;
+    if (event.t !== "hit" && event.t !== "powerHit") return;
     for (const m of this.memories) {
+      // Only the target remembers a hit without a contact.
+      if (event.t === "powerHit" && event.b !== m.id) continue;
       const other = event.a === m.id ? event.b : event.b === m.id ? event.a : 0;
       if (other === 0) continue;
       m.lastAttacker = other;
       m.attackedTick = tick;
-      if (m.mode === "charge") this.enter(m, "recover");
+      if (event.t === "hit" && m.mode === "charge") this.enter(m, "recover");
     }
   }
 
@@ -341,12 +360,22 @@ export class Bots {
         : Math.abs(self.speed);
     const lead =
       Math.min(dist / speed, tuning.lead.maxSeconds) * difficulty.lead;
-    const dx = dx0 + this.ring[o + 2] * lead;
-    const dz = dz0 + this.ring[o + 3] * lead;
-    const len = Math.sqrt(dx * dx + dz * dz) || 1;
+    let dx = dx0 + this.ring[o + 2] * lead;
+    let dz = dz0 + this.ring[o + 3] * lead;
+    let len = Math.sqrt(dx * dx + dz * dz) || 1;
 
     forwardOf(self.rot, forward);
     leftOf(self.rot, left);
+    const passes = tuning.pass.types.includes(self.type);
+    const passing = passes && self.powerTicks > 0;
+    if (passing) {
+      const offset = this.passSide(self, dx, dz, len);
+      const px = (-dz / len) * offset;
+      const pz = (dx / len) * offset;
+      dx += px;
+      dz += pz;
+      len = Math.sqrt(dx * dx + dz * dz) || 1;
+    }
     const cos = (dx * forward.x + dz * forward.z) / len;
     const side = (dx * left.x + dz * left.z) / len;
     // A positive steer turns to the right, and the left axis is +X of the truck.
@@ -369,7 +398,8 @@ export class Bots {
     if (dist < tuning.ram.distance) {
       // A bot that pushes its target without speed, or circles it, backs off for a new run.
       const slow = Math.abs(self.speed) < tuning.unstick.maxSpeed;
-      if (slow || cos < tuning.ram.minCos) m.stallTicks += 1;
+      // A truck that passes its target has it beside, and that is not a stall.
+      if (slow || (!passing && cos < tuning.ram.minCos)) m.stallTicks += 1;
       else m.stallTicks = 0;
       if (m.stallTicks >= ticks(tuning.ram.stallSeconds)) {
         m.stallTicks = 0;
@@ -382,11 +412,28 @@ export class Bots {
     }
     out.steer = steer;
     m.steer = steer;
-    out.power = dist < tuning.power.maxDistance && cos > tuning.power.minCos;
+    const { maxDistance, minCos } = passes ? tuning.pass : tuning.power;
+    out.power = dist < maxDistance && cos > minCos;
     out.boost =
       m.willBoost &&
       cos > tuning.boost.maxCosAngle &&
       dist < tuning.boost.maxDistance;
+  }
+
+  /** The signed distance beside the target, to the side with more free space. If both are free, less steer wins. */
+  private passSide(
+    self: Readonly<TruckState>,
+    dx: number,
+    dz: number,
+    len: number
+  ): number {
+    const { sideDistance } = this.tuning.pass;
+    const px = (-dz / len) * sideDistance;
+    const pz = (dx / len) * sideDistance;
+    const plus = this.blocked(self.pos, dx + px, dz + pz);
+    const minus = this.blocked(self.pos, dx - px, dz - pz);
+    if (plus !== minus) return plus ? -sideDistance : sideDistance;
+    return px * forward.x + pz * forward.z >= 0 ? sideDistance : -sideDistance;
   }
 
   /** The index of the nearest full pad with a powerup that the bot needs, or -1. */

@@ -15,6 +15,7 @@ import {
   type Movable,
   updateMovables,
 } from "./obstacles/movables";
+import { driveBlades } from "./powers/blades";
 import { driveFullSend } from "./powers/full-send";
 import { activePlow, drivePlow } from "./powers/plow";
 import { driveSpikes } from "./powers/spikes";
@@ -25,6 +26,7 @@ import {
   startPower,
   updatePowers,
 } from "./powers/update-powers";
+import { driveWreckingBall } from "./powers/wrecking-ball";
 import {
   collectPowerups,
   copyPads,
@@ -163,6 +165,18 @@ export class Sim {
       driveSting(truck, this.events);
       driveSpikes(truck, this.trucks, this.events);
       drivePlow(truck, this.events);
+      driveWreckingBall(
+        truck,
+        this.trucks,
+        this.combat.powerups.shieldDamageShare,
+        this.events
+      );
+      driveBlades(
+        truck,
+        this.trucks,
+        this.combat.powerups.shieldDamageShare,
+        this.events
+      );
       // A wreck gets no help, so it also stays on its roof.
       if (state.hp > 0) applyAssists(truck, command, tuning);
       const righting = state.selfRightPhase === "righting";

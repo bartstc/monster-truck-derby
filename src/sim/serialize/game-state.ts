@@ -7,7 +7,7 @@ import {
 } from "../types";
 
 /** Increase it when the layout changes. An old file then fails at once. */
-export const GAME_STATE_VERSION = 3;
+export const GAME_STATE_VERSION = 5;
 
 /**
  * One class reads and writes. Each field goes through `num`, `flag` or `text` in one fixed order, so the writer and the
@@ -104,6 +104,15 @@ const truck = (c: Codec, t: TruckState): void => {
   c.length(t.hitCooldowns.length);
   for (let i = 0; i < t.hitCooldowns.length; i++) {
     t.hitCooldowns[i] = c.num(t.hitCooldowns[i]);
+  }
+  c.length(t.ballTurns.length);
+  for (let i = 0; i < t.ballTurns.length; i++) {
+    t.ballTurns[i] = c.num(t.ballTurns[i]);
+  }
+  c.length(t.bladeCuts.length);
+  for (let i = 0; i < t.bladeCuts.length; i++) {
+    t.bladeCuts[i] = c.num(t.bladeCuts[i]);
+    t.bladeNext[i] = c.num(t.bladeNext[i]);
   }
   c.length(t.wheels.length);
   for (const w of t.wheels) {

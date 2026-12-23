@@ -44,6 +44,9 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 - **Sting and Plow** use the common power rule: the target is near and in front. No bot uses Sting to escape yet (D087).
 - **Hidden Spikes** has its own rule: a truck is within 7 m (the radius of the push), from any side, and comes nearer with 3 m/s or more (`guard` in
   `ai.json`, D088).
+- **Wrecking Ball** has its own rule: a truck is within 6 m, from any side (`swing` in `ai.json`, D092).
+- **Blades** has its own rule: a target is in front and within 12 m. While the power is on, the bot aims 4.2 m beside the target and
+  drives past it (`pass` in `ai.json`, D094).
 - Not done yet: waypoints, launch lanes and `evade`.
 
 ## Difficulty

@@ -1158,3 +1158,73 @@ nerf.
 **Rejected:** a weaker push, because the dev asked for a clear one. Less HP or mass, because the power is the cause.
 
 **Look at it again when:** the next batch of bot matches shows the new share of Nomad.
+
+## D092 — Demolisher with Wrecking Ball
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the spec. No other power hits all near trucks for a longer time, and a crane gives a new form.
+
+- After a warning of 0.4 s, the ball makes two turns in 2 s, 4.2 m from the truck. It hits each truck one time in each turn, for 6%
+  of the maximum HP, and pushes it with 5 m/s along the path of the ball. The cooldown is 14 s, or 7 s after a stop in the warning.
+- `wrecking-ball.ts` calculates the ball from `powerTicks`. The ball is not a physics body, so it costs almost nothing.
+- `SimEvent` gets `powerHit`, because a hit of the ball is not a ram. `PowerId` gets `wreckingBall`. The dev approved both.
+- `TruckState` gets `ballTurns`, so the version of the game state is 4.
+- The green is the light `acid` at 50%. The palette pass still shows the light `acid` on surfaces in full light.
+- There is no ground symbol and no red warning ring (D083). The arm that goes up is the warning.
+- The game has more types than spawn points. The types of the bots thus turn with the seed. Before this, the ninth type never was a bot.
+- The dev found the first look boring and the first sounds not realistic. The truck is now a construction pickup, and the ball has spikes.
+  The spikes are only visual. The two beacons and the cones are amber, which is not in the color list of the spec.
+- The sounds of steel are sums of damped modes at random frequencies (`strikeSteel`). A comb filter and a saw tone gave the synthetic
+  sound of the first version. The dev did not confirm the new sounds and the new look yet.
+- In 300 bot matches with one truck of each type (279 decided), Nomad won 58 (21%), Mammoth 35, Hornet 34, Frost 33, Demolisher
+  33 (12%), Junkburner 29, Bully 27, Thunder 17 and Hades 13 (5%). One use hit 1.3 times on average, and 32% of the uses hit nothing.
+- `GOLDEN_HASH` did not change. `BOT_MATCH_HASH` changed one time for Demolisher and Gladiator together (D094).
+
+**Rejected:** a physics body on a chain, because it costs more and its path is less clear to the player.
+
+**Look at it again when:** the dev plays with the truck, or Demolisher wins more than 24% of the bot matches.
+
+## D093 — Blades, the power of Gladiator
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the spec. The power hits a truck without a crash, so the player drives past the target.
+
+- After a warning of 0.3 s, one box on each side is out for 4 s. It is 2.4 m long and goes 1.2 m out. Each truck in it loses 5% of
+  its maximum HP, one time each second and 3 times at most. The cooldown is 14 s, or 7 s after a stop in the warning.
+- The reach starts at the outer side of the tires, not at the collision shell, and the target counts with its tires. The tires go
+  0.7 m out from the shell, so a reach from the shell would hit almost nothing.
+- The box is only an overlap check (`blades.ts`). It has no collider, pushes nobody, and goes through walls.
+- A cut is a `powerHit`, not a `hit`. Thus it starts no power, and the spikes of Nomad do not return it.
+- `TruckState` gets `bladeCuts` and `bladeNext`, so the version of the game state is 5.
+
+**Rejected:** a ground symbol, because no truck shows one (D083).
+
+**Look at it again when:** the dev plays the power.
+
+## D094 — Gladiator, the truck with Blades
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the spec and asked for the full truck: the bots, the look, the power look and the sounds.
+
+- The bots have a new rule. While the blades are out, they aim beside the target and do not ram it.
+- The side distance is 4.2 m, not the 3 m of the spec. Two trucks touch with their tires at 3.65 m. In 90 matches for each value,
+  4.2 m gave 1.93 cuts for each use and 3 m gave 1.68.
+- In 300 bot matches with one truck of each of the 10 types (279 decided), Nomad won 52 (19%), Mammoth 30, Hornet 29, Hades 28,
+  Junkburner 27, Gladiator 25 (9%), Bully 25, Demolisher 23, Thunder 20 and Frost 20. One use of Blades gave 1.77 cuts, and 26% of the
+  uses cut nothing.
+- The dev found the first tires boring and the truck too similar to Nomad. It now has bronze chariot rims in thick
+  tires, one narrow curved blade with a long rear point on each side, and a small front wedge without spikes.
+- The dev then gave pictures of a rusty hot rod for the full form: a round coupe cabin at the rear, a sloped tail with curved bars and a
+  long open engine. We use only the general form, without the gun, the skulls and the hand of the picture.
+- The full-width tread blocks looked like Mammoth. The tread now has two staggered rows with a groove.
+- Only the look changed, not the hit boxes, the handling or the hashes.
+- A cut has no hitstop and no camera shake, because it is small and occurs often.
+- The dev approved one new `BOT_MATCH_HASH` for Demolisher and Gladiator. `GOLDEN_HASH` did not change.
+
+**Rejected:** a large front plow with spikes and tires with V bars, because Nomad looks like that. Wide straight blades and blades with five spikes, because the
+dev found them strange. A third pair of wheels, because the dev tried it and did not like it. A copy of a real car or a film car. The spec permits no emblem, skull or mark.
+
+**Look at it again when:** the dev plays with the truck, or Gladiator wins more than 20% or less than 5% of the bot matches.

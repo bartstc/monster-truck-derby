@@ -1,0 +1,112 @@
+{
+  "maxHp": 1000,
+  "body": {
+    "halfWidth": 1.1,
+    "halfHeight": 0.45,
+    "halfLength": 2.35,
+    "massKg": 3500,
+    "lowMassShare": 0.7,
+    "lowMassY": -0.35,
+    "friction": 0.3,
+    "restitution": 0.2,
+    "shell": [
+      [1, 0, 2.2],
+      [0.78, 0.58, 2.35],
+      [0.86, 0.7, 2.1],
+      [0.15, 1.06, 1.58],
+      [0.65, 1.36, 0.45],
+      [0.64, 1.48, -0.15],
+      [0.66, 1.46, -0.5],
+      [0.92, 0.8, -2.35],
+      [1, 0, -2.35]
+    ],
+    "wheelRadius": 0.8,
+    "wheelWidth": 0.85,
+    "wheelColliderRadius": 0.65,
+    "wheelX": 1.4,
+    "wheelY": 0,
+    "wheelZ": 1.7
+  },
+  "suspension": {
+    "restLength": 0.7,
+    "travel": 0.6,
+    "stiffness": 30,
+    "compressionDamping": 2.5,
+    "relaxationDamping": 3.5,
+    "maxForceN": 40000
+  },
+  "engine": {
+    "forcePerRearWheelN": 21000,
+    "topSpeed": 29,
+    "reverseTopSpeed": 10,
+    "fadeShare": 0.8
+  },
+  "steering": {
+    "maxSteerRad": 0.5,
+    "rateRadPerSecond": 2.5,
+    "fastSpeed": 20,
+    "fastReduction": 0.4
+  },
+  "brakes": {
+    "brake": 150,
+    "rollingBrake": 60,
+    "standSpeed": 1
+  },
+  "grip": {
+    "frontSlip": 4,
+    "rearSlip": 3.7,
+    "brakeFrontSlip": 1.2,
+    "brakeRearSlip": 1,
+    "frontSideStiffness": 0.15,
+    "rearSideStiffness": 0.1,
+    "brakeRearSideStiffness": 0.35
+  },
+  "drift": {
+    "turnSine": 0.3,
+    "boostSine": 0.43,
+    "brakeSine": 0.7,
+    "torqueNm": 80000,
+    "dampingNms": 80000,
+    "speedKeep": 1.4,
+    "minSpeed": 4,
+    "brakeReduction": 0.8
+  },
+  "boost": {
+    "forceFactor": 1.5,
+    "topSpeed": 40,
+    "startSpeedIncrease": 3,
+    "noseLiftSine": 0.4,
+    "airWheelSteerN": 48000,
+    "airSteerRatePerSecond": 5,
+    "noseLiftTorqueNm": 300000,
+    "noseLiftDampingNms": 45000,
+    "restartSeconds": 1,
+    "durationSeconds": 3,
+    "fillSeconds": 10
+  },
+  "assists": {
+    "airPitchTorqueNm": 6000,
+    "airYawTorqueNm": 4200,
+    "airUprightTorqueNm": 2000,
+    "downforce": 4
+  },
+  "selfRight": {
+    "maxUpDot": 0.6,
+    "maxSpeed": 2,
+    "waitSeconds": 1.5,
+    "durationSeconds": 0.4,
+    "liftHeight": 1,
+    "cooldownSeconds": 3
+  },
+  "wreckingBall": {
+    "telegraphSeconds": 0.4,
+    "activeSeconds": 2,
+    "cooldownSeconds": 14,
+    "stopCooldownSeconds": 7,
+    "turns": 2,
+    "radius": 4.2,
+    "hitRadius": 2.3,
+    "damageShare": 0.06,
+    "pushSpeed": 5
+  }
+}

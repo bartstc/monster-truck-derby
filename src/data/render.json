@@ -77,6 +77,27 @@
       "speed": 14,
       "releaseCount": 48
     },
+    "ballDust": {
+      "intervalSeconds": 0.03,
+      "lifeSeconds": 0.5,
+      "blockSize": 0.4,
+      "speed": 1.5,
+      "releaseCount": 0
+    },
+    "ballSparks": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 0.5,
+      "blockSize": 0.16,
+      "speed": 14,
+      "releaseCount": 14
+    },
+    "bladeSparks": {
+      "intervalSeconds": 0.04,
+      "lifeSeconds": 0.45,
+      "blockSize": 0.15,
+      "speed": 16,
+      "releaseCount": 12
+    },
     "splinter": {
       "intervalSeconds": 0,
       "lifeSeconds": 0.7,
