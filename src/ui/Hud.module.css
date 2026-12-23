@@ -13,6 +13,18 @@
   pointer-events: none;
 }
 
+.watching {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  display: grid;
+  gap: 9px;
+  justify-items: center;
+  fill: var(--acid-1);
+  filter: drop-shadow(3px 3px 0 var(--ink-0));
+  transform: translateX(-50%);
+}
+
 /* The bars and the texts share one grid of 3 px cells. The texts are above the bars, so the bars never move. */
 .gauges {
   position: absolute;
@@ -35,4 +47,25 @@
 
 .power {
   fill: var(--volt-1);
+}
+
+/* The thumbs cover the bottom of a touch screen, so the gauges go to the top. */
+@media (pointer: coarse) {
+  .gauges {
+    top: 80px;
+    bottom: auto;
+    zoom: 0.7;
+  }
+
+  /* The text names the keys. */
+  .watching > :last-child {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) {
+  .banner,
+  .watching {
+    zoom: 0.6;
+  }
 }

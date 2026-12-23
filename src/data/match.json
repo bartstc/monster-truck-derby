@@ -2,6 +2,7 @@
   "countdownSeconds": 3,
   "goSeconds": 1,
   "resultsDelaySeconds": 3,
+  "spectateDelaySeconds": 1.5,
   "defaultBots": 5,
   "defaultHp": 2000,
   "dummySpawns": [

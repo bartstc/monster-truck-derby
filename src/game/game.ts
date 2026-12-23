@@ -8,15 +8,19 @@ import aiData from "@/data/ai.json";
 import burningSoundData from "@/data/burning-sound.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
+import gamepadData from "@/data/gamepad.json";
 import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import obstaclesData from "@/data/obstacles.json";
 import renderData from "@/data/render.json";
 import strikeData from "@/data/strikes.json";
+import touchData from "@/data/touch.json";
 import trapSoundData from "@/data/trap-sound.json";
 import type { DebugTools } from "@/debug/debug-tools";
+import { GamepadInput } from "@/input/gamepad-input";
 import { Keyboard } from "@/input/keyboard";
+import { addTouch } from "@/input/touch-input";
 import { type ArenaScene, Renderer } from "@/render/renderer";
 import { StrikePaint } from "@/render/strike-paint";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
@@ -43,6 +47,7 @@ import { type ResultRow, useResultsStore } from "@/ui/stores/results-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
+import { useTouchStore } from "@/ui/stores/touch-store";
 
 import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
@@ -50,6 +55,7 @@ import { readMatchParams } from "./match-params";
 import { isLooping, loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
 import { getMixer } from "./session-mixer";
 import { getMusic, musicTuning } from "./session-music";
+import { Spectator } from "./spectator";
 import { StrikeTracker } from "./strikes";
 import { TRUCK_TYPES } from "./truck-types";
 import { engineTuningOf, truckSoundsTuningOf } from "./truck-voices";
@@ -59,6 +65,12 @@ const PLAYER_ID = 1;
 const ticks = (seconds: number): number => Math.round(seconds / DT);
 /** The HUD gets new values at 10 Hz. */
 const HUD_TICKS = 6;
+
+const nameOf = (id: EntityId): string =>
+  id === PLAYER_ID ? "You" : `Bot ${id - 1}`;
+
+const createSpectator = (): Spectator =>
+  new Spectator(PLAYER_ID, ticks(matchData.spectateDelaySeconds));
 
 /** Connects the layers and owns the frame loop. */
 export class Game {
@@ -108,6 +120,9 @@ export class Game {
   private hitstopUntilMs = 0;
   private nowMs = 0;
   private readonly keyboard = new Keyboard(window, keyBindings);
+  private readonly gamepadTuning = structuredClone(gamepadData);
+  private readonly gamepad = new GamepadInput(this.gamepadTuning);
+  private readonly touchTuning = structuredClone(touchData);
   private readonly command: InputCommand = {
     tick: 0,
     entity: PLAYER_ID,
@@ -123,6 +138,7 @@ export class Game {
   private sim: Sim | null = null;
   private bots: Bots | null = null;
   private strikes: StrikeTracker | null = null;
+  private spectator = createSpectator();
   /** The statistics of the results, with the same index as the trucks. */
   private kos: number[] = [];
   private crushes: number[] = [];
@@ -159,12 +175,14 @@ export class Game {
     this.truckSounds = new TruckSounds(context, input, this.truckSoundsTuning);
     this.unsubscribePause = usePauseStore.subscribe(({ paused }) => {
       this.keyboard.setEnabled(!paused);
+      this.gamepad.release();
       this.bus.setPaused(paused);
       this.music.setPaused(paused);
     });
     // The capture phase, because lil-gui stops the key events when its panel has the focus.
     window.addEventListener("keydown", this.onPauseKey, true);
     window.addEventListener("blur", this.pause);
+    window.addEventListener("gamepaddisconnected", this.onGamepadLost);
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
@@ -184,6 +202,7 @@ export class Game {
     cancelAnimationFrame(this.frameId);
     window.removeEventListener("keydown", this.onPauseKey, true);
     window.removeEventListener("blur", this.pause);
+    window.removeEventListener("gamepaddisconnected", this.onGamepadLost);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.unsubscribePause();
     this.music.stop();
@@ -212,6 +231,10 @@ export class Game {
 
   private readonly pause = (): void => {
     usePauseStore.getState().setPaused(true);
+  };
+
+  private readonly onGamepadLost = (): void => {
+    if (this.gamepad.inUse) this.pause();
   };
 
   private readonly onVisibility = (): void => {
@@ -272,6 +295,10 @@ export class Game {
       this.truckTunings[typeOf(0)],
       ids.length
     );
+    this.spectator = createSpectator();
+    this.renderer.follow(PLAYER_ID);
+    // The store keeps the text of the previous match.
+    useHudStore.setState({ watching: "" });
     this.strikePaint.clear();
     this.kos = ids.map(() => 0);
     this.crushes = ids.map(() => 0);
@@ -332,6 +359,8 @@ export class Game {
         combat: this.combatTuning,
         traps: obstaclesData.traps,
         camera: this.cameraTuning,
+        gamepad: this.gamepadTuning,
+        touch: this.touchTuning,
         render: this.renderTuning,
         strikes: this.strikeTuning,
         floor: this.scene.props.floor,
@@ -356,13 +385,31 @@ export class Game {
     });
   }
 
+  private addTouch(): void {
+    // The throttle of the touch controls is always on, so it must not work against a gamepad.
+    if (this.gamepad.inUse) return;
+    const touch = useTouchStore.getState();
+    addTouch(this.command, touch, this.touchTuning.steerDeadZone);
+    if (touch.flip || touch.power) {
+      useTouchStore.setState({ flip: false, power: false });
+    }
+  }
+
   private readonly step = (): void => {
     if (!this.sim || this.finished) return;
     this.keyboard.read(this.command);
+    this.gamepad.addTo(this.command);
+    this.addTouch();
     this.command.tick = this.sim.curr.tick;
     if (!this.params.dummies) this.bots?.think(this.sim.curr, this.sim.events);
     this.sim.step(this.commands);
     const { tick } = this.sim.curr;
+    // The spectator needs a press, and an analog stick changes its value in each tick.
+    const steer = Math.round(this.command.steer);
+    const { trucks } = this.sim.curr;
+    if (this.spectator.update(trucks, this.sim.events, steer, tick)) {
+      this.renderer.follow(this.spectator.watchedId);
+    }
     for (const event of this.sim.events) {
       this.count(event, tick);
       this.react(event, tick);
@@ -382,20 +429,22 @@ export class Game {
       this.finish();
       return;
     }
-    const [player] = this.sim.curr.trucks;
     if (tick % HUD_TICKS === 0) {
+      const { watchedId } = this.spectator;
+      const watched = trucks[watchedId - 1];
       useHudStore.setState({
-        hp: player.hp,
-        maxHp: player.maxHp,
+        hp: watched.hp,
+        maxHp: watched.maxHp,
         banner: this.banner(tick),
-        boost: player.boostMeter,
-        shield: Math.ceil(player.shieldTicks * DT),
-        speed: Math.abs(player.speed),
-        power: this.powerText(player),
-        powerMeter: this.powerMeter(player),
+        boost: watched.boostMeter,
+        shield: Math.ceil(watched.shieldTicks * DT),
+        speed: Math.abs(watched.speed),
+        power: this.powerText(watched),
+        powerMeter: this.powerMeter(watched),
+        watching: watchedId === PLAYER_ID ? "" : nameOf(watchedId),
       });
       this.writeMap();
-      this.updateMusic(this.sim.curr.trucks);
+      this.updateMusic(trucks);
     }
   };
 
@@ -421,7 +470,7 @@ export class Game {
       map.trucks[o] = t.pos.x;
       map.trucks[o + 1] = t.pos.z;
       map.trucks[o + 2] = t.hp > 0 ? 1 : 0;
-      map.trucks[o + 3] = t.id === PLAYER_ID ? 1 : 0;
+      map.trucks[o + 3] = t.id === this.spectator.watchedId ? 1 : 0;
     }
     map.barrels.length = barrels.length * BARREL_FIELDS;
     for (let i = 0; i < barrels.length; i++) {
@@ -434,23 +483,23 @@ export class Game {
     useMapStore.setState({ version: map.version + 1 });
   }
 
-  /** The state of the power of the player for the HUD. An empty text in the cooldown or if the type has no power. */
-  private powerText(player: Readonly<TruckState>): string {
-    if (player.frozenTicks > 0) return "FROZEN";
-    if (player.stunTicks > 0) return "STUN";
-    const tuning = this.truckTunings[player.type];
+  /** The state of the power of the watched truck for the HUD. An empty text in the cooldown or if the type has no power. */
+  private powerText(truck: Readonly<TruckState>): string {
+    if (truck.frozenTicks > 0) return "FROZEN";
+    if (truck.stunTicks > 0) return "STUN";
+    const tuning = this.truckTunings[truck.type];
     if (!powerOf(tuning)) return "";
-    if (player.powerTicks > 0) return "POWER ON!";
-    return player.powerCooldownTicks > 0 ? "" : "POWER READY";
+    if (truck.powerTicks > 0) return "POWER ON!";
+    return truck.powerCooldownTicks > 0 ? "" : "POWER READY";
   }
 
   /** 0..1 for the power bar: the rest of the load or the active time, else the part of the cooldown that passed. */
-  private powerMeter(player: Readonly<TruckState>): number {
-    const tuning = this.truckTunings[player.type];
+  private powerMeter(truck: Readonly<TruckState>): number {
+    const tuning = this.truckTunings[truck.type];
     if (!powerOf(tuning)) return -1;
-    if (player.powerTicks > 0) return 1;
+    if (truck.powerTicks > 0) return 1;
     const full = ticks(cooldownOf(tuning));
-    return full > 0 ? 1 - player.powerCooldownTicks / full : 1;
+    return full > 0 ? 1 - truck.powerCooldownTicks / full : 1;
   }
 
   private banner(tick: number): string {
@@ -479,8 +528,6 @@ export class Game {
     // The tick stops now, so a callout would stay on the screen.
     this.strikePaint.clear();
     const winner = winnerOf(this.sim.curr);
-    const nameOf = (id: number): string =>
-      id === PLAYER_ID ? "You" : `Bot ${id - 1}`;
     const rows: ResultRow[] = this.sim.curr.trucks
       .map((truck, i) => ({
         id: truck.id,
@@ -504,11 +551,11 @@ export class Game {
     useScreenStore.getState().goTo("results");
   }
 
-  /** The planar distance from the player truck to `pos`, in m. */
-  private playerDistance(pos: Readonly<Vec3>): number {
-    const [playerTruck] = this.sim?.curr.trucks ?? [];
-    return playerTruck
-      ? Math.hypot(pos.x - playerTruck.pos.x, pos.z - playerTruck.pos.z)
+  /** The planar distance from the watched truck to `pos`, in m. */
+  private watchedDistance(pos: Readonly<Vec3>): number {
+    const watched = this.sim?.curr.trucks[this.spectator.watchedId - 1];
+    return watched
+      ? Math.hypot(pos.x - watched.pos.x, pos.z - watched.pos.z)
       : 0;
   }
 
@@ -566,12 +613,12 @@ export class Game {
   ): void {
     if (!this.trapSound) return;
     const silent = muted || this.finished;
-    const player = trucks[PLAYER_ID - 1].pos;
-    this.trapSound.updatePits(player.x, player.z, silent);
+    const watched = trucks[this.spectator.watchedId - 1].pos;
+    this.trapSound.updatePits(watched.x, watched.z, silent);
     for (let i = 0; i < trucks.length; i++) {
       const { pitTicks, pos } = trucks[i];
       const burning = !silent && pitTicks > 0;
-      this.trapSound.updateTruck(i, burning, this.playerDistance(pos));
+      this.trapSound.updateTruck(i, burning, this.watchedDistance(pos));
     }
   }
 
@@ -585,7 +632,7 @@ export class Game {
     for (let i = 0; i < trucks.length; i++) {
       const { fireTicks, pos } = trucks[i];
       const burning = !silent && fireTicks > 0;
-      this.burningSound.update(i, burning, this.playerDistance(pos));
+      this.burningSound.update(i, burning, this.watchedDistance(pos));
     }
   }
 
@@ -599,7 +646,7 @@ export class Game {
     const sound = this.strikeSounds[event.power];
     const spec = POWER_SOUNDS[event.power];
     if (!sound) return;
-    const distance = this.playerDistance(event.pos);
+    const distance = this.watchedDistance(event.pos);
     const own = event.e === PLAYER_ID;
     if (own && spec.strikeEndsLoop) this.playerLoop?.sound.stop();
     sound.strike(distance, muted);
@@ -627,7 +674,7 @@ export class Game {
       // A stop in the warning has no backfire.
       if (before > ticks(plow.activeSeconds)) continue;
       const { muted } = useSoundStore.getState();
-      this.strikeSounds.plow.extra(this.playerDistance(pos), muted);
+      this.strikeSounds.plow.extra(this.watchedDistance(pos), muted);
     }
   }
 
@@ -640,7 +687,7 @@ export class Game {
       if (!this.truckTunings[type].blades || hp === 0) continue;
       if (powerTicks > 0 || prev.trucks[i].powerTicks === 0) continue;
       const { muted } = useSoundStore.getState();
-      this.strikeSounds.blades.end(this.playerDistance(pos), muted);
+      this.strikeSounds.blades.end(this.watchedDistance(pos), muted);
     }
   }
 
@@ -653,7 +700,7 @@ export class Game {
       if (!this.truckTunings[type].wreckingBall) continue;
       if (powerTicks === 0 || prev.trucks[i].powerTicks > 0) continue;
       const { muted } = useSoundStore.getState();
-      this.strikeSounds.wreckingBall.extra(this.playerDistance(pos), muted);
+      this.strikeSounds.wreckingBall.extra(this.watchedDistance(pos), muted);
     }
   }
 
@@ -665,7 +712,7 @@ export class Game {
       const { phase, pos } = curr.barrels[i];
       if (phase !== "lit" || prev.barrels[i].phase === "lit") continue;
       const { muted } = useSoundStore.getState();
-      this.trapSound.lit(this.playerDistance(pos), muted);
+      this.trapSound.lit(this.watchedDistance(pos), muted);
     }
   }
 
@@ -675,12 +722,18 @@ export class Game {
     muted: boolean,
     tick: number
   ): void {
-    const distance = this.playerDistance(pos);
+    const distance = this.watchedDistance(pos);
     this.renderer.explosion(pos, tick);
     this.truckSounds.destroyed(distance, muted);
     this.music.hit(distance);
     const near = 1 - distance / this.cameraTuning.explosionShakeMeters;
-    if (near > 0) this.renderer.impact(near);
+    if (near > 0) this.impact(near);
+  }
+
+  /** The shake of the picture and of the gamepad. `strength` is 0..1. */
+  private impact(strength: number): void {
+    this.renderer.impact(strength);
+    this.gamepad.rumble(strength, this.nowMs);
   }
 
   /** The ball of Demolisher hits a truck. It has the effects of a large hit. */
@@ -691,11 +744,11 @@ export class Game {
   ): void {
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     this.renderer.ballHit(a, b, pos, Math.max(dmg, largeHitDamage), tick);
-    this.strikeSounds.wreckingBall?.strike(this.playerDistance(pos), muted);
+    this.strikeSounds.wreckingBall?.strike(this.watchedDistance(pos), muted);
     if (a !== PLAYER_ID && b !== PLAYER_ID) return;
     const { duck } = POWER_SOUNDS.wreckingBall;
     this.engineSound.duck(duck.db, duck.seconds);
-    this.renderer.impact(0.5);
+    this.impact(0.5);
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
   }
 
@@ -705,8 +758,8 @@ export class Game {
     pos,
     radius,
   }: Readonly<Extract<SimEvent, { t: "power" }>>): void {
-    if (e !== PLAYER_ID && this.playerDistance(pos) > radius) return;
-    this.renderer.impact(1);
+    if (e !== PLAYER_ID && this.watchedDistance(pos) > radius) return;
+    this.impact(1);
     this.hitstopUntilMs = this.nowMs + this.cameraTuning.hitstopSeconds * 1000;
   }
 
@@ -741,6 +794,11 @@ export class Game {
     const { muted } = useSoundStore.getState();
     if (event.t === "landed" && event.e === PLAYER_ID) {
       this.truckSounds.land(event.fallSpeed, muted);
+      const { minFallSpeed, fullFallSpeed } = this.gamepadTuning.vibration;
+      this.gamepad.rumble(
+        (event.fallSpeed - minFallSpeed) / (fullFallSpeed - minFallSpeed),
+        this.nowMs
+      );
     }
     if (event.t === "pickup") this.renderer.pickup(event.e, event.kind, tick);
     if (event.t === "power") {
@@ -751,34 +809,34 @@ export class Game {
     }
     if (event.t === "eliminated") {
       const pos = this.sim?.curr.trucks.find((t) => t.id === event.e)?.pos;
-      if (pos) this.truckSounds.destroyed(this.playerDistance(pos), muted);
+      if (pos) this.truckSounds.destroyed(this.watchedDistance(pos), muted);
     }
     if (event.t === "wallHit") {
       if (event.e === PLAYER_ID) this.truckSounds.contact(event.impulse);
-      const distance = this.playerDistance(event.pos);
+      const distance = this.watchedDistance(event.pos);
       this.impactSound.wallHit(-1 - event.e, event.impulse, distance, muted);
       // Only the crusher gives a truck this much damage without another truck.
       if (event.dmg >= this.cameraTuning.largeHitDamage) {
         this.renderer.hit(event.pos, event.dmg, tick);
-        if (event.e === PLAYER_ID) this.renderer.impact(1);
+        if (event.e === PLAYER_ID) this.impact(1);
       }
     }
     if (event.t === "explosion") this.explosion(event, muted, tick);
     // The `explosion` event has the effects of the barrels.
     if (event.t === "trapHit" && event.trap !== "barrel") {
       // The crash sound of the spikes comes from the `wallHit` event of the same contact.
-      const distance = this.playerDistance(event.pos);
+      const distance = this.watchedDistance(event.pos);
       this.trapSound?.hit(event.trap, distance, muted);
       if (event.trap === "spikes") {
         this.renderer.hit(event.pos, event.dmg, tick);
-        if (event.e === PLAYER_ID) this.renderer.impact(1);
+        if (event.e === PLAYER_ID) this.impact(1);
       }
     }
     if (event.t === "powerHit") {
       // A cut is small, so it has no shake and no hitstop.
       if (event.power === "blades") {
         this.renderer.bladeCut(event.a, event.b, event.pos, tick);
-        const distance = this.playerDistance(event.pos);
+        const distance = this.watchedDistance(event.pos);
         this.strikeSounds.blades?.extra(distance, muted);
       } else this.ballHit(event, muted, tick);
     }
@@ -787,7 +845,7 @@ export class Game {
     this.renderer.truckHit(event.a, event.b, event.pos, tick);
     // AIDEV-NOTE: The sim can send one hit for each truck of a pair, so the key is the same for both orders.
     const pair = Math.min(event.a, event.b) * 1024 + Math.max(event.a, event.b);
-    const distance = this.playerDistance(event.pos);
+    const distance = this.watchedDistance(event.pos);
     this.impactSound.hit(pair, event.impulse, distance, muted);
     this.music.hit(distance);
     this.spikesHit(event.b, distance, muted);
@@ -795,7 +853,14 @@ export class Game {
     if (event.a === PLAYER_ID) this.cryoPunch(event.dmg);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
-    if (player) this.truckSounds.contact(event.impulse);
+    if (player) {
+      this.truckSounds.contact(event.impulse);
+      const { fullHitDamage } = this.gamepadTuning.vibration;
+      this.gamepad.rumble(
+        event.crush ? 1 : event.dmg / fullHitDamage,
+        this.nowMs
+      );
+    }
     if (!player || (event.dmg < largeHitDamage && !event.crush)) return;
     this.renderer.impact(Math.min(1, event.dmg / (largeHitDamage * 2.5)));
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
@@ -835,6 +900,7 @@ export class Game {
       ? 0
       : (nowMs - (this.lastFrameMs ?? nowMs)) / 1000;
     this.lastFrameMs = nowMs;
+    if (!paused) this.gamepad.poll();
     const alpha = paused
       ? this.clock.hold()
       : this.clock.advance(nowMs, this.step);

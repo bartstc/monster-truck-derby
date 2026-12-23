@@ -80,3 +80,11 @@
 .unit {
   fill: var(--cyan-1);
 }
+
+@media (pointer: coarse) {
+  .speedometer {
+    top: 8px;
+    bottom: auto;
+    zoom: 0.65;
+  }
+}

@@ -217,7 +217,9 @@ export class Renderer {
   private readonly rain: Rain;
   private readonly lightBudget: LightBudget;
   private readonly rearGlows: LightSource[] = [];
-  /** The position of the player. */
+  /** The truck that the camera follows. The player has the id 1. */
+  private followedId: EntityId = 1;
+  /** The position of the followed truck. */
   private readonly focus = new Vector3();
   private readonly sun = new DirectionalLight();
   private readonly sunWhite: Color;
@@ -618,6 +620,12 @@ export class Renderer {
     this.followCamera.cut();
   }
 
+  /** Moves the camera to this truck without a transition, and follows it. */
+  follow(id: EntityId): void {
+    this.followedId = id;
+    this.followCamera.cut();
+  }
+
   /** Draws the state between `prev` and `curr`. Never changes the sim state. */
   draw(
     prev: Readonly<SimState>,
@@ -645,13 +653,12 @@ export class Renderer {
         i,
         view.object.position,
         truck.shieldTicks,
-        i > 0 && truck.hp > 0,
+        truck.id !== this.followedId && truck.hp > 0,
         seconds
       );
       this.powerView.updateTruck(i, view.object, truck, seconds);
       this.powerParticles.updateTruck(view, truck, seconds);
-      // The first truck is the player.
-      if (i === 0) {
+      if (truck.id === this.followedId) {
         this.focus.copy(view.object.position);
         this.followCamera.update(
           view.object.position,
@@ -815,11 +822,8 @@ export class Renderer {
   ): void {
     this.powerView.strike(power, pos, radius, tick * DT);
     this.powerParticles.release(power, pos, radius, tick * DT);
-    // The first truck is the player.
     const dash = power === "fullSend" || power === "sting";
-    if (dash && owner === this.trucks.keys().next().value) {
-      this.followCamera.kick();
-    }
+    if (dash && owner === this.followedId) this.followCamera.kick();
     if (power === "spikes") this.flashPushed(owner, pos, radius, tick);
     const view = this.trucks.get(owner)?.view;
     if (!view) return;
@@ -935,13 +939,17 @@ export class Renderer {
     else if (share <= 0.5) this.damageSmoke.emit(truck, this.hood, tick);
   }
 
-  /** After the camera update, because the bars face the camera. The player has no bar. */
+  /** After the camera update, because the bars face the camera. The HUD shows the HP of the followed truck. */
   private updateHpBars({ trucks }: Readonly<SimState>): void {
     const { quaternion } = this.followCamera.camera;
-    for (let i = 1; i < trucks.length; i++) {
-      const entry = this.trucks.get(trucks[i].id);
+    for (const truck of trucks) {
+      const entry = this.trucks.get(truck.id);
       if (!entry) continue;
-      const { hp, maxHp } = trucks[i];
+      if (truck.id === this.followedId) {
+        entry.hpBar.object.visible = false;
+        continue;
+      }
+      const { hp, maxHp } = truck;
       const position = entry.view.object.position;
       entry.hpBar.update(position, this.focus, quaternion, hp / maxHp);
     }

@@ -39,3 +39,21 @@
   border-color: var(--magenta-1);
   outline: none;
 }
+
+@media (max-height: 500px) {
+  .menu {
+    gap: 8px;
+    max-height: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .button {
+    padding: 4px 24px;
+  }
+}

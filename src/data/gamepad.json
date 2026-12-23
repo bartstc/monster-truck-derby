@@ -1,0 +1,32 @@
+{
+  "stickDeadZone": 0.15,
+  "triggerDeadZone": 0.05,
+  "buttons": {
+    "boost": 0,
+    "handbrake": 1,
+    "power": 2,
+    "flip": 3,
+    "brake": 6,
+    "throttle": 7,
+    "pause": 9
+  },
+  "menu": {
+    "select": 0,
+    "back": 1,
+    "up": 12,
+    "down": 13,
+    "left": 14,
+    "right": 15,
+    "sliderRepeatDelaySeconds": 0.4,
+    "sliderRepeatSeconds": 0.08
+  },
+  "vibration": {
+    "minStrength": 0.1,
+    "minSeconds": 0.08,
+    "maxSeconds": 0.35,
+    "weakShare": 0.6,
+    "fullHitDamage": 300,
+    "minFallSpeed": 3,
+    "fullFallSpeed": 12
+  }
+}

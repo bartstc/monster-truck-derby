@@ -1,0 +1,20 @@
+.message {
+  display: none;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .message {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-content: center;
+    margin: 0;
+    padding: 24px;
+    background: var(--ink-0);
+    color: var(--cyan-2);
+    font-size: 24px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+}

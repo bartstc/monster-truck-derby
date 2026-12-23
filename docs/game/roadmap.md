@@ -41,10 +41,8 @@ The dev chose these items on 2026-12-23. Only a part of the arena traps is built
 - [ ] **Rewards for strikes.** A strike with 3 stars fills a part of the nitro or the power bar. Now the strikes change
       nothing in the match, and `src/game/` finds them only for the player (D095). A reward must move this rule into the sim.
       Open question: do the bots also get the reward?
-- [ ] **Gamepad.** Analog steer and throttle, all actions on buttons, vibration at a hit and a landing, and menus that work
-      without a mouse. `InputCommand` already has analog values. A browser without vibration support must still work.
-- [ ] **Mobile.** Touch controls for steer, throttle, brake, nitro, power and flip, in landscape. The HUD and the menus must fit
-      a small screen. The performance budget needs a check on a real phone.
+- [ ] **Gamepad.** Built (D108). Open: the dev plays it with a real gamepad, and checks the vibration.
+- [ ] **Mobile.** Built (D109). Open: the dev plays it on a real phone, and checks the frame rate and the size of the controls.
 
 ## Phase 8 — Online (future)
 

@@ -1476,3 +1476,57 @@ because GitHub Pages is then free.
 **Rejected:** Cloudflare Pages needs no code change, but it needs a new account.
 
 **Look at it again when:** CI on `main` passes. Then make the deploy wait for CI.
+
+## D107 — An eliminated player watches the other trucks
+
+2026-12-23 · Proposed
+
+**Why:** the match continues after the player loses, but the camera stayed on the wreck.
+
+- After 1.5 s, the camera cuts to the attacker, or to the next living truck. The steer keys switch, because a wreck does not
+  use them.
+- `Spectator` in `src/game/` selects the truck. The sim does not know it, so the hashes do not change.
+- The camera, the HUD, the map and the distance of the sounds use the watched truck. The strikes, the results, the music
+  and the large-hit effects stay with the player.
+
+**Rejected:** a camera that glides to the next truck, because the arenas are large and the glide shows only ground.
+
+**Look at it again when:** the dev plays it, or Phase 8 adds other players.
+
+## D108 — A gamepad drives the truck and the menus
+
+2026-12-23 · Accepted (the dead zones, the slider repeat and the vibration values are `Proposed` until the dev plays them)
+
+**Why:** the dev wants gamepad support before Phase 8. `InputCommand` already has analog values, so it does not change.
+
+- The keyboard and the gamepad work at the same time. The larger value of each axis wins.
+- The game reads the gamepad one time for each frame. A press stays until the next tick.
+- Only a gamepad with the `standard` mapping works, because the button numbers of other gamepads are not known.
+- The D-pad moves the focus to the nearest control in its direction, so a new menu needs no gamepad code.
+- The gamepad vibrates only when the player drives with it. A weaker effect does not stop a stronger one.
+- The match pauses when the gamepad in use disconnects.
+- The switch of the watched truck (D107) needs half of the stick travel, because an analog value changes in each tick.
+
+**Rejected:** a menu order in the code, because the setup panel has many rows and changes often.
+
+**Look at it again when:** the dev adds a setting for the keys.
+
+## D109 — Touch controls for phones, with a throttle that is always on
+
+2026-12-23 · Proposed
+
+**Why:** the dev wants the game on phones. A thumb that holds a throttle button cannot press the other buttons.
+
+- The throttle is always on, and the Brake button overrides it. A gamepad in use switches the touch controls off, because the
+  throttle would work against its brake.
+- The steer is analog. It is the distance from the point where the thumb started, so the player does not look for a slider.
+- `(pointer: coarse)` selects the touch controls and the HUD at the top. A screen height of 500 px or less selects the small
+  menus.
+- `TouchControls` in `ui/` writes to `touch-store`, and `game/` reads it in each tick. No component renders for a touch.
+- Start asks for the full screen and for the landscape lock. An iPhone possibly supports neither, and the game then stays in
+  the page.
+- `InputCommand` does not change, so the hashes do not change.
+
+**Rejected:** a throttle button, and a joystick for throttle and steer, because a small error of the thumb changes the speed.
+
+**Look at it again when:** the dev plays it on a phone.

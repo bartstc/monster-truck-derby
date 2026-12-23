@@ -35,7 +35,7 @@ Folders with a star do not exist yet. The phase that needs them creates them.
     │   └── math/      # det.ts, deterministic math
     ├── render/        # Three.js: scene, passes, camera, effects
     ├── audio/         # Web Audio
-    ├── input/         # Keyboard, key bindings
+    ├── input/         # Keyboard, gamepad, touch, key bindings
     ├── ui/            # Menus, HUD, results, stores
     ├── debug/         # Tuning panel, stats, physics lines (dev only)
     ├── data/          # JSON: palettes, trucks, arenas, tuning

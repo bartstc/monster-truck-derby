@@ -49,3 +49,24 @@
   border-color: var(--magenta-1);
   outline: none;
 }
+
+@media (max-height: 500px) {
+  .results {
+    place-content: safe center;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .table th,
+  .table td {
+    padding: 2px 12px;
+  }
+
+  .button {
+    padding: 4px 24px;
+  }
+}

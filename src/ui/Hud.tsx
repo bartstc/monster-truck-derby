@@ -11,6 +11,7 @@ import { useHudStore } from "./stores/hud-store";
 
 const BANNER_SCALE = 14;
 const STATUS_SCALE = 3;
+const WATCHING_SCALE = 6;
 
 export const Hud = () => {
   const hp = useHudStore((state) => state.hp);
@@ -21,6 +22,7 @@ export const Hud = () => {
   const shield = useHudStore((state) => state.shield);
   const power = useHudStore((state) => state.power);
   const powerMeter = useHudStore((state) => state.powerMeter);
+  const watching = useHudStore((state) => state.watching);
 
   return (
     <div className={styles.layer}>
@@ -45,6 +47,12 @@ export const Hud = () => {
       </div>
       <Speedometer speed={speed} maxSpeed={defaultTruck.boost.topSpeed} />
       <Minimap />
+      {watching && (
+        <div className={styles.watching}>
+          <PixelText text={watching} scale={WATCHING_SCALE} />
+          <PixelText text="A/D SWITCH" scale={STATUS_SCALE} />
+        </div>
+      )}
       {banner && (
         <div className={styles.banner} role="status">
           <PixelText text={banner} scale={BANNER_SCALE} />

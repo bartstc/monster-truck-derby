@@ -23,3 +23,11 @@
   border-color: var(--magenta-1);
   outline: none;
 }
+
+@media (pointer: coarse) {
+  .button {
+    right: calc(8px + env(safe-area-inset-right));
+    width: 40px;
+    height: 40px;
+  }
+}

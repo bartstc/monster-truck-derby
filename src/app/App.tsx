@@ -1,16 +1,21 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
+import { MenuGamepad } from "@/game/menu-gamepad";
+import { enterFullscreen } from "@/ui/enter-fullscreen";
 import { Hud } from "@/ui/Hud";
 import { MainMenu } from "@/ui/MainMenu";
 import { MatchSetup } from "@/ui/MatchSetup";
 import { MuteButton } from "@/ui/MuteButton";
 import { PauseMenu } from "@/ui/PauseMenu";
 import { Results } from "@/ui/Results";
+import { RotateMessage } from "@/ui/RotateMessage";
 import { SoundSettings } from "@/ui/SoundSettings";
 import { usePauseStore } from "@/ui/stores/pause-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
+import { TouchControls } from "@/ui/TouchControls";
+import { TOUCH_QUERY, useMediaQuery } from "@/ui/use-media-query";
 
 import { GameCanvas } from "./GameCanvas";
 import { GarageCanvas } from "./GarageCanvas";
@@ -23,8 +28,15 @@ export const App = () => {
 
   const paused = usePauseStore((state) => state.paused);
   const setPaused = usePauseStore((state) => state.setPaused);
+  const touch = useMediaQuery(TOUCH_QUERY);
+  const pause = useCallback(() => setPaused(true), [setPaused]);
   /** A new number makes a new `GameCanvas`, and thus a new match. */
   const [match, setMatch] = useState(0);
+
+  useEffect(function runMenuGamepad() {
+    const menuGamepad = new MenuGamepad();
+    return () => menuGamepad.dispose();
+  }, []);
 
   return (
     <ErrorBoundary
@@ -35,6 +47,7 @@ export const App = () => {
           <GameCanvas key={match}>
             <Hud />
           </GameCanvas>
+          {touch && !paused && <TouchControls onPause={pause} />}
           {paused && (
             <PauseMenu
               onResume={() => setPaused(false)}
@@ -51,7 +64,12 @@ export const App = () => {
       )}
       {screen === "menu" && (
         <GarageCanvas>
-          <MainMenu onStart={() => goTo("match")}>
+          <MainMenu
+            onStart={() => {
+              if (touch) enterFullscreen().catch(console.error);
+              goTo("match");
+            }}
+          >
             <MatchSetup />
             <div className="garage-sound">
               <SoundSettings />
@@ -59,6 +77,7 @@ export const App = () => {
           </MainMenu>
         </GarageCanvas>
       )}
+      <RotateMessage />
       <MuteButton muted={muted} onToggle={toggleMuted} />
     </ErrorBoundary>
   );

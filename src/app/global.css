@@ -5,6 +5,11 @@ body,
   margin: 0;
 }
 
+html {
+  /* No zoom from a double tap. */
+  touch-action: manipulation;
+}
+
 body {
   overflow: hidden;
   background: var(--ink-0);
@@ -27,4 +32,12 @@ body {
   bottom: 32px;
   left: 32px;
   width: 240px;
+}
+
+@media (max-height: 500px) {
+  .garage-sound {
+    bottom: 8px;
+    left: calc(8px + env(safe-area-inset-left));
+    width: 200px;
+  }
 }

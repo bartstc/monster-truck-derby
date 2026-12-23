@@ -197,7 +197,8 @@ It selects one of three levels: `calm`, `fight` and `chaos`. A higher level is b
 after 12 calm seconds, and there are at least 3 s between two changes.
 
 - **Pause:** the music continues with a lowpass at 700 Hz, and 8 dB quieter.
-- **The player is eliminated:** the music has the `calm` gain and a lowpass at 1200 Hz.
+- **The player is eliminated:** the music has the `calm` gain and a lowpass at 1200 Hz. The distance of the
+  effects is from the watched truck, and the engine is silent (D107).
 - **End of the match, restart or quit:** the music fades out in 0.8 s.
 
 The values are in `src/data/music.json`. The tuning panel changes `musicMix`, `musicLevels`, `musicIntensity` and

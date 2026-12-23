@@ -1,8 +1,10 @@
 import { EngineSound } from "@/audio/engine-sound";
 import { PowerSound } from "@/audio/power-sound";
 import { TruckSounds } from "@/audio/truck-sounds";
+import gamepadData from "@/data/gamepad.json";
 import garageData from "@/data/garage.json";
 import keyBindings from "@/data/key-bindings.json";
+import { GamepadInput } from "@/input/gamepad-input";
 import { Keyboard } from "@/input/keyboard";
 import { DT } from "@/sim/constants";
 import { powerOf } from "@/sim/powers/update-powers";
@@ -27,6 +29,7 @@ import { engineTuningOf, truckSoundsTuningOf } from "./truck-voices";
 export class TestDrive {
   private readonly bus = getMixer().createSfxBus();
   private readonly keyboard = new Keyboard(window, keyBindings);
+  private readonly gamepad = new GamepadInput(gamepadData);
   private readonly command: InputCommand = {
     tick: 0,
     entity: 1,
@@ -76,6 +79,8 @@ export class TestDrive {
   drive(prev: TruckState, curr: TruckState, seconds: number): boolean {
     const { command } = this;
     this.keyboard.read(command);
+    this.gamepad.poll();
+    this.gamepad.addTo(command);
     this.changeSpeed(seconds);
     const { wheelRadius } = this.tuning.body;
     this.spinRad += (this.speed / wheelRadius) * seconds;

@@ -107,3 +107,11 @@
   stroke: var(--navy-2);
   stroke-width: 1;
 }
+
+@media (pointer: coarse) {
+  .map {
+    top: 8px;
+    bottom: auto;
+    zoom: 0.65;
+  }
+}

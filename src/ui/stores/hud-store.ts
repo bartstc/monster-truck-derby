@@ -16,6 +16,8 @@ interface HudStore {
   power: string;
   /** 0..1, full when the power is ready or on. -1 for a type without a power. */
   powerMeter: number;
+  /** The name of the truck that an eliminated player watches, or an empty text. */
+  watching: string;
 }
 
 export const useHudStore = create<HudStore>(() => ({
@@ -27,4 +29,5 @@ export const useHudStore = create<HudStore>(() => ({
   shield: 0,
   power: "",
   powerMeter: -1,
+  watching: "",
 }));

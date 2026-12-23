@@ -2,7 +2,7 @@
 
 ## Goals for v1
 
-- One arena, a small number of truck types ([characters.md](./characters.md)), keyboard only, the player against 3–7
+- One arena, a small number of truck types ([characters.md](./characters.md)), keyboard, gamepad or touch, the player against 3–7
   bots. The last truck wins.
 - The game feels heavy and bouncy, not realistic.
 - It looks like pixel art in motion, without shimmer.
@@ -54,10 +54,41 @@ survives 4–7 large hits. The physics values are in [physics.md](./physics.md).
 | Boost                    | Shift               |
 | Flip                     | R (cooldown of 3 s) |
 | Pause                    | Esc                 |
+| Switch the watched truck | A, D or ←, →        |
 
 **Pause.** Esc opens and closes the pause menu: Resume, Restart, the volume of the effects, and Quit to garage. The match
 also pauses when the window loses the focus or the tab is hidden. It does not continue by itself. The sim makes no steps in a
 pause (D097).
+
+**Gamepad (D108).** The buttons have the Xbox names. They are in `src/data/gamepad.json`.
+
+| Action                   | Gamepad                    |
+| ------------------------ | -------------------------- |
+| Throttle                 | RT                         |
+| Brake, reverse           | LT                         |
+| Steer                    | Left stick                 |
+| Brake (slides in a turn) | B                          |
+| Boost                    | A                          |
+| Power                    | X                          |
+| Flip                     | Y                          |
+| Pause, end of the test   | Start                      |
+| Switch the watched truck | Left stick                 |
+| Menus                    | D-pad, A selects, B closes |
+
+**Touch (D109).** The controls show in a match when the main input of the device is a finger. The game runs only in
+landscape. In portrait, a message covers the page and the match pauses.
+
+| Action                   | Touch                                                |
+| ------------------------ | ---------------------------------------------------- |
+| Throttle                 | Always on                                            |
+| Brake, reverse           | Brake                                                |
+| Steer                    | Left thumb: touch the lower left area and move aside |
+| Brake (slides in a turn) | Drift                                                |
+| Boost                    | Nitro                                                |
+| Power                    | Power                                                |
+| Flip                     | Flip                                                 |
+| Pause                    | II, at the top                                       |
+| Switch the watched truck | Left thumb                                           |
 
 Use `KeyboardEvent.code`, so that the keys do not depend on the language of the keyboard. The bindings are data.
 
@@ -70,6 +101,9 @@ Use `KeyboardEvent.code`, so that the keys do not depend on the language of the 
 - **Strike** (see "Strikes"): a shake of 2, 4 or 7 art pixels and a hitstop of 0, 2 or 4 frames for 1, 2 or 3 stars. When a
   strike is also a large hit, the larger shake and the longer hitstop win.
 - **Elimination:** slow motion of 1.2 s to the wreck.
+- **After the player loses:** the camera stays on the wreck for 1.5 s (`spectateDelaySeconds` in `match.json`). Then it cuts to
+  the attacker, or to the next living truck. The steer keys switch between the living trucks. If the watched truck is
+  destroyed, the same rule applies (D107).
 
 Hitstop and slow motion are only presentation. The sim never pauses for them.
 
@@ -80,9 +114,10 @@ The HUD uses a pixel font on the 480×270 grid.
 | Position      | Content                                                                                                                 |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Bottom right  | The texts of the shield and the power. Below them the HP bar with 20 steps, the nitro bar and the power bar, with icons |
-| Above a truck | Name and small HP bar, within 40 m. Not for the player                                                                  |
+| Above a truck | Name and small HP bar, within 40 m. Not for the watched truck                                                           |
 | In the world  | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                          |
 | Bottom left   | Round map with the arena, the traps (orange) and the trucks, then the speedometer (dial)                                |
+| Top           | After the player loses: the name of the watched truck and the keys. The bars, the dial and the map show that truck      |
 | Edges         | Arrows to threats that are not on the screen                                                                            |
 
 **Nitro bar** (Phase 4, done). The player cannot use the nitro all the time. The bar empties in 3 s of use, and

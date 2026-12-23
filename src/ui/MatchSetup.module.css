@@ -112,3 +112,30 @@
 .stats dd {
   margin: 0;
 }
+
+/* A phone in landscape: the panel has the height of the screen, and it scrolls. */
+@media (max-height: 500px) {
+  .setup {
+    top: 56px;
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: 8px;
+    align-content: start;
+    gap: 8px;
+    width: 244px;
+    overflow-y: auto;
+    transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .option,
+  .toggle {
+    min-width: 40px;
+    min-height: 36px;
+  }
+
+  /* AIDEV-NOTE: The panel covers the place of the touch controls, so a phone has no test (docs/shortcuts.md). */
+  .test {
+    display: none;
+  }
+}
