@@ -6,5 +6,6 @@
   "handbrake": ["Space"],
   "boost": ["ShiftLeft", "ShiftRight"],
   "flip": ["KeyR"],
-  "power": ["KeyE"]
+  "power": ["KeyE"],
+  "pause": ["Escape"]
 }

@@ -1,0 +1,10 @@
+"Boss Battle #9 [Metal]" by nene
+https://opengameart.org/content/boss-battle-9-metal
+Downloaded on 2026-12-23.
+
+License: CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required.
+
+Changes: the opening and the loop are one file, with 0.2 s of the loop start again at the end.
+The level is 8.4 dB lower. arena.ogg (Opus) and arena.m4a (AAC) have the same music.

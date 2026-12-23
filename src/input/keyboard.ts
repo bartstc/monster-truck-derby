@@ -22,6 +22,7 @@ export class Keyboard {
   private readonly bound: ReadonlySet<string>;
   private flipPressed = false;
   private powerPressed = false;
+  private enabled = true;
 
   constructor(
     private readonly target: EventTarget,
@@ -47,6 +48,12 @@ export class Keyboard {
     this.powerPressed = false;
   }
 
+  /** While it is disabled (the pause menu), the keys have their normal effect in the browser. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    this.releaseAll();
+  }
+
   dispose(): void {
     this.target.removeEventListener("keydown", this.onKeyDown, CAPTURE);
     this.target.removeEventListener("keyup", this.onKeyUp, CAPTURE);
@@ -65,7 +72,7 @@ export class Keyboard {
   private readonly onKeyDown = (event: Event): void => {
     const { code, repeat, ctrlKey, metaKey } = event as KeyboardEvent;
     // Keep the shortcuts of the browser, for example Ctrl+R.
-    if (!this.bound.has(code) || ctrlKey || metaKey) return;
+    if (!this.enabled || !this.bound.has(code) || ctrlKey || metaKey) return;
 
     event.preventDefault();
     this.held.add(code);

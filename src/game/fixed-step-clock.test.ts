@@ -30,4 +30,16 @@ describe("FixedStepClock", () => {
 
     expect(onStep.mock.calls.length).toBeLessThanOrEqual(15);
   });
+
+  it("does no steps for the time of a hold", () => {
+    const onStep = vi.fn();
+    const clock = new FixedStepClock();
+    clock.advance(0, onStep);
+    const alpha = clock.advance(25, onStep);
+    onStep.mockClear();
+
+    expect(clock.hold()).toBe(alpha);
+    expect(clock.advance(60_000, onStep)).toBe(alpha);
+    expect(onStep).not.toHaveBeenCalled();
+  });
 });

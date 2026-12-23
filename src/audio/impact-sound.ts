@@ -122,9 +122,9 @@ export class ImpactSound {
   // AIDEV-NOTE: A new key adds an entry. The keys are truck pairs and trucks, so the map stays small.
   private readonly contacts = new Map<number, number>();
 
-  /** `context` is the context of the engine, so one context mixes all sounds. */
   constructor(
     private readonly context: AudioContext,
+    destination: AudioNode,
     private readonly tuning: ImpactSoundTuning
   ) {
     const rate = context.sampleRate;
@@ -165,7 +165,7 @@ export class ImpactSound {
     this.loadSamples(tuning.samples);
     compressor.connect(this.output);
     compressor.connect(send).connect(reverb).connect(this.output);
-    this.output.connect(context.destination);
+    this.output.connect(destination);
   }
 
   /**

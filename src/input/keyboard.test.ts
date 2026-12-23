@@ -92,4 +92,15 @@ describe("Keyboard", () => {
 
     expect(read().throttle).toBe(0);
   });
+
+  it("releases the keys and ignores new keys while it is disabled", () => {
+    send("keydown", "KeyW");
+    send("keydown", "KeyE");
+
+    keyboard.setEnabled(false);
+    const space = send("keydown", "Space");
+
+    expect(space.defaultPrevented).toBe(false);
+    expect(read()).toEqual(createCommand());
+  });
 });

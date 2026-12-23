@@ -17,10 +17,12 @@ declare function registerProcessor(
 /** Runs the synthetic V8 in the audio thread. */
 class EngineProcessor extends AudioWorkletProcessor {
   private core: EngineCore | null = null;
+  private stopped = false;
 
   constructor() {
     super();
     this.port.onmessage = ({ data }: MessageEvent<EngineMessage>) => {
+      if (data.stop) this.stopped = true;
       if (data.params) this.core = new EngineCore(sampleRate, data.params, 7);
       if (!this.core) return;
       if (data.rpm !== undefined) this.core.targetRpm = data.rpm;
@@ -30,7 +32,7 @@ class EngineProcessor extends AudioWorkletProcessor {
 
   process(_inputs: Float32Array[][], [output]: Float32Array[][]): boolean {
     this.core?.process(output[0], output[1] ?? output[0]);
-    return true;
+    return !this.stopped;
   }
 }
 

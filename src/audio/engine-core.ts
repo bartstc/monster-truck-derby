@@ -17,6 +17,8 @@ export interface EngineMessage {
   params?: EngineParams;
   rpm?: number;
   load?: number;
+  /** Ends the processor. Without it, the processor runs as long as the context. */
+  stop?: boolean;
 }
 
 /** The name of the worklet processor. */

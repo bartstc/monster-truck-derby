@@ -4,10 +4,19 @@ The audio layer uses Web Audio directly. It reads `SimEvent`s and the interpolat
 
 ## Buses
 
-One `AudioContext`: `master → {music, sfx, engine, ui}`. Each bus has a gain. The master has a compressor, because many
-crashes at the same time clip.
+[mixer.ts](../../src/audio/mixer.ts) has the one `AudioContext` of the page: `{music, sfx} → master → speakers` (D097).
+`getMixer()` in [session-mixer.ts](../../src/game/session-mixer.ts) creates it at the first use, and connects it to the
+sound settings. It lives as long as the page, so music can continue between the screens.
 
-Browsers block audio before the first input of the user. Create or resume the `AudioContext` on the first key or click.
+Each match has its own bus (`SfxBus`) into `sfx`. A pause makes this bus silent, and the end of the match disconnects it.
+Each sound class gets the bus as its `destination`. The master has no compressor, because each class has its own.
+
+Browsers block audio before the first input of the user. The mixer resumes the context at each key or click. A hidden tab
+suspends it.
+
+**Settings.** The button in the top right corner of each screen mutes everything. The "Music" and "Effects" sliders are in
+the garage and in the pause menu. The gain is the square of the position. `src/ui/stores/sound-store.ts` has the values, and the
+browser keeps them after a reload. The full volume and no mute are the defaults.
 
 ## Engine Sound
 
@@ -20,15 +29,11 @@ the range, like a gear change. The range is 850–6000 rpm.
   firing pulses of a V8, the exhaust, the bark, a sub, the lope, the blower whine, the intake, crackle and dirt.
   [engine-worklet.ts](../../src/audio/engine-worklet.ts) runs it in an `AudioWorklet`, for the player only.
 - [engine-sound.ts](../../src/audio/engine-sound.ts) sends the rpm and the load (the throttle) to the worklet each
-  frame. The output goes through the limiter of the lab (−2 dB, 20:1) to the destination.
+  frame. The output goes through the limiter of the lab (−2 dB, 20:1) to the bus of the match.
 - The values are in `src/data/engine-sound.json`: `mix` (the rpm range, the gears and `volume`) and `params` (the
   Big block engine). `volume` 1.04 is the trim of the lab (−17 LUFS at 4000 rpm) with +5 dB, because the dev wants the engine
   noticeably louder than the other sounds. The
   tuning panel changes `mix` live.
-- A hidden tab stops the sound, because the frame loop stops there too.
-
-**Mute.** A button in the top right corner of a match mutes the sound. Its state is in `src/ui/stores/sound-store.ts`.
-`game/` gives it to the audio layer. A reload of the page removes it. The sound is on by default.
 
 In development, the bottom left corner shows the draw calls, the triangles and the CPU time of the draw, next to the
 frame rate. This checks the "Render, CPU" limit of the budget. It does not show the GPU time.
@@ -50,7 +55,6 @@ m/s, no sound below) to `fullFallSpeed` (12 m/s). One of 3 variants plays at ran
 - The limit is 8 voices. Now a new sound is not played when all voices are busy.
 - Each crash has a transient, a low boom, ringing sheet metal, debris and the echo of the arena. The synthetic layers go through saturation. Then all layers go to a compressor
   (−18 dB, 6:1) and the volume.
-- The crash sound uses the `AudioContext` of the engine sound.
 - **Contacts:** each hit has a contact key: the truck pair, or `-1 - e` for a wall hit of truck `e`. A second hit of the
   same key at the same time is the other truck of the pair, so it plays nothing. A long contact plays one crash: a hit
   of the same key within `contact.gapSeconds` (0.6) plays no crash. So a push sounds like one heavy hit (D068).
@@ -94,7 +98,7 @@ The randomness here uses `Math.random`, never the generator of the sim.
   - **Truck destroyed** ("fuel"): plays at each `eliminated` event, for each truck. A far truck is quieter
     (`hearingMeters`, `farLoudness`).
   - Nitro, drift, brakes, backfire, landing and scrape play only for the player truck. The class uses the
-    `AudioContext` of the engine sound, and the limiter of the lab.
+    limiter of the lab.
 - **Power sounds (D070, D071):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
@@ -145,19 +149,48 @@ The randomness here uses `Math.random`, never the generator of the sim.
   - **Bench:** the garage has a dev-only lil-gui panel ([power-sound-bench.ts](../../src/game/power-sound-bench.ts))
     for the power of the selected truck. It plays the loop, the strike (with a huge crash and the duck) and the full
     sequence, with the same calls as the match, over an optional idle engine.
-- **Music:** a base and an intensity layer. Hits near the player increase the intensity, and it decreases in 4 s. A
-  lowpass closes during hitstop. v1 has two loops: menu and battle.
+
+## Music
+
+There are two tracks. The research and the full list of cues are in `specs/music.md`. The other cues do not exist.
+
+- **Menu:** "Funked Up" by Joth, CC0 (D099). It is a loop of 24 bars at 87 BPM, without an opening, at −18 LUFS.
+- **Arena:** "Boss Battle #9 [Metal]" by nene, CC0 (D098). All arenas use it. The opening (8 bars) plays one time, and then
+  the loop (20 bars) repeats, at 113 BPM. It has approximately −16 LUFS.
+
+**The files.** Each track has an Opus file, and an AAC file for Safari before 18.4. The loop points are 0.1 s after the
+musical seam, and each file has 0.2 s of the loop start again at its end. Thus the delay of a codec makes no gap.
+
+**The player.** [music-director.ts](../../src/audio/music-director.ts) plays one track at a time.
+The garage starts the menu track, and a change of the arena does not start it again. The browser permits sound only after
+the first click or key. The arena track starts with the countdown, while the menu track fades out.
+`getMusic()` in [session-music.ts](../../src/game/session-music.ts) keeps the decoded files.
+
+**The intensity** ([music-intensity.ts](../../src/audio/music-intensity.ts)) is 0..1. It changes only the arena track. It is the sum of three parts:
+
+- the share of the eliminated trucks (0.5). It is always 0 in a match that starts with two trucks.
+- the heat (0.3): hits in 25 m from the player in the last 6 s. Four hits give the full heat.
+- the danger (0.2): the missing HP of the player, only below 50% HP.
+
+It selects one of three levels: `calm`, `fight` and `chaos`. A higher level is brighter and louder. A level goes down only
+after 12 calm seconds, and there are at least 3 s between two changes.
+
+- **Pause:** the music continues with a lowpass at 700 Hz, and 8 dB quieter.
+- **The player is eliminated:** the music has the `calm` gain and a lowpass at 1200 Hz.
+- **End of the match, restart or quit:** the music fades out in 0.8 s.
+
+The values are in `src/data/music.json`. The tuning panel changes `musicMix`, `musicLevels`, `musicIntensity` and
+`musicFades` live.
 
 ## Sources
 
 **Verify each license before you add a file.**
 
-| Need                             | Candidate                                  | License                      |
-| -------------------------------- | ------------------------------------------ | ---------------------------- |
-| UI sounds, pickups, placeholders | ZzFX (a small synthesizer, no files)       | MIT                          |
-| UI sounds, impacts               | Kenney audio packs                         | CC0                          |
-| Metal, glass, impacts, crowd     | Sonniss GDC Game Audio Bundle              | Royalty-free, no attribution |
-| Music                            | OpenGameArt and itch.io, with a CC0 filter | Check each track             |
+| Need                             | Candidate                            | License                      |
+| -------------------------------- | ------------------------------------ | ---------------------------- |
+| UI sounds, pickups, placeholders | ZzFX (a small synthesizer, no files) | MIT                          |
+| UI sounds, impacts               | Kenney audio packs                   | CC0                          |
+| Metal, glass, impacts, crowd     | Sonniss GDC Game Audio Bundle        | Royalty-free, no attribution |
 
 Do not distribute the Sonniss sounds as a library. Write the license version and the download date in `ASSETS.md`.
 

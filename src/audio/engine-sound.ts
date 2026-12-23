@@ -77,13 +77,12 @@ export const rearWheelSpeed = (
  * AIDEV-NOTE: The game gives only the rpm and the load. The worklet makes the burble, the lope and the crackle.
  */
 export class EngineSound {
-  /** The truck sounds and the crashes use this context too. */
-  readonly context = new AudioContext();
   /** The rpm of the last `update`, 0..1 of the redline. */
   rpmShare = 0;
   // Starts silent, so the first `update` fades the sound in.
-  private readonly output = new GainNode(this.context, { gain: 0 });
+  private readonly output: GainNode;
   private node: AudioWorkletNode | null = null;
+  private disposed = false;
   /** One message object for each frame. `postMessage` copies it. */
   private readonly message: EngineMessage = { rpm: 0, load: 0 };
   /** The gain of the current duck (1 is no duck), and the context time when it ends. */
@@ -91,10 +90,12 @@ export class EngineSound {
   private duckUntil = 0;
 
   constructor(
+    private readonly context: AudioContext,
+    destination: AudioNode,
     private readonly truck: EngineSoundTruck,
     private readonly tuning: EngineSoundTuning
   ) {
-    const { context } = this;
+    this.output = new GainNode(context, { gain: 0 });
     this.output
       .connect(
         new DynamicsCompressorNode(context, {
@@ -105,12 +106,8 @@ export class EngineSound {
           release: 0.1,
         })
       )
-      .connect(context.destination);
+      .connect(destination);
     this.loadWorklet().catch(console.error);
-    // AIDEV-NOTE: The click in the menu usually permits the sound. If the browser blocked it, the next input starts it.
-    window.addEventListener("keydown", this.resume, true);
-    window.addEventListener("pointerdown", this.resume, true);
-    document.addEventListener("visibilitychange", this.onVisibility);
   }
 
   /** Call it one time for each frame. */
@@ -148,15 +145,15 @@ export class EngineSound {
   }
 
   dispose(): void {
-    window.removeEventListener("keydown", this.resume, true);
-    window.removeEventListener("pointerdown", this.resume, true);
-    document.removeEventListener("visibilitychange", this.onVisibility);
-    this.context.close().catch(console.error);
+    this.disposed = true;
+    const stop: EngineMessage = { stop: true };
+    this.node?.port.postMessage(stop);
+    this.output.disconnect();
   }
 
   private async loadWorklet(): Promise<void> {
     await this.context.audioWorklet.addModule(workletUrl);
-    if (this.context.state === "closed") return;
+    if (this.disposed) return;
     this.node = new AudioWorkletNode(this.context, ENGINE_PROCESSOR, {
       numberOfInputs: 0,
       outputChannelCount: [2],
@@ -165,15 +162,4 @@ export class EngineSound {
     this.node.port.postMessage(params);
     this.node.connect(this.output);
   }
-
-  private readonly resume = (): void => {
-    if (this.context.state === "running") return;
-    this.context.resume().catch(console.error);
-  };
-
-  /** The frame loop stops in a hidden tab, so the last tone would continue. */
-  private readonly onVisibility = (): void => {
-    if (document.hidden) this.context.suspend().catch(console.error);
-    else this.resume();
-  };
 }
