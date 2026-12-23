@@ -88,13 +88,13 @@ export const hashMaterial = (sim: Sim): Uint8Array => {
 
 const TYPE_NAMES = Object.keys(TRUCK_TYPES);
 
-/** All spawn points of the junkyard. The types go in turns through all truck types, so that the match uses each power. */
+/** All spawn points of the junkyard. The types turn with the seed, because an arena has fewer spawn points than types. */
 export const botMatchOptions = (seed: number): SimOptions => ({
   seed,
   arena: structuredClone(junkyard),
   combat: combatData,
   trucks: junkyard.spawns.map((point, i) => {
-    const type = TYPE_NAMES[i % TYPE_NAMES.length];
+    const type = TYPE_NAMES[(i + seed) % TYPE_NAMES.length];
     return { type, tuning: structuredClone(TRUCK_TYPES[type]), point };
   }),
 });

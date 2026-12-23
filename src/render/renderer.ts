@@ -17,6 +17,7 @@ import {
 } from "three";
 
 import truckPaint from "@/data/truck-paint/default.json";
+import demolisherPaint from "@/data/truck-paint/demolisher.json";
 import frostPaint from "@/data/truck-paint/frost.json";
 import hadesPaint from "@/data/truck-paint/hades.json";
 import hornetPaint from "@/data/truck-paint/hornet.json";
@@ -34,7 +35,11 @@ import {
   type SimState,
   type Vec3,
 } from "@/sim/types";
-import { type TruckTuning } from "@/sim/vehicle/truck";
+import {
+  type TruckTuning,
+  type BladesTuning,
+  type WreckingBallTuning,
+} from "@/sim/vehicle/truck";
 
 import { ArenaView, type StructureColors } from "./arena-view";
 import { ART_H, ART_W, integerScale } from "./art-resolution";
@@ -409,6 +414,10 @@ export class Renderer {
       legend: { ...truckPaint.legend, ...nomadPaint.legend },
       maps: { ...truckPaint.maps, ...nomadPaint.maps },
     };
+    const demolisher = {
+      legend: { ...truckPaint.legend, ...demolisherPaint.legend },
+      maps: { ...truckPaint.maps, ...demolisherPaint.maps },
+    };
     const hornet = {
       legend: { ...truckPaint.legend, ...hornetPaint.legend },
       maps: { ...truckPaint.maps, ...hornetPaint.maps },
@@ -425,7 +434,10 @@ export class Renderer {
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
       hades: this.createPaint(composePaintAtlas(hades, ramps)),
       nomad: this.createPaint(composePaintAtlas(nomad, ramps)),
+      demolisher: this.createPaint(composePaintAtlas(demolisher, ramps)),
       hornet: this.createPaint(composePaintAtlas(hornet, ramps)),
+      // Gladiator has no paint maps. All its colors are in the geometry.
+      gladiator: this.createPaint(composePaintAtlas(truckPaint, ramps)),
     };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
 
@@ -514,7 +526,9 @@ export class Renderer {
     id: EntityId,
     size: TruckTuning["body"],
     type: string,
-    activeTicks: number
+    activeTicks: number,
+    wreckingBall?: WreckingBallTuning,
+    blades?: BladesTuning
   ): void {
     this.removeTruck(id);
     const paint = this.paints[type] ?? this.paints.junkburner;
@@ -539,7 +553,9 @@ export class Renderer {
       this.tuning.rearGlow,
       groundLight,
       type,
-      activeTicks
+      activeTicks,
+      wreckingBall,
+      blades
     );
     const { ramps } = this;
     const hpBar = new HpBar(ramps.ink[0], ramps.acid[1], ramps.magenta[1]);
@@ -781,6 +797,34 @@ export class Renderer {
       from.flash(tick);
     }
     if (from.v8Truck?.active) this.powerParticles.bow(from, tick * DT);
+  }
+
+  /** The ball of Demolisher hits `target`: a white flash, sparks and panels. */
+  ballHit(
+    attacker: EntityId,
+    target: EntityId,
+    pos: Readonly<Vec3>,
+    damage: number,
+    tick: number
+  ): void {
+    const from = this.trucks.get(attacker)?.view;
+    this.trucks.get(target)?.view.flash(tick);
+    this.hit(pos, damage, tick);
+    if (from) this.powerParticles.ballSparks(from, pos, tick * DT);
+  }
+
+  /** A blade of Gladiator cuts `target`: a bright line on its side, long sparks and one part of its body. */
+  bladeCut(
+    attacker: EntityId,
+    target: EntityId,
+    pos: Readonly<Vec3>,
+    tick: number
+  ): void {
+    const from = this.trucks.get(attacker)?.view;
+    const to = this.trucks.get(target)?.view;
+    if (!from || !to) return;
+    to.cut(pos, tick);
+    this.powerParticles.cut(from, to, pos, tick * DT);
   }
 
   /** The ice of a frozen truck breaks at `pos`. */

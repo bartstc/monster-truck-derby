@@ -90,10 +90,12 @@ export class PowerSoundBench {
       crash: power.crash,
       layer: (recipe.renderStrike ?? recipe.samples) !== undefined,
       extra: recipe.renderExtra !== undefined,
+      end: recipe.renderEnd !== undefined,
       engineOn: this.engineOn,
       onLoop: () => this.activate(this.seconds),
       onStrike: () => this.strike(),
       onExtra: () => this.sound?.extra(0, this.muted()),
+      onEnd: () => this.sound?.end(0, this.muted()),
       onSequence: () => this.sequence(),
       onEngine: (on) => (this.engineOn = on),
     });

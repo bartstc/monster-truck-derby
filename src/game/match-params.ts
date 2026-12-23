@@ -12,5 +12,8 @@ export const readMatchParams = (search: string): MatchParams => {
   const text = query.get("seed") ?? "";
   const seed = Number(text);
   const valid = /^-?\d+$/.test(text) && Number.isSafeInteger(seed);
-  return { seed: valid ? seed : DEFAULT_SEED, dummies: query.has("dummies") };
+  return {
+    seed: valid ? seed : DEFAULT_SEED,
+    dummies: query.has("dummies"),
+  };
 };

@@ -75,5 +75,15 @@
     "types": ["nomad"],
     "maxDistance": 7,
     "minClosingSpeed": 3
+  },
+  "swing": {
+    "types": ["demolisher"],
+    "maxDistance": 6
+  },
+  "pass": {
+    "types": ["gladiator"],
+    "maxDistance": 12,
+    "minCos": 0.9,
+    "sideDistance": 4.2
   }
 }

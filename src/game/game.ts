@@ -170,10 +170,13 @@ export class Game {
     const spawns = this.params.dummies
       ? [this.arena.spawns[0], ...matchData.dummySpawns]
       : this.arena.spawns.slice(0, setup.bots + 1);
-    // AIDEV-NOTE: The player selects a type. The bots take the types in the order of `match.json`.
+    // AIDEV-NOTE: The player selects a type. The types of the bots turn with the seed, because there are more
+    // types than spawn points.
     const { trucks } = matchData;
     const typeOf = (index: number): string =>
-      index === 0 ? setup.truckType : trucks[index % trucks.length].type;
+      index === 0
+        ? setup.truckType
+        : trucks[(index + this.params.seed) % trucks.length].type;
     const sim = await Sim.create({
       seed: this.params.seed,
       arena: this.arena,
@@ -212,17 +215,33 @@ export class Game {
     // The bots first, because the last spawn moves the camera.
     for (const id of [...botIds, PLAYER_ID]) {
       const type = typeOf(id - 1);
-      const { body, ignite, stampede, fullSend, spikes, plow, sting } =
-        this.truckTunings[type];
+      const {
+        body,
+        ignite,
+        stampede,
+        fullSend,
+        spikes,
+        plow,
+        sting,
+        wreckingBall,
+        blades,
+      } = this.truckTunings[type];
       const activeTicks = ticks(
         ignite?.activeSeconds ??
           stampede?.loadSeconds ??
           fullSend?.launchSeconds ??
-          (spikes ?? plow)?.activeSeconds ??
+          (spikes ?? plow ?? wreckingBall ?? blades)?.activeSeconds ??
           sting?.bonusSeconds ??
           0
       );
-      this.renderer.spawnTruck(id, structuredClone(body), type, activeTicks);
+      this.renderer.spawnTruck(
+        id,
+        structuredClone(body),
+        type,
+        activeTicks,
+        wreckingBall,
+        blades
+      );
     }
   }
 
@@ -241,6 +260,8 @@ export class Game {
         nomadTruck: this.truckTunings.nomad,
         bullyTruck: this.truckTunings["v8-truck"],
         hornetTruck: this.truckTunings.hornet,
+        demolisherTruck: this.truckTunings.demolisher,
+        gladiatorTruck: this.truckTunings.gladiator,
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,
@@ -274,6 +295,8 @@ export class Game {
       this.react(event, tick);
     }
     this.plowEnds();
+    this.ballWarning();
+    this.bladesEnd();
     if (this.endTick === 0 && winnerOf(this.sim.curr) !== 0) {
       this.endTick = tick;
     }
@@ -349,6 +372,7 @@ export class Game {
       this.damage[event.a - 1] += event.dmg;
       if (event.crush) this.crushes[event.a - 1] += 1;
     }
+    if (event.t === "powerHit") this.damage[event.a - 1] += event.dmg;
     if (event.t === "eliminated") {
       this.eliminatedTick[event.e - 1] = tick;
       if (event.by !== undefined) this.kos[event.by - 1] += 1;
@@ -449,8 +473,8 @@ export class Game {
     event: Readonly<Extract<SimEvent, { t: "power" }>>,
     muted: boolean
   ): void {
-    // The power event of Cryo comes at the start, and it has no layer.
-    if (event.power === "cryo") return;
+    // The power event of Cryo comes at the start, and it has no layer. The layer of Wrecking Ball is at its hits.
+    if (event.power === "cryo" || event.power === "wreckingBall") return;
     const sound = this.strikeSounds[event.power];
     const spec = POWER_SOUNDS[event.power];
     if (!sound) return;
@@ -484,6 +508,48 @@ export class Game {
       const { muted } = useSoundStore.getState();
       this.strikeSounds.plow.extra(this.playerDistance(pos), muted);
     }
+  }
+
+  /** Gladiator: the blades go in. There is no event for it, so the power state shows it. */
+  private bladesEnd(): void {
+    if (!this.sim || !this.strikeSounds.blades) return;
+    const { prev, curr } = this.sim;
+    for (let i = 0; i < curr.trucks.length; i++) {
+      const { type, powerTicks, hp, pos } = curr.trucks[i];
+      if (!this.truckTunings[type].blades || hp === 0) continue;
+      if (powerTicks > 0 || prev.trucks[i].powerTicks === 0) continue;
+      const { muted } = useSoundStore.getState();
+      this.strikeSounds.blades.end(this.playerDistance(pos), muted);
+    }
+  }
+
+  /** Demolisher: the motor of the crane at the press. There is no event for it, so the power state shows it. */
+  private ballWarning(): void {
+    if (!this.sim || !this.strikeSounds.wreckingBall) return;
+    const { prev, curr } = this.sim;
+    for (let i = 0; i < curr.trucks.length; i++) {
+      const { type, powerTicks, pos } = curr.trucks[i];
+      if (!this.truckTunings[type].wreckingBall) continue;
+      if (powerTicks === 0 || prev.trucks[i].powerTicks > 0) continue;
+      const { muted } = useSoundStore.getState();
+      this.strikeSounds.wreckingBall.extra(this.playerDistance(pos), muted);
+    }
+  }
+
+  /** The ball of Demolisher hits a truck. It has the effects of a large hit. */
+  private ballHit(
+    { a, b, dmg, pos }: Readonly<Extract<SimEvent, { t: "powerHit" }>>,
+    muted: boolean,
+    tick: number
+  ): void {
+    const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
+    this.renderer.ballHit(a, b, pos, Math.max(dmg, largeHitDamage), tick);
+    this.strikeSounds.wreckingBall?.strike(this.playerDistance(pos), muted);
+    if (a !== PLAYER_ID && b !== PLAYER_ID) return;
+    const { duck } = POWER_SOUNDS.wreckingBall;
+    this.engineSound.duck(duck.db, duck.seconds);
+    this.renderer.impact(0.5);
+    this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
   }
 
   /** A hit on the spikes of Nomad has a crunch over the crash. */
@@ -537,6 +603,14 @@ export class Game {
         this.renderer.hit(event.pos, event.dmg, tick);
         if (event.e === PLAYER_ID) this.renderer.impact(1);
       }
+    }
+    if (event.t === "powerHit") {
+      // A cut is small, so it has no shake and no hitstop.
+      if (event.power === "blades") {
+        this.renderer.bladeCut(event.a, event.b, event.pos, tick);
+        const distance = this.playerDistance(event.pos);
+        this.strikeSounds.blades?.extra(distance, muted);
+      } else this.ballHit(event, muted, tick);
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);

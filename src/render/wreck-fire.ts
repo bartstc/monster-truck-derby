@@ -151,9 +151,11 @@ export class WreckFire {
     life: number,
     size: number,
     heavy: boolean,
-    seconds: number
+    seconds: number,
+    color?: Color
   ): void {
     const block = this.add(pos, seconds, life, heavy);
+    if (color) block.color = color;
     block.start.y = pos.y;
     block.velocity.copy(velocity);
     block.size = size;

@@ -1,5 +1,6 @@
 import { type BufferGeometry, MathUtils, Matrix4 } from "three";
 
+import { addDemolisherBody, addDemolisherTail } from "./demolisher-geometry";
 import {
   addClosedBed,
   addFrostCrystals,
@@ -7,6 +8,7 @@ import {
   addFrostTail,
   FROST_BACK,
 } from "./frost-geometry";
+import { addGladiatorBody, addGladiatorTail } from "./gladiator-geometry";
 import { addHadesBody, addHadesTail, createHadesZones } from "./hades-geometry";
 import { addHornetBody, addHornetTail } from "./hornet-geometry";
 import {
@@ -33,13 +35,32 @@ import {
   addThunderRig,
   addThunderTail,
 } from "./thunder-geometry";
-import { createTones, DUST, type TruckTones, YELLOW } from "./truck-tones";
+import {
+  createTones,
+  DEMOLISHER_GREEN,
+  DUST,
+  type TruckTones,
+  YELLOW,
+} from "./truck-tones";
 import { addV8Body, addV8Tail } from "./v8-truck-geometry";
 
 /** Types with their own parts on the hood and in front of the roof. */
-const BARE = { junkburner: true, nomad: true, hornet: true, "v8-truck": true };
+const BARE = {
+  junkburner: true,
+  nomad: true,
+  hornet: true,
+  "v8-truck": true,
+  demolisher: true,
+  gladiator: true,
+};
 /** Types with a closed or full bed in place of the roll cage. */
-const CAGELESS = { hornet: true, nomad: true, "v8-truck": true };
+const CAGELESS = {
+  hornet: true,
+  nomad: true,
+  "v8-truck": true,
+  demolisher: true,
+  gladiator: true,
+};
 /** Types with their own exhaust pipes. */
 const OWN_PIPES = {
   hades: true,
@@ -47,6 +68,8 @@ const OWN_PIPES = {
   hornet: true,
   nomad: true,
   "v8-truck": true,
+  demolisher: true,
+  gladiator: true,
 };
 const TREAD_BLOCKS = 7;
 /** The tail lights stand on the tailgate. The brake lamps are a bright copy in front of them. */
@@ -57,6 +80,8 @@ const ROOF_LAMPLESS = {
   thunder: true,
   hades: true,
   junkburner: true,
+  demolisher: true,
+  gladiator: true,
 };
 /** The tail lights of a type. */
 const TAILS: Record<
@@ -71,12 +96,20 @@ const TAILS: Record<
   nomad: addNomadTail,
   hornet: addHornetTail,
   "v8-truck": addV8Tail,
+  demolisher: addDemolisherTail,
+  gladiator: addGladiatorTail,
 };
 const SPOKES = 5;
+/** The length of the spike on the hub, in m. */
+const SPIKE = 0.3;
+/** The size of the rim of Gladiator, as a multiple of the usual one. */
+const LARGE_RIM = 1.3;
 const WIDE_REAR: Readonly<Record<string, number>> = {
   "v8-truck": 1.15,
   nomad: 1.4,
 };
+/** The tires of Gladiator look wider than in the sim. */
+const GLADIATOR_WIDE = 1.3;
 /** Half of the gap between the two tires of a double wheel, as a share of the half width. */
 const DUAL_GAP = 0.1;
 /** The side view of the cabin, from the windshield to the rear window: z and y. */
@@ -106,14 +139,24 @@ const V8_CABIN = [
   [-0.7, 1.27],
   [-1.7, 0.82],
 ] as const;
+/** Demolisher: the upright cab of a pickup, with an almost vertical rear window in front of the open bed. */
+const PICKUP_CABIN = [
+  [1.12, 0.79],
+  [0.62, 1.4],
+  [0.4, 1.48],
+  [-0.2, 1.5],
+  [-0.55, 1.46],
+  [-0.68, 0.79],
+] as const;
 const CABINS: Record<
   string,
-  typeof CABIN | typeof HORNET_CABIN | typeof V8_CABIN
+  typeof CABIN | typeof HORNET_CABIN | typeof V8_CABIN | typeof PICKUP_CABIN
 > = {
   hornet: HORNET_CABIN,
   "v8-truck": V8_CABIN,
+  demolisher: PICKUP_CABIN,
 };
-/** How much narrower the nose is than the middle. Bully has a wide, square nose. */
+/** How much narrower the nose is than the middle. Bully and Demolisher have a wide, square nose. */
 const NOSE_TAPER = 0.2;
 const V8_NOSE_TAPER = 0.07;
 const HORNET_NOSE_TAPER = 0.1;
@@ -152,7 +195,7 @@ const bodySection = (
   const hornet = type === "hornet";
   const taper = hornet
     ? HORNET_NOSE_TAPER
-    : type === "v8-truck"
+    : type === "v8-truck" || type === "demolisher"
       ? V8_NOSE_TAPER
       : NOSE_TAPER;
   const toWheel = Math.abs(z) - wheelZ;
@@ -449,6 +492,11 @@ export const createBodyGeometry = (
     size.halfHeight / MODEL_HALF_SIZE.y,
     scaleZ
   );
+  if (type === "gladiator") {
+    addGladiatorBody(mesh, ramps);
+    addGladiatorTail(mesh, tones.lamp, TAIL_Z);
+    return mesh.build();
+  }
   addFrame(mesh, tones, wheelZ);
   const hades = type === "hades";
   // Only Hades has a different material for each part of the body.
@@ -484,6 +532,8 @@ export const createBodyGeometry = (
     addNomadBody(mesh, tones, ramps);
   } else if (type === "v8-truck") {
     addV8Body(mesh, tones, ramps);
+  } else if (type === "demolisher") {
+    addDemolisherBody(mesh, tones, ramps);
   } else if (type === "hornet") {
     addHornetBody(mesh, ramps);
   } else {
@@ -514,8 +564,14 @@ interface WheelStyle {
   plate?: Tones;
   /** Nomad: six bolts on the closed disc. */
   bolts?: Tones;
+  /** Gladiator: a blunt spike in the center, on both sides. */
+  spike?: Tones;
+  /** Gladiator: a larger rim, like the wheel of a chariot. */
+  largeRim?: boolean;
   /** Deep gaps in the tread, so that the blocks show in the outline. The scrap tires always have them. */
   deep?: boolean;
+  /** Gladiator: two rows of blocks with a groove between them. One row is half a block behind the other. */
+  staggered?: boolean;
   /** Mammoth: a small nail on the shoulder of each block, on both sides. */
   nails?: Tones;
   /** Thunder: V bars in place of the blocks. */
@@ -545,7 +601,7 @@ interface Scrap {
 
 const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
   const { ink, chrome, cyan, volt, blue, blood, brown, bone, hazard } = ramps;
-  const { navy, violet } = ramps;
+  const { navy, violet, acid } = ramps;
   switch (type) {
     // Thunder: amber hub, yellow ring, blue rim, and V bars
     case "thunder":
@@ -618,6 +674,36 @@ const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
         blockLength: 0.24,
         wall: ink[0],
         deep: true,
+      };
+    // Demolisher: a white disc with a green center and six bolts in a dark tire
+    case "demolisher":
+      return {
+        hub: dim(acid[1], DEMOLISHER_GREEN),
+        disc: chrome[1],
+        bolts: flat(ink[0]),
+        ring: chrome[1],
+        spoke: flat(ink[0]),
+        spokes: 0,
+        treadBlocks: 10,
+        blockLength: 0.2,
+        wall: ink[0],
+        deep: true,
+      };
+    // Gladiator: the wheel of a chariot, with a bronze rim, eight spokes and a blunt spike, in a thick tire with heavy blocks
+    case "gladiator":
+      return {
+        hub: dim(volt[0], 0.34),
+        ring: dim(volt[0], 0.24),
+        spoke: flat(dim(volt[0], 0.34)),
+        spokes: 8,
+        largeRim: true,
+        spike: [ink[0], dim(chrome[0], 0.3), dim(chrome[0], 0.6)],
+        treadBlocks: 9,
+        blockLength: 0.23,
+        staggered: true,
+        deep: true,
+        wall: ink[0],
+        tread: dim(chrome[0], 0.09),
       };
     // Hornet: a dark violet rim with a thin yellow ring, and narrow paddles for sand
     case "hornet":
@@ -758,7 +844,12 @@ export const createWheelGeometry = (
 ): BufferGeometry => {
   const { wheelRadius: radius } = size;
   // The rear tires of Bully and Nomad look wider. The sim does not know it.
-  const wide = index >= 2 ? (WIDE_REAR[type] ?? 1) : 1;
+  const wide =
+    type === "gladiator"
+      ? GLADIATOR_WIDE
+      : index >= 2
+        ? (WIDE_REAR[type] ?? 1)
+        : 1;
   const halfWidth = (size.wheelWidth / 2) * wide;
   const { ink, navy } = ramps;
   const style = wheelStyle(ramps, type, index);
@@ -768,11 +859,12 @@ export const createWheelGeometry = (
 
   // From the hub to the tread: hub, deep rim, bright ring, then the side of the tire, which bulges out over the rim
   const rimX = halfWidth * 0.72;
+  const rim = style.largeRim ? LARGE_RIM : 1;
   const half = [
     [rimX, 0, style.hub],
     [rimX, radius * 0.1, style.disc ?? ink[0]],
-    [style.disc ? rimX : rimX - 0.08, radius * 0.34, style.ring],
-    [rimX + 0.04, radius * 0.46, ink[0]],
+    [style.disc ? rimX : rimX - 0.08, radius * 0.34 * rim, style.ring],
+    [rimX + 0.04, radius * (style.largeRim ? 0.54 : 0.46), ink[0]],
     [halfWidth, radius * 0.62, ink[0]],
     [halfWidth, radius * (deep ? 0.74 : 0.82), style.wall ?? navy[2]],
     [halfWidth * 0.86, radius * (deep ? 0.82 : 0.92), ink[0]],
@@ -822,6 +914,25 @@ export const createWheelGeometry = (
     const length =
       radius *
       (style.blockLength ?? (scrap?.skew ? 0.15 : scrap ? 0.27 : 0.34));
+    if (style.staggered) {
+      const tread = style.tread ?? navy[0];
+      for (const side of [0, 1]) {
+        mesh.transform.makeRotationX(
+          ((i + side / 2) / style.treadBlocks) * Math.PI * 2
+        );
+        const [outer, inner] = [halfWidth * 0.88, halfWidth * 0.08];
+        const [topOuter, topInner] = [halfWidth * 0.76, halfWidth * 0.12];
+        mesh.block({
+          x: side ? [inner, outer] : [-outer, -inner],
+          y: [radius * 0.74, radius * 0.97],
+          z: [-length, length],
+          topX: side ? [topInner, topOuter] : [-topOuter, -topInner],
+          topZ: [-length * 0.88, length * 0.88],
+          tones: [ink[0], tread, tread],
+        });
+      }
+      continue;
+    }
     mesh.block({
       x: [-halfWidth * 0.88, halfWidth * 0.88],
       y: [radius * (deep ? 0.74 : 0.84), radius * 0.97],
@@ -856,7 +967,7 @@ export const createWheelGeometry = (
     mesh.transform.makeRotationX((i / style.spokes) * Math.PI * 2);
     mesh.block({
       x: [-rimX + 0.01, rimX - 0.01],
-      y: [radius * 0.08, radius * 0.37],
+      y: [radius * 0.08, radius * 0.37 * rim],
       z: [-radius * 0.07 * thick, radius * 0.07 * thick],
       topZ: [-radius * 0.11 * thick, radius * 0.11 * thick],
       tones: style.spoke,
@@ -872,6 +983,18 @@ export const createWheelGeometry = (
         tones: style.bolts,
       });
     }
+  }
+  if (style.spike) {
+    const [dark, mid, light] = style.spike;
+    mesh.transform.identity();
+    mesh.lathe([
+      [-rimX - SPIKE, 0, light],
+      [-rimX - SPIKE, 0.05, light],
+      [-rimX, 0.17, dark],
+      [rimX, 0.17, mid],
+      [rimX + SPIKE, 0.05, light],
+      [rimX + SPIKE, 0, light],
+    ]);
   }
   if (scrap) addScrap(mesh, scrap, radius, halfWidth, style.treadBlocks);
   mesh.transform.identity();
@@ -960,6 +1083,8 @@ export const createBrakeLampGeometry = (
     nomad: blood[3],
     hornet: blood[3],
     "v8-truck": blood[3],
+    demolisher: blood[3],
+    gladiator: blood[3],
   };
   const color = colors[type];
   TAILS[type](mesh, [color, color, color], BRAKE_Z);

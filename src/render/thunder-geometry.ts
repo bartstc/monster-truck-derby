@@ -15,6 +15,8 @@ import { type TruckTones } from "./truck-tones";
 /** The middle of the top load of the left coil and of the core coil. The arcs start here. */
 export const THUNDER_COIL_TOP: Point = [0.55, 1.86, -1.0];
 export const THUNDER_CORE_TOP: Point = [0, 1.55, -1.62];
+/** The same for the small left coil on the front corner of the hood. */
+export const THUNDER_FRONT_TOP: Point = [0.62, 1.26, 1.92];
 
 /** The hammer-head ram with a headlight bar. */
 export const addThunderRam = (mesh: MeshBuilder, tones: TruckTones): void => {
@@ -85,6 +87,31 @@ const addCoreCoil = (mesh: MeshBuilder, tones: TruckTones): void => {
   }
 };
 
+/** The two small coils on the front corners of the hood. They have the same parts as the side coils. */
+const addFrontCoils = (mesh: MeshBuilder, tones: TruckTones): void => {
+  const [x, top, z] = THUNDER_FRONT_TOP;
+  const layer = (
+    half: number,
+    y: readonly [number, number],
+    layerTones: Tones,
+    depth = half
+  ) =>
+    mesh.mirrored({
+      x: [x - half, x + half],
+      y,
+      z: [z - depth, z + depth],
+      tones: layerTones,
+    });
+  layer(0.15, [0.68, 0.82], tones.frame);
+  layer(0.06, [0.82, top - 0.07], tones.frame);
+  for (let y = 0.85; y < top - 0.12; y += 0.12) {
+    layer(0.09, [y, y + 0.07], tones.lamp);
+  }
+  // Two crossed blocks make a round top load.
+  layer(0.19, [top - 0.07, top + 0.07], tones.chrome, 0.11);
+  layer(0.11, [top - 0.07, top + 0.07], tones.chrome, 0.19);
+};
+
 /** Armor skirts, the frames of the capacitor cells, the cables, the coils, the stacks and the spoiler. */
 export const addThunderRig = (mesh: MeshBuilder, tones: TruckTones): void => {
   // Armor skirts over the side skirts
@@ -142,6 +169,7 @@ export const addThunderRig = (mesh: MeshBuilder, tones: TruckTones): void => {
     tones: tones.chrome,
   });
   addCoreCoil(mesh, tones);
+  addFrontCoils(mesh, tones);
   // Twin exhaust stacks behind the cabin
   mesh.mirroredTube(
     [0.82, 0.78, -0.82],
@@ -203,6 +231,13 @@ export const createThunderGlowGeometry = (
     x: [0.51, 0.59],
     y: [1.94, 2.1],
     z: [-1.04, -0.96],
+    tones: hot,
+  });
+  const [frontX, frontY, frontZ] = THUNDER_FRONT_TOP;
+  mesh.mirrored({
+    x: [frontX - 0.05, frontX + 0.05],
+    y: [frontY + 0.07, frontY + 0.2],
+    z: [frontZ - 0.05, frontZ + 0.05],
     tones: hot,
   });
   const [, coreY, coreZ] = THUNDER_CORE_TOP;

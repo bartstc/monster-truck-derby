@@ -1,5 +1,6 @@
 import { type BufferGeometry, Matrix4 } from "three";
 
+import { alongZ } from "./junkburner-geometry";
 import {
   type BodySize,
   MeshBuilder,
@@ -111,6 +112,26 @@ export const addHadesBody = (
       y: [1.42, 1.58],
       z: [z, z + 0.1],
       tones: tones.frame,
+    });
+  }
+
+  // Four round lamps on the front edge of the heat shield, with the color of the bumper lamps
+  mesh.block({
+    x: [-0.62, 0.62],
+    y: [1.68, 1.77],
+    z: [0.24, 0.42],
+    tones: iron,
+  });
+  for (const x of [-0.48, -0.16, 0.16, 0.48]) {
+    alongZ(mesh, [x, 1.87, 0.36], () => {
+      mesh.lathe([
+        [-0.14, 0, ink[0]],
+        [-0.14, 0.09, brown[1]],
+        [0, 0.15, brown[2]],
+        [0.12, 0.15, ink[0]],
+        [0.12, 0.12, volt[1]],
+        [0.14, 0, volt[1]],
+      ]);
     });
   }
 

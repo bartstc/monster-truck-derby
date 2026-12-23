@@ -1,3 +1,4 @@
+import { bladesRecipe } from "@/audio/blades-sound";
 import { cryoRecipe } from "@/audio/cryo-sound";
 import { fullSendRecipe } from "@/audio/full-send-sound";
 import { igniteRecipe } from "@/audio/ignite-sound";
@@ -7,6 +8,7 @@ import { spikesRecipe } from "@/audio/spikes-sound";
 import { stampedeRecipe } from "@/audio/stampede-sound";
 import { stingRecipe } from "@/audio/sting-sound";
 import { thunderRecipe } from "@/audio/thunder-sound";
+import { wreckingBallRecipe } from "@/audio/wrecking-ball-sound";
 import powerSoundsData from "@/data/power-sounds.json";
 import thunderSoundData from "@/data/thunder-sound.json";
 import { DT } from "@/sim/constants";
@@ -19,9 +21,9 @@ export interface PowerSoundSpec {
   /** `seconds` is the time of the loop (`loopSecondsOf`). */
   recipe: (seconds: number) => PowerRecipe;
   duck: { db: number; seconds: number };
-  /** False for a strike that is not a hit: Full Send, Sting, Hidden Spikes and Plow. */
+  /** False for a strike that is not a hit: Full Send, Sting, Hidden Spikes, Plow and Blades. Wrecking Ball: its hit has no normal crash. */
   crash: boolean;
-  /** False when the power continues after its strike (Ignite, Hidden Spikes, Plow). */
+  /** False when the power continues after its strike (Ignite, Hidden Spikes, Plow, Wrecking Ball, Blades). */
   strikeEndsLoop: boolean;
 }
 
@@ -29,7 +31,8 @@ export interface PowerSoundSpec {
 export const loopSecondsOf = (tuning: TruckTuning): number =>
   tuning.ignite?.activeSeconds ??
   tuning.fullSend?.chargeSeconds ??
-  (tuning.spikes ?? tuning.plow)?.activeSeconds ??
+  (tuning.spikes ?? tuning.plow ?? tuning.wreckingBall ?? tuning.blades)
+    ?.activeSeconds ??
   activeSecondsOf(tuning);
 
 /** True while the loop plays: the last seconds of the power, but the first seconds of Full Send. */
@@ -68,6 +71,14 @@ export const POWER_SOUNDS: Record<PowerId, PowerSoundSpec> = {
   plow: {
     ...powerSoundsData.plow,
     recipe: (s) => plowRecipe(powerSoundsData.plow, s),
+  },
+  wreckingBall: {
+    ...powerSoundsData.wreckingBall,
+    recipe: (s) => wreckingBallRecipe(powerSoundsData.wreckingBall, s),
+  },
+  blades: {
+    ...powerSoundsData.blades,
+    recipe: (s) => bladesRecipe(powerSoundsData.blades, s),
   },
   sting: {
     ...powerSoundsData.sting,

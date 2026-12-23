@@ -26,7 +26,9 @@ export type PowerId =
   | "ignite"
   | "sting"
   | "spikes"
-  | "plow";
+  | "plow"
+  | "wreckingBall"
+  | "blades";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {
@@ -63,7 +65,16 @@ export type SimEvent =
   | { t: "landed"; e: EntityId; fallSpeed: number }
   | { t: "pickup"; e: EntityId; kind: PowerupKind }
   /** A power releases at `pos`. It affects the trucks within `radius` m. */
-  | { t: "power"; e: EntityId; power: PowerId; pos: Vec3; radius: number };
+  | { t: "power"; e: EntityId; power: PowerId; pos: Vec3; radius: number }
+  /** A power of `a` damages `b` without a contact of the trucks. It starts no other power. `dmg` is the HP that `b` lost. */
+  | {
+      t: "powerHit";
+      a: EntityId;
+      b: EntityId;
+      power: PowerId;
+      dmg: number;
+      pos: Vec3;
+    };
 
 export interface WheelState {
   contact: boolean;
@@ -95,6 +106,12 @@ export interface TruckState {
    * its first truck. The own index of a truck is for the walls.
    */
   hitCooldowns: number[];
+  /** The turn of the Wrecking Ball in which each truck was hit last, with the same index as `SimState.trucks`. */
+  ballTurns: number[];
+  /** Blades: the number of cuts of each truck in this use, with the same index as `SimState.trucks`. */
+  bladeCuts: number[];
+  /** Blades: the tick of the active time from which each truck can get a new cut, with the same index. */
+  bladeNext: number[];
   /** Front left, front right, rear left, rear right. */
   wheels: WheelState[];
   /** The truck brakes. Reverse does not turn them on. */

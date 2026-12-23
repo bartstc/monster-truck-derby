@@ -49,6 +49,11 @@ export interface PowerParticlesTuning {
   dash: ParticleTuning;
   /** Nomad: the burst of sand that shows the push when the spikes come out. */
   sand: ParticleTuning;
+  /** Demolisher: the dust below the ball, and the sparks of its hit. */
+  ballDust: ParticleTuning;
+  ballSparks: ParticleTuning;
+  /** Gladiator: the sparks of a cut (`releaseCount`), and the small ones along the sides in the warning. */
+  bladeSparks: ParticleTuning;
   /** Nomad: the splinters that fly at an attacker. */
   splinter: ParticleTuning;
   /** Frost: the ice that flies off a frozen truck at Shatter. */
@@ -70,6 +75,16 @@ const FIRE_ID = 3000;
 /** Bully: the ends of the bumper (x, y and z), and the smoke of the tires in the warning. */
 const BOW = [0.9, 0, 2.7] as const;
 const TIRE_ID = 3500;
+const BALL_ID = 4000;
+const BLADE_ID = 4500;
+/** Gladiator: the body part that a cut throws off, in seconds and m. */
+const CUT_PART = { life: 0.9, size: 0.45 } as const;
+/** Gladiator: the number of sparks when the blades go in. */
+const BLADE_IN_SPARKS = 4;
+/** Demolisher: the dust starts at the floor, this far below the ball. */
+const BALL_HEIGHT = 0.8;
+/** Demolisher: the sparks fly in this angle on each side of the path of the ball, in rad. */
+const BALL_SPREAD = 0.8;
 /** Bully: the bow wave leaves in this angle from the heading, on each side. In rad. */
 const BOW_ANGLE = 0.95;
 /** Nomad: the splinters fly in this angle on each side of the attacker, in rad. */
@@ -242,6 +257,9 @@ export class PowerParticles {
       if (stomped) this.stomp(view, seconds);
       if (missed) this.burst(view, 0, seconds);
     }
+    if (view.demolisher?.swinging)
+      this.ballDust(BALL_ID + truck.id, view, view.demolisher.ball, seconds);
+    if (view.gladiator) this.bladeEdges(truck.id, view, seconds);
     if (view.nomad?.launched) this.sandBurst(view, seconds);
     if (view.v8Truck?.charging) this.tireSmoke(truck.id, view, seconds);
     if (view.v8Truck?.ended) this.backfire(view, seconds);
@@ -711,6 +729,151 @@ export class PowerParticles {
         seconds
       );
     }
+  }
+
+  /** Demolisher: dust on the floor below the ball. */
+  private ballDust(
+    id: number,
+    view: Readonly<TruckView>,
+    ball: Readonly<Vector3>,
+    seconds: number
+  ): void {
+    const t = this.tuning.ballDust;
+    if (!this.ready(id, t.intervalSeconds, seconds)) return;
+    this.point
+      .copy(ball)
+      .applyQuaternion(view.object.quaternion)
+      .add(view.object.position);
+    this.point.y -= BALL_HEIGHT;
+    this.velocity.set(
+      (Math.random() * 2 - 1) * t.speed,
+      Math.random() * t.speed,
+      (Math.random() * 2 - 1) * t.speed
+    );
+    this.dust.spawn(
+      this.point,
+      this.velocity,
+      t.lifeSeconds,
+      t.blockSize * (0.6 + Math.random() * 0.4),
+      false,
+      seconds
+    );
+  }
+
+  /** Demolisher: sparks from the hit at `pos`, along the path of the ball. */
+  ballSparks(
+    attacker: Readonly<TruckView>,
+    pos: Readonly<Vec3>,
+    seconds: number
+  ): void {
+    const t = this.tuning.ballSparks;
+    const { x, z } = attacker.object.position;
+    const heading = Math.atan2(pos.x - x, z - pos.z);
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = heading + (Math.random() * 2 - 1) * BALL_SPREAD;
+      const speed = t.speed * (0.5 + Math.random() * 0.5);
+      this.point.set(pos.x, pos.y, pos.z);
+      this.velocity.set(
+        Math.cos(angle) * speed,
+        speed * (0.2 + Math.random() * 0.4),
+        Math.sin(angle) * speed
+      );
+      this.bowSparks.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize,
+        true,
+        seconds
+      );
+    }
+  }
+
+  /** Gladiator: sparks run along the sides in the warning, and some more fly when the blades go in. */
+  private bladeEdges(
+    id: number,
+    view: Readonly<TruckView>,
+    seconds: number
+  ): void {
+    const rig = view.gladiator;
+    if (!rig) return;
+    const t = this.tuning.bladeSparks;
+    if (rig.warning && this.ready(BLADE_ID + id, t.intervalSeconds, seconds)) {
+      this.edgeSpark(view, rig.edge, 1, seconds);
+      this.edgeSpark(view, rig.edge, -1, seconds);
+    }
+    if (!rig.closed) return;
+    for (let i = 0; i < BLADE_IN_SPARKS; i++) {
+      this.edgeSpark(view, rig.edge, i % 2 === 0 ? 1 : -1, seconds);
+    }
+  }
+
+  private edgeSpark(
+    view: Readonly<TruckView>,
+    edge: Readonly<Vector3>,
+    side: 1 | -1,
+    seconds: number
+  ): void {
+    const { speed, lifeSeconds, blockSize } = this.tuning.bladeSparks;
+    view.toWorld(side * edge.x, edge.y, Math.random() * 2.2 - 1.1, this.point);
+    view.toWorldDirection(
+      side * Math.random() * speed * 0.2,
+      speed * 0.12,
+      -speed * (0.2 + Math.random() * 0.3),
+      this.velocity
+    );
+    this.bowSparks.spawn(
+      this.point,
+      this.velocity,
+      lifeSeconds * 0.5,
+      blockSize * 0.8,
+      true,
+      seconds
+    );
+  }
+
+  /** Gladiator: long sparks fly from the cut at `pos` to the rear, and one part of the target in its color. */
+  cut(
+    attacker: Readonly<TruckView>,
+    target: Readonly<TruckView>,
+    pos: Readonly<Vec3>,
+    seconds: number
+  ): void {
+    const t = this.tuning.bladeSparks;
+    for (let i = 0; i < t.releaseCount; i++) {
+      const speed = t.speed * (0.5 + Math.random() * 0.5);
+      this.point.set(pos.x, pos.y + 0.3, pos.z);
+      attacker.toWorldDirection(
+        (Math.random() * 2 - 1) * speed * 0.35,
+        speed * (0.1 + Math.random() * 0.3),
+        -speed,
+        this.velocity
+      );
+      this.bowSparks.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize,
+        true,
+        seconds
+      );
+    }
+    this.point.set(pos.x, pos.y + 0.5, pos.z);
+    attacker.toWorldDirection(
+      (Math.random() * 2 - 1) * 3,
+      7,
+      -4,
+      this.velocity
+    );
+    this.splinter.spawn(
+      this.point,
+      this.velocity,
+      CUT_PART.life,
+      CUT_PART.size,
+      true,
+      seconds,
+      target.bodyColor
+    );
   }
 
   /** Nomad: broken spikes that fly from the contact at the attacker. */

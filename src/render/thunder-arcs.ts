@@ -12,7 +12,11 @@ import {
 import { EFFECT_LAYER } from "./layers";
 import { type BodySize, MODEL_HALF_SIZE, type Point } from "./mesh-builder";
 import { type Ramps } from "./paint-map";
-import { THUNDER_COIL_TOP, THUNDER_CORE_TOP } from "./thunder-geometry";
+import {
+  THUNDER_COIL_TOP,
+  THUNDER_CORE_TOP,
+  THUNDER_FRONT_TOP,
+} from "./thunder-geometry";
 
 /** The arcs jump to new places after this many ticks, in steps of `STEP`. */
 const TICKS_PER_JUMP = 3;
@@ -41,12 +45,13 @@ const ARCS: readonly Arc[] = [
   { ...toCoil, from: THUNDER_COIL_TOP, to: mirror(THUNDER_COIL_TOP) },
   { ...toCoil, from: THUNDER_CORE_TOP, to: THUNDER_COIL_TOP },
   { ...toCoil, from: THUNDER_CORE_TOP, to: mirror(THUNDER_COIL_TOP) },
+  { ...toCoil, from: THUNDER_FRONT_TOP, to: mirror(THUNDER_FRONT_TOP) },
 ];
 
 const FORWARD = new Vector3(0, 0, 1);
 
 // AIDEV-NOTE: Boxes and not lines, because WebGL draws each line 1 pixel wide.
-/** Thunder: thick stepped arcs between the three coils and from the side coils to the ram, while the power is loaded. */
+/** Thunder: thick stepped arcs between the rear coils, between the front coils, and from the side coils to the ram, while the power is loaded. */
 export class ThunderArcs {
   readonly object: InstancedMesh;
   private readonly geometry = new BoxGeometry(1, 1, 1);

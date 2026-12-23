@@ -63,6 +63,18 @@
       "name": "Bully",
       "power": "Plow",
       "powerText": "For 3 s, get heavy and drive straight through them."
+    },
+    {
+      "type": "demolisher",
+      "name": "Demolisher",
+      "power": "Wrecking Ball",
+      "powerText": "Swing a steel ball around you and smash everyone close."
+    },
+    {
+      "type": "gladiator",
+      "name": "Gladiator",
+      "power": "Blades",
+      "powerText": "For 4 s, blades cut every truck that you drive past."
     }
   ]
 }
