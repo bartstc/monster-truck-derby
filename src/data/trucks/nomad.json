@@ -101,11 +101,11 @@
   "spikes": {
     "telegraphSeconds": 0,
     "activeSeconds": 3,
-    "cooldownSeconds": 17,
+    "cooldownSeconds": 19,
     "stopCooldownSeconds": 7,
     "maxReturnShare": 0.25,
-    "pushRadius": 7,
-    "pushSpeed": 8,
-    "pushUpShare": 0.25
+    "pushRadius": 8,
+    "pushSpeed": 15,
+    "pushUpShare": 0.35
   }
 }

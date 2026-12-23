@@ -10,6 +10,7 @@ import {
 
 import { type FloorTuning } from "./ground";
 import { type LightSource } from "./light-budget";
+import { type LitterData } from "./litter";
 import { type Ramps } from "./paint-map";
 import {
   createFenceGeometry,
@@ -26,6 +27,7 @@ const LAMP_HEIGHT = 0.75;
 
 /** The data in `src/data/arena-props/`. The sim does not know it. */
 export interface PropsData {
+  litter: LitterData;
   lamps: readonly { x: number; z: number }[];
   props: readonly {
     /** A key of `PROP_SHAPES`. */

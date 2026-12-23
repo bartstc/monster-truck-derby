@@ -34,6 +34,10 @@ survives 4–7 large hits. The physics values are in [physics.md](./physics.md).
 | Self-damage           | 25% × (1 − angle)                                                                                                                                                                                                |
 | Wall hit              | 0.15 × the damage formula, above 12 m/s                                                                                                                                                                          |
 | Low HP                | Smoke at 50%, black smoke at 25%, fire at 10% (−5 HP/s)                                                                                                                                                          |
+| Fire pit              | 8% HP per second inside, then 4% per second for 2 s (D101)                                                                                                                                                       |
+| Spike wall            | 2.5% HP for each m/s above 4 m/s, 20% at most (D101)                                                                                                                                                             |
+| Explosive barrel      | 20% HP within 3 m, 0% at 7 m, 35% at most for one chain (D103)                                                                                                                                                   |
+| Mover                 | A push of 11 to 16 m/s. Wrecking ball 6% HP, shuttle bus 4%, sweeper 2%, bumper 0% per contact (D105)                                                                                                            |
 | Powerups              | Boost refill, Repair (+250 HP), Shield (50% less damage, 5 s)                                                                                                                                                    |
 | Powerup spawn         | 12 s after a pickup, at 4 pads, with a random type                                                                                                                                                               |
 | Powerup look          | A pixel icon on each pad: a bolt, a cross, a shield. The icon rises from the truck at a pickup. A ring around a truck with a shield blinks in the last second. A bot with a shield has the icon above its HP bar |
@@ -78,7 +82,7 @@ The HUD uses a pixel font on the 480×270 grid.
 | Bottom right  | The texts of the shield and the power. Below them the HP bar with 20 steps, the nitro bar and the power bar, with icons |
 | Above a truck | Name and small HP bar, within 40 m. Not for the player                                                                  |
 | In the world  | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                          |
-| Bottom left   | Round map with the arena and the trucks, then the speedometer (dial)                                                    |
+| Bottom left   | Round map with the arena, the traps (orange) and the trucks, then the speedometer (dial)                                |
 | Edges         | Arrows to threats that are not on the screen                                                                            |
 
 **Nitro bar** (Phase 4, done). The player cannot use the nitro all the time. The bar empties in 3 s of use, and

@@ -104,7 +104,7 @@
     "addedSpeed": 16,
     "speedLimit": 48,
     "overspeedDrag": 12,
-    "cooldownSeconds": 12,
+    "cooldownSeconds": 10,
     "stopCooldownSeconds": 6,
     "minGroundedWheels": 2
   }

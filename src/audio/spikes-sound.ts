@@ -22,7 +22,7 @@ import {
   whiteNoise,
 } from "./power-synth";
 
-const SECONDS = 0.6;
+const SECONDS = 1.2;
 /** The steel: the partials of a thick plate. They are not in tune, so it is a hit and not a bell. */
 const STEEL_HZ = [210, 345, 560, 890, 1370, 2050];
 
@@ -43,20 +43,20 @@ const blast = (sampleRate: number): Samples =>
   envelope(
     normalize(
       sweepFilter(
-        whiteNoise(sampleRate, 0.4),
+        whiteNoise(sampleRate, 0.9),
         sampleRate,
         "lowpass",
-        1400,
-        200,
-        0.25
+        2200,
+        140,
+        0.6
       )
     ),
     sampleRate,
     0.004,
-    0.08
+    0.2
   );
 
-/** The spikes come out and push: one heavy steel hit with a deep thump, and no loop after it. */
+/** The spikes come out and push: one heavy steel hit with a deep thump and a long low boom, and no loop after it. */
 const renderStrike = (sampleRate: number): Samples => {
   const samples = createSamples(sampleRate, SECONDS);
   mixInto(
@@ -65,8 +65,15 @@ const renderStrike = (sampleRate: number): Samples => {
     sampleRate,
     0
   );
+  // The boom of the push: it starts after the hit, and it is what makes the push large.
+  mixInto(
+    samples,
+    thump(sampleRate, 85, 30, 0.25, 0.01, 0.22),
+    sampleRate,
+    0.02
+  );
   mixInto(samples, steel(sampleRate), sampleRate, 0, dbGain(-4));
-  mixInto(samples, blast(sampleRate), sampleRate, 0.01, dbGain(-5));
+  mixInto(samples, blast(sampleRate), sampleRate, 0.01, dbGain(-3));
   const crack = normalize(bandClick(sampleRate, 0.012, rand(1600, 2200), 0.9));
   mixInto(samples, crack, sampleRate, 0, dbGain(-5));
   return samples;

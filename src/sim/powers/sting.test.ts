@@ -217,7 +217,9 @@ describe("Sting", () => {
     for (let i = 1; next === 0 && i < 1000; i++) {
       if (press(sim).length > 0) next = i;
     }
-    expect(Math.abs(next - seconds(5))).toBeLessThanOrEqual(1);
+    expect(Math.abs(next - seconds(sting.cooldownSeconds))).toBeLessThanOrEqual(
+      1
+    );
     sim.dispose();
   });
 

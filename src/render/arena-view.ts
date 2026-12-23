@@ -15,13 +15,17 @@ import {
   type ProfilePoint,
   revolveProfile,
   roundArenaProfile,
+  roundFloorHeight,
 } from "@/lib/round-arena";
 import { type ArenaData, type RampData } from "@/sim/arena";
 
+import { createLitter, type LitterData } from "./litter";
 import {
   BLOCK_LOOKS,
   createCrusherFrameGeometry,
   createPipeGeometry,
+  createPitGeometry,
+  createSpikesGeometry,
   RAMP_LOOKS,
 } from "./obstacle-geometry";
 import { type Ramps } from "./paint-map";
@@ -88,6 +92,7 @@ export class ArenaView {
     outerGround: string,
     private readonly surfaces: SurfaceMaterials,
     ground: SurfaceExtension,
+    litter: LitterData,
     /** All ramps of the palette, for the art of the obstacles. */
     colors: Ramps
   ) {
@@ -214,6 +219,22 @@ export class ArenaView {
         0,
         z
       );
+    }
+
+    this.add(createLitter(arena, litter, colors), painted, 0, 0, 0);
+
+    const { round } = arena;
+    const floorAt = (x: number, z: number): number =>
+      round ? roundFloorHeight(round, Math.hypot(x, z)) : 0;
+    for (const data of arena.pits ?? []) {
+      const geometry = createPitGeometry(data, floorAt, colors);
+      this.add(geometry, painted, data.x, 0, data.z);
+    }
+    for (const data of arena.spikes ?? []) {
+      const { visibleHeight } = arena.wall;
+      const geometry = createSpikesGeometry(data, visibleHeight, colors);
+      const mesh = this.add(geometry, painted, data.x, 0, data.z);
+      mesh.rotation.y = Math.atan2(data.normalX, data.normalZ);
     }
   }
 

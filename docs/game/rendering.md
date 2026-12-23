@@ -172,6 +172,15 @@ The obstacles inside the arenas are in `src/data/arenas/` (D073). `obstacle-geom
 of each ramp and block, and `ArenaView` merges the static ones. `MovablesView` draws the cars, the light objects and the
 plate of the crusher as instanced meshes. A crushed car uses a second mesh.
 
+`ArenaView` also draws the fire pits and the spike walls (D101). `PitFires` makes the flames of a pit with the blocks of
+`WreckFire`, and a truck that burns from a pit uses the same fire. The values are in `pitFire` in `render.json`.
+`BarrelsView` draws the explosive barrels (D103) as three instanced meshes: normal, bright for the blink, and
+the danger stripes on the ground. The stripes disappear when the barrel leaves its first place. The explosion uses
+`WreckFire` with the values in `barrelFire`, and shakes the picture near the player (`explosionShakeMeters` in `camera.json`).
+
+`MoversView` draws the wrecking ball with its crane, the shuttle buses, the sweepers and the bumpers (D105). It uses the
+`moverPose` of the sim. `createLitter` makes the flat scraps on the ground as one mesh, from `litter` in the prop data.
+
 The Stadium is round (`round` in `ArenaData`). `roundArenaProfile` and `revolveProfile` in `src/lib/round-arena.ts` make a
 height profile (valley, flat ring, parabolic bank, wall) and revolve it. `ArenaView` makes one mesh for the
 ground, the bank and the wall from it, and `GroundLight` follows the same profile. The sim builds its collider from the same profile (`src/sim/arena.ts`).

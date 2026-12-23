@@ -65,6 +65,7 @@ const createMatch = (first: TruckTuning = hadesTruck): Match => {
     pads: [],
     trails: createTrails(),
     movables: [],
+    barrels: [],
   };
 
   const trails = createTrails();

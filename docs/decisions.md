@@ -721,6 +721,8 @@ A wall hit has about 3300 N·s for each m/s, so the wall tiers have their own im
 
 2026-12-22 · Proposed
 
+**Changed by D100:** each truck type now has its own engine and nitro.
+
 **Why:** the dev compared the pads of `specs/truck-sound-lab/` in a garage bench and selected one pad for each sound:
 engine "Big block" (−1 dB), nitro "burner", brakes "plough", landing "five", backfire "cannonp", truck
 destroyed "fuel" and metal scrape "push". The engine runs live in an `AudioWorklet` (`engine-core.ts`), because its
@@ -1306,3 +1308,155 @@ announcer), because nobody needs them yet.
 - The slow funk (87 BPM) is a clear contrast to the metal of the arena.
 
 **Alternatives:** "Unchained Destiny [Rock]" by nene and "Rock Theme 3" by Umplix. Both are CC0.
+
+## D100 — Each truck type has its own engine and nitro
+
+2026-12-23 · Accepted
+
+**Why:** all trucks had the same engine and nitro. The dev compared the versions of `specs/truck-voices-lab/` in the garage,
+and selected one engine and one nitro for each type.
+
+- The values are in `src/data/truck-voices.json`. Only the player truck plays them, as in D069.
+- The trims give all engines the same loudness, and all nitros the same loudness.
+- The rpm range is part of the engine. It changes only the sound, not the sim.
+- The garage has a `Test` button. It shows and plays the drive, the nitro and the power without the sim.
+
+**Replaces:** "Big block" and "burner" of D069 as the sounds of all types. Junkburner keeps "burner".
+
+**Alternatives:** a real sim in the garage test. It gives body tilt and targets, but it needs an arena and more code.
+
+**Look at it again when:** a truck is too loud or too quiet in a match.
+
+## D101 — Arena traps: a fire pit and spike walls, with credit for the push
+
+2026-12-23 · Accepted
+
+**Why:** the dev wants arenas where a push is as important as the damage, and approved the recommended design for all arenas.
+
+- **Fire pit:** a truck inside loses 8% of its maximum HP per second. After it leaves, it burns for 2 s at 4% per second. The
+  burn starts again, but it never adds. The pit has no collider.
+- **Spike wall:** 2.5% of the maximum HP for each m/s above 4 m/s into the wall, 20% at most, one time per 1.5 s. This is
+  in addition to the usual wall damage.
+- **Credit:** the last truck that rammed the victim in the last 4 s gets the damage and the KO.
+- The new `SimEvent` is `trapHit`. The game state has version 6, and `BOT_MATCH_HASH` is new. The golden hash did not change.
+- **Placement:** the Junkyard has one pit and one spike wall. The Stadium has two pits on the slope of the valley, and no spikes,
+  because its bank is a ramp. The Parking has two spike walls and no pit. The spikes are only on the far walls (-X and -Z),
+  because the camera sees them there.
+- The bots avoid the pits. D103 adds the rule that they push a truck into a trap.
+
+**Rejected:** burn damage that adds up, and spikes without a limit. One error must not eliminate a truck.
+
+**Look at it again when:** the dev plays the arenas, or the explosive barrels start.
+
+## D102 — Power values and bot styles for the balance of 10 trucks
+
+2026-12-23 · Proposed
+
+**Why:** in 300 bot matches, Nomad won 16% and Thunder won 5%. The dev wants all trucks balanced, without a change of the driving,
+the effects or the sounds. Thus, only power values changed.
+
+| Truck      | Value    | Before | Now   |
+| ---------- | -------- | ------ | ----- |
+| Thunder    | Cooldown | 14 s   | 10 s  |
+| Thunder    | Stun     | 1 s    | 1.5 s |
+| Junkburner | Cooldown | 12 s   | 10 s  |
+| Frost      | Cooldown | 18 s   | 16 s  |
+| Hornet     | Cooldown | 5 s    | 6 s   |
+| Nomad      | Cooldown | 17 s   | 19 s  |
+| Demolisher | Cooldown | 14 s   | 15 s  |
+
+- Bully, Hornet, Demolisher and Gladiator have a bot style ([bot-ai.md](./game/bot-ai.md#implementation)). A style changes only the bots.
+- On new seeds, each type won between 7% and 14% (`specs/win-rate.md`).
+- `BOT_MATCH_HASH` is new. `GOLDEN_HASH` did not change.
+
+**Replaces:** the cooldown of Nomad in D091.
+
+**Rejected:**
+
+- A lower speed for Nomad or a stronger engine for Thunder. It changes how the truck feels.
+- A Thunder bot that looks for groups. It hit more trucks with each punch, but it won only 5%.
+- A Frost bot that attacks its frozen target at once. It did not hit more frozen trucks. The first ram pushes the target away, and
+  the freeze of 1.5 s is too short for a second ram.
+- Special rules for the bots of Mammoth, Junkburner, Hades and Nomad. In 300 matches, no rule gave a clear gain in hits or damage.
+
+**Look at it again when:** the dev plays the build, or the traps change the matches.
+
+## D103 — Explosive barrels
+
+2026-12-23 · Accepted
+
+**Why:** the third trap of D101. A barrel makes one place dangerous for a short time, and a ram near it has a second result.
+
+- **Trigger:** a truck that touches the barrel at 5 m/s or more, or another explosion within 5 m. The fuse is 0.5 s, or 0.2 s in
+  a chain. The barrel blinks while the fuse burns.
+- **Damage:** 20% of the maximum HP within 3 m, then less, to 0% at 7 m. One chain takes 35% at most from one truck. The push is
+  8 m/s at most.
+- **Credit:** the truck that hit the first barrel. If a truck rammed that truck in the last 4 s, the rammer gets the credit. A
+  truck gets no credit for its own damage.
+- **Movable:** a barrel is a dynamic body of 60 kg. It does not stop a truck. It rolls away and explodes where it is when the fuse
+  ends. It does not come back in the match. The first version was a fixed collider, and the dev asked for this change.
+- **Placement:** the Stadium has 3 groups of 2, and the Parking has 4 groups of 2. The Junkyard has none, because it already has a
+  crusher, a pit and a spike wall.
+- The new `SimEvent` is `explosion`, and `trapHit` has the kind `barrel`. The game state has version 7. The golden hash did not
+  change.
+- **Look:** red with a yellow band, and a danger stripe on the ground at its first place. The harmless barrels are orange-brown.
+- **Bots:** a bot prefers a target that has a trap 5 to 15 m behind it, in line with the bot. The chance is 0% on Easy, 40% on
+  Normal and 90% on Hard. Only one bot at a time does this against the player. The bot brakes before a pit and drives around
+  barrels. `BOT_MATCH_HASH` is new.
+
+**Rejected:** a barrel as a fixed collider. It stops the truck, and the explosion then has less effect on the game.
+
+**Look at it again when:** the dev plays the Stadium and the Parking.
+
+## D104 — A stronger push for Nomad
+
+2026-12-23 · Accepted
+
+**Why:** the dev played Nomad and wants a harder push with a larger feeling. The numbers are `Proposed` until the dev plays them.
+
+| Value                | Before | After  |
+| -------------------- | ------ | ------ |
+| Speed of the push    | 8 m/s  | 15 m/s |
+| Share of the push up | 25%    | 35%    |
+| Radius               | 7 m    | 8 m    |
+
+- The push still gives no damage and has no warning. The cooldown stays 19 s.
+- The effects are only presentation: more sand, a white flash on the pushed trucks, and a deeper sound. The camera has the shake,
+  the zoom and the hitstop of a large hit, when the player makes the push or gets it.
+- In 300 bot matches (287 decided), Nomad won 41 (14.3%). It won 42 (14.6%) before, with the same seeds and
+  bots (`specs/win-rate.md`).
+- The bots still use the power at 7 m (`guard.maxDistance`), so their target is always in the radius.
+- `BOT_MATCH_HASH` changes. `GOLDEN_HASH` does not change from the push.
+
+**Replaces:** the 7 m and 8 m/s of D088 and D091.
+
+**Look at it again when:** the dev plays the build, or a pushed truck often lands in a trap.
+
+## D105 — Movers and much more debris in the arenas
+
+2026-12-23 · Accepted (the values are `Proposed` until the dev plays them)
+
+**Why:** the dev wants more details in all arenas, and dynamic obstacles that a player can use to push an opponent.
+
+| Mover         | Arena             | Push   | Damage per contact |
+| ------------- | ----------------- | ------ | ------------------ |
+| Wrecking ball | Junkyard          | 16 m/s | 6%                 |
+| Shuttle bus   | Parking (2)       | 13 m/s | 4%                 |
+| Sweeper       | Stadium, Junkyard | 11 m/s | 2%                 |
+| Bumper        | All (8, 4 and 4)  | 15 m/s | 0%                 |
+
+- **Pose:** a function of the match time, like the crusher. A mover has no state and no collider, and it only gives speed.
+- **Damage:** only at the first tick of a contact. If a truck rammed the victim in the last 4 s, the rammer gets the credit.
+- **Events:** a mover uses the existing `wallHit`. There is no new `SimEvent`.
+- **Debris:** railings, lamp posts, cones, signs, boards, bales, fences, pallets and scrap are light bodies. The arenas have 139
+  to 159 of them, and the explosive barrels are extra. An explosion throws them.
+- **Litter:** 320 to 520 flat scraps in each arena are only presentation (`litter` in `src/data/arena-props/`).
+- **Hashes:** the dev approved a new `GOLDEN_HASH` and a new `BOT_MATCH_HASH`.
+- **Cost:** a sim step takes 0.3 ms in the Parking and the Junkyard, and 1.8 ms in the Stadium, in Node. Without debris and
+  movers, it takes 0.1 to 0.2 ms and 1.6 ms.
+
+**Rejected:** a mover with a moving collider. It presses a truck against a wall, and the physics then explodes.
+
+**Replaces:** the limit of 40 movable bodies in D073.
+
+**Look at it again when:** the dev plays the three arenas, or the frame rate drops on a weak laptop.

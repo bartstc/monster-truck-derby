@@ -49,6 +49,10 @@ export interface PowerParticlesTuning {
   dash: ParticleTuning;
   /** Nomad: the burst of sand that shows the push when the spikes come out. */
   sand: ParticleTuning;
+  /** Nomad: the fast wall of sand on the floor. It goes to the edge of the push, so `speed` has no effect. */
+  sandWave: ParticleTuning;
+  /** Nomad: heavy chunks that the push throws up and out. */
+  sandChunks: ParticleTuning;
   /** Demolisher: the dust below the ball, and the sparks of its hit. */
   ballDust: ParticleTuning;
   ballSparks: ParticleTuning;
@@ -294,7 +298,12 @@ export class PowerParticles {
   ): void {
     if (power === "ignite")
       this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
-    if (power === "stampede") this.pushRing(pos, radius, seconds);
+    if (power === "stampede")
+      this.pushRing(this.tuning.dust, pos, radius, seconds);
+    if (power === "spikes") {
+      this.pushRing(this.tuning.sandWave, pos, radius, seconds);
+      this.sandChunks(pos, seconds);
+    }
     if (power === "cryo")
       this.ring(this.vapor, this.tuning.vapor, pos, 0.3, 0.2, false, seconds);
   }
@@ -731,6 +740,33 @@ export class PowerParticles {
     }
   }
 
+  /** Nomad: heavy chunks that fly up and out in all directions, and then fall. */
+  private sandChunks(pos: Readonly<Vec3>, seconds: number): void {
+    const t = this.tuning.sandChunks;
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = ((i + Math.random()) / t.releaseCount) * Math.PI * 2;
+      const speed = t.speed * (0.5 + Math.random() * 0.5);
+      this.point.set(
+        pos.x + Math.cos(angle) * 2,
+        0.3,
+        pos.z + Math.sin(angle) * 2
+      );
+      this.velocity.set(
+        Math.cos(angle) * speed,
+        t.speed * (0.3 + Math.random() * 0.4),
+        Math.sin(angle) * speed
+      );
+      this.dust.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize * (0.5 + Math.random() * 0.5),
+        true,
+        seconds
+      );
+    }
+  }
+
   /** Demolisher: dust on the floor below the ball. */
   private ballDust(
     id: number,
@@ -1086,8 +1122,12 @@ export class PowerParticles {
   }
 
   /** Mammoth: blocks of dust that reach `radius` at the end of their life. */
-  private pushRing(pos: Readonly<Vec3>, radius: number, seconds: number): void {
-    const t = this.tuning.dust;
+  private pushRing(
+    t: Readonly<ParticleTuning>,
+    pos: Readonly<Vec3>,
+    radius: number,
+    seconds: number
+  ): void {
     const speed = radius / t.lifeSeconds;
     for (let i = 0; i < t.releaseCount; i++) {
       const angle = (i / t.releaseCount) * Math.PI * 2;

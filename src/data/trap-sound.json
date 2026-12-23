@@ -1,0 +1,38 @@
+{
+  "fire": {
+    "seconds": 6,
+    "rate": 18,
+    "minHz": 900,
+    "maxHz": 5000,
+    "peakDb": -12,
+    "hearingMeters": 25,
+    "smoothingSeconds": 0.08
+  },
+  "hearingMeters": 30,
+  "farLoudness": 0.15,
+  "takes": 3,
+  "spikes": {
+    "gainDb": -5,
+    "count": 26,
+    "minHz": 420,
+    "maxHz": 6500,
+    "tauSeconds": 0.16,
+    "slopeDb": 3,
+    "blows": 4,
+    "spreadSeconds": 0.09
+  },
+  "ignite": {
+    "gainDb": -7,
+    "seconds": 0.7,
+    "fromHz": 1400,
+    "toHz": 220,
+    "attackSeconds": 0.05,
+    "tauSeconds": 0.16
+  },
+  "fuse": {
+    "gainDb": -9,
+    "seconds": 0.5,
+    "fromHz": 1800,
+    "toHz": 6500
+  }
+}

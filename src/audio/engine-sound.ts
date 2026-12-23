@@ -4,15 +4,15 @@ import { type TruckState } from "@/sim/types";
 import {
   ENGINE_PROCESSOR,
   type EngineMessage,
-  type EngineParams,
+  type EngineVoice,
 } from "./engine-core";
 // AIDEV-NOTE: The Vite query gives a URL string. The import plugin cannot read the query.
 // eslint-disable-next-line import-x/default
 import workletUrl from "./engine-worklet.ts?worker&url";
 
-/** The part of `src/data/engine-sound.json` that can change while the sound plays. */
+/** The values that can change while the sound plays: `src/data/engine-sound.json` with the rpm range of the voice. */
 export interface EngineMixTuning {
-  /** The gain of the synthesizer. The truck sound lab put "Big block" at -17 LUFS (0.587), and the dev chose -1 dB. */
+  /** The gain of the synthesizer: the trim of the voice (-17 LUFS) and the volume of all engines. */
   volume: number;
   idleRpm: number;
   redlineRpm: number;
@@ -29,8 +29,8 @@ export interface EngineMixTuning {
 
 export interface EngineSoundTuning {
   mix: EngineMixTuning;
-  /** The character of the V8. The sound reads it only at the start. */
-  params: EngineParams;
+  /** The character of the engine. The sound reads it only at the start. */
+  voice: EngineVoice;
 }
 
 /** The sizes and speeds of the truck that the sound needs. A `TruckTuning` fits. */
@@ -73,7 +73,7 @@ export const rearWheelSpeed = (
 };
 
 /**
- * The engine of the player: the synthetic V8 "Big block" of the truck sound lab (D069). It runs in an `AudioWorklet`.
+ * The engine of the player: the synthetic engine of its truck type (D100). It runs in an `AudioWorklet`.
  * AIDEV-NOTE: The game gives only the rpm and the load. The worklet makes the burble, the lope and the crackle.
  */
 export class EngineSound {
@@ -158,8 +158,8 @@ export class EngineSound {
       numberOfInputs: 0,
       outputChannelCount: [2],
     });
-    const params: EngineMessage = { params: this.tuning.params };
-    this.node.port.postMessage(params);
+    const voice: EngineMessage = { voice: this.tuning.voice };
+    this.node.port.postMessage(voice);
     this.node.connect(this.output);
   }
 }

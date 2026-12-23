@@ -197,11 +197,19 @@ ram damages both trucks, and each truck gets its share of the closing speed. The
 
 The arena data lists the obstacles, and `src/data/obstacles.json` has their values (D073).
 
-- Cars, barrels, tires and shopping carts are dynamic bodies. The limit is 40 in one arena, and the arenas have 20 to 26.
+- Cars, barrels, tires, shopping carts and the debris (railings, lamp posts, cones, bales and more) are dynamic bodies. The arenas
+  have 139 to 159, without the explosive barrels (D105).
 - A car is crushed when a wheel or the lower side of a truck is on it. Its collider gets lower (`crush.heightShare`).
 - The wheel rays go through the light objects, so a truck pushes them away.
 - The crusher gives damage and a push down one time per period to each truck below the plate. The shield reduces it.
-- Not done yet: explosive barrels, and debris as bodies.
+- **Traps (D101):** `updateTraps` in `src/sim/obstacles/traps.ts` runs after the crusher. A fire pit is a circle without a
+  collider. It gives damage in each tick, and then a short burn. A spike wall uses the `wallHit` events, and gives damage from
+  the speed into the wall. The shield reduces both. A repair stops the burn. The values are in `traps` in `obstacles.json`.
+- **Explosive barrels (D103):** `updateBarrels` in `src/sim/obstacles/barrels.ts` runs after the traps. The first pass starts and
+  counts the fuses. The second pass makes the explosions in the order of the barrels. A barrel is a dynamic body, and a truck
+  pushes it away. An exploded barrel keeps its body, but the body is off. Thus, the collider handles stay the same after `Sim.load`.
+- **Movers (D105):** `updateMovers` in `src/sim/obstacles/movers.ts` runs after the barrels. `moverPose` calculates the place from
+  the match time, so a mover has no state. It has no collider. It gives trucks, debris and barrels at least `pushSpeed` away from it.
 
 ## Visual Physics
 

@@ -1,0 +1,458 @@
+{
+  "nitroLayers": {
+    "whoomp": {
+      "when": "start"
+    },
+    "bang": {
+      "when": "start"
+    },
+    "roar": {
+      "when": "hold",
+      "attackSeconds": 0.08
+    },
+    "jet": {
+      "when": "hold",
+      "attackSeconds": 0.05
+    },
+    "flutter": {
+      "when": "hold",
+      "attackSeconds": 0.06
+    },
+    "whistle": {
+      "when": "hold",
+      "attackSeconds": 0.15
+    },
+    "rumble": {
+      "when": "hold",
+      "attackSeconds": 0.1
+    },
+    "tail": {
+      "when": "end"
+    },
+    "zap": {
+      "when": "start"
+    },
+    "coil": {
+      "when": "hold",
+      "attackSeconds": 0.03
+    },
+    "cold": {
+      "when": "hold",
+      "attackSeconds": 0.12
+    },
+    "glide": {
+      "when": "hold",
+      "attackSeconds": 0.2
+    },
+    "freeze": {
+      "when": "end"
+    },
+    "bellow": {
+      "when": "hold",
+      "attackSeconds": 0.12
+    },
+    "stomp": {
+      "when": "hold",
+      "attackSeconds": 0.01
+    },
+    "chimney": {
+      "when": "hold",
+      "attackSeconds": 0.18
+    },
+    "bellows": {
+      "when": "hold",
+      "attackSeconds": 0.08
+    },
+    "spool": {
+      "when": "start"
+    },
+    "sand": {
+      "when": "hold",
+      "attackSeconds": 0.25
+    },
+    "vent": {
+      "when": "end"
+    },
+    "scream": {
+      "when": "hold",
+      "attackSeconds": 0.2
+    },
+    "whip": {
+      "when": "start"
+    },
+    "wasp": {
+      "when": "hold",
+      "attackSeconds": 0.03
+    },
+    "hammer": {
+      "when": "hold",
+      "attackSeconds": 0.01
+    },
+    "valve": {
+      "when": "end"
+    },
+    "spit": {
+      "when": "start"
+    },
+    "rasp": {
+      "when": "hold",
+      "attackSeconds": 0.02
+    }
+  },
+  "trucks": {
+    "thunder": {
+      "engine": {
+        "name": "Charged big block",
+        "trim": 0.5126,
+        "layout": "v8cross",
+        "idleRpm": 700,
+        "redlineRpm": 4700,
+        "params": {
+          "exhaust": 0.9,
+          "bark": 0.3,
+          "sub": 0.6,
+          "lope": 0.2,
+          "blower": 0.1,
+          "intake": 0.2,
+          "crackle": 0.1,
+          "dirt": 0.3,
+          "open": 0.35,
+          "size": 0.75,
+          "hum": 0.8
+        }
+      },
+      "nitro": {
+        "name": "Coil boost",
+        "trim": 0.3624,
+        "pitchSemitones": -2,
+        "driveDb": 6,
+        "levelsDb": {
+          "zap": 0,
+          "whoomp": -12,
+          "coil": 1,
+          "rumble": -10,
+          "tail": -14
+        }
+      }
+    },
+    "junkburner": {
+      "engine": {
+        "name": "Mostly jet, no loose metal",
+        "trim": 0.4805,
+        "layout": "v8dead",
+        "idleRpm": 800,
+        "redlineRpm": 4600,
+        "params": {
+          "exhaust": 0.5,
+          "bark": 0.5,
+          "sub": 0.25,
+          "lope": 1,
+          "blower": 0,
+          "intake": 0.1,
+          "crackle": 0.5,
+          "dirt": 0.4,
+          "open": 0.5,
+          "size": 0.45,
+          "turbine": 1
+        }
+      },
+      "nitro": {
+        "name": "Burner",
+        "trim": 0.1379,
+        "pitchSemitones": -4,
+        "driveDb": 18,
+        "levelsDb": {
+          "whoomp": -1,
+          "bang": -4,
+          "roar": 0,
+          "jet": -6,
+          "flutter": -6,
+          "rumble": -3,
+          "tail": -4
+        }
+      }
+    },
+    "frost": {
+      "engine": {
+        "name": "Mix on the six",
+        "trim": 0.4978,
+        "layout": "i6",
+        "idleRpm": 900,
+        "redlineRpm": 6200,
+        "params": {
+          "exhaust": 0.85,
+          "bark": 0.2,
+          "sub": 0.35,
+          "lope": 0.2,
+          "blower": 0.2,
+          "intake": 0.25,
+          "crackle": 0.15,
+          "dirt": 0.2,
+          "open": 0.45,
+          "size": 0.5,
+          "howl": 0.3
+        }
+      },
+      "nitro": {
+        "name": "Cryo jet",
+        "trim": 0.2766,
+        "pitchSemitones": 1,
+        "driveDb": 2,
+        "levelsDb": {
+          "whip": -10,
+          "cold": -3,
+          "glide": 0,
+          "freeze": -4
+        }
+      }
+    },
+    "mammoth": {
+      "engine": {
+        "name": "Growling giant, soft shift",
+        "trim": 0.396,
+        "layout": "v8cross",
+        "idleRpm": 480,
+        "redlineRpm": 3300,
+        "params": {
+          "exhaust": 1,
+          "bark": 0.55,
+          "sub": 0.6,
+          "lope": 1,
+          "blower": 0,
+          "intake": 0.25,
+          "crackle": 0,
+          "dirt": 0.45,
+          "open": 0.4,
+          "size": 1,
+          "growl": 1,
+          "soft": 1
+        }
+      },
+      "nitro": {
+        "name": "Deep breath",
+        "trim": 0.2318,
+        "pitchSemitones": -6,
+        "driveDb": 7,
+        "levelsDb": {
+          "whoomp": -4,
+          "bellow": 0,
+          "rumble": -2,
+          "stomp": -9,
+          "tail": -12
+        }
+      }
+    },
+    "hades": {
+      "engine": {
+        "name": "Furnace V8",
+        "trim": 0.4375,
+        "layout": "v8cross",
+        "idleRpm": 750,
+        "redlineRpm": 5000,
+        "params": {
+          "exhaust": 0.5,
+          "bark": 0.3,
+          "sub": 0.35,
+          "lope": 0.15,
+          "blower": 0,
+          "intake": 0.3,
+          "crackle": 0.2,
+          "dirt": 0.5,
+          "open": 0.3,
+          "size": 0.8,
+          "fire": 0.9
+        }
+      },
+      "nitro": {
+        "name": "Forge bellows",
+        "trim": 0.2026,
+        "pitchSemitones": -2,
+        "driveDb": 8,
+        "levelsDb": {
+          "whoomp": -3,
+          "chimney": 0,
+          "bellows": -1,
+          "rumble": -8,
+          "tail": -14
+        }
+      }
+    },
+    "nomad": {
+      "engine": {
+        "name": "Desert convoy",
+        "trim": 0.355,
+        "layout": "i6",
+        "idleRpm": 600,
+        "redlineRpm": 3200,
+        "params": {
+          "exhaust": 0.9,
+          "bark": 0.2,
+          "sub": 0.6,
+          "lope": 0.1,
+          "blower": 0,
+          "intake": 0.15,
+          "crackle": 0,
+          "dirt": 0.3,
+          "open": 0.18,
+          "size": 0.9,
+          "turbo": 1,
+          "clatter": 0.25
+        }
+      },
+      "nitro": {
+        "name": "Steel inside",
+        "trim": 0.2585,
+        "pitchSemitones": -4,
+        "driveDb": 5,
+        "levelsDb": {
+          "spool": -12,
+          "whoomp": -9,
+          "sand": -5,
+          "rumble": 0,
+          "roar": -7,
+          "vent": -3
+        }
+      }
+    },
+    "v8-truck": {
+      "engine": {
+        "name": "Pure brute",
+        "trim": 0.3333,
+        "layout": "v8cross",
+        "idleRpm": 750,
+        "redlineRpm": 5800,
+        "params": {
+          "exhaust": 1,
+          "bark": 0.7,
+          "sub": 0.9,
+          "lope": 0.9,
+          "blower": 0.5,
+          "intake": 0.4,
+          "crackle": 0.8,
+          "dirt": 0.7,
+          "open": 0.55,
+          "size": 0.9
+        }
+      },
+      "nitro": {
+        "name": "Eight flames",
+        "trim": 0.1541,
+        "pitchSemitones": -3,
+        "driveDb": 14,
+        "levelsDb": {
+          "bang": 0,
+          "whoomp": -4,
+          "roar": -2,
+          "flutter": -2,
+          "scream": -8,
+          "rumble": -7,
+          "tail": -1
+        }
+      }
+    },
+    "hornet": {
+      "engine": {
+        "name": "Flat-plane screamer",
+        "trim": 0.5576,
+        "layout": "v8flat",
+        "idleRpm": 1300,
+        "redlineRpm": 9000,
+        "params": {
+          "exhaust": 0.8,
+          "bark": 0.3,
+          "sub": 0.08,
+          "lope": 0.05,
+          "blower": 0,
+          "intake": 0.5,
+          "crackle": 0.35,
+          "dirt": 0.25,
+          "open": 1,
+          "size": 0.08,
+          "howl": 0.5
+        }
+      },
+      "nitro": {
+        "name": "Needle jet",
+        "trim": 0.2129,
+        "pitchSemitones": 3,
+        "driveDb": 3,
+        "levelsDb": {
+          "whip": -2,
+          "jet": 0,
+          "wasp": -9,
+          "whistle": -16
+        }
+      }
+    },
+    "demolisher": {
+      "engine": {
+        "name": "Old crane, calm idle",
+        "trim": 0.4149,
+        "layout": "i4",
+        "idleRpm": 600,
+        "redlineRpm": 2300,
+        "params": {
+          "exhaust": 1,
+          "bark": 0.45,
+          "sub": 0.5,
+          "lope": 0.35,
+          "blower": 0,
+          "intake": 0.1,
+          "crackle": 0,
+          "dirt": 0.45,
+          "open": 0.35,
+          "size": 0.9,
+          "clatter": 1,
+          "pump": 0.35,
+          "rattle": 0.35,
+          "calm": 1
+        }
+      },
+      "nitro": {
+        "name": "Full hydraulics",
+        "trim": 0.227,
+        "pitchSemitones": -4,
+        "driveDb": 8,
+        "levelsDb": {
+          "whoomp": -7,
+          "hammer": -1,
+          "roar": -6,
+          "rumble": -5,
+          "valve": -4
+        }
+      }
+    },
+    "gladiator": {
+      "engine": {
+        "name": "Odd-fire six",
+        "trim": 0.5556,
+        "layout": "v6odd",
+        "idleRpm": 900,
+        "redlineRpm": 5600,
+        "params": {
+          "exhaust": 1,
+          "bark": 1,
+          "sub": 0,
+          "lope": 0.3,
+          "blower": 0,
+          "intake": 0.75,
+          "crackle": 0.8,
+          "dirt": 0.3,
+          "open": 1,
+          "size": 0.05
+        }
+      },
+      "nitro": {
+        "name": "Six-pipe spit",
+        "trim": 0.197,
+        "pitchSemitones": 2,
+        "driveDb": 6,
+        "levelsDb": {
+          "spit": 1,
+          "rasp": 0,
+          "tail": -6
+        }
+      }
+    }
+  }
+}

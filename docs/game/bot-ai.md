@@ -31,6 +31,11 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 
 - The wall probes test points against the walls, the blocks and the crusher of the arena data. They do not use ray casts.
   Blocks below 0.3 m do not count. A block below the bot itself does not count, so that it can leave a deck.
+- The fire pits are zones that the bots avoid, like the crusher (D101). A bot also brakes when a pit is directly ahead
+  (`pitBrake`), and drives around the explosive barrels (`barrelClearance`).
+- **Push into a trap (D103):** a bot prefers a target that has a trap 5 to 15 m behind it, in line with the bot (`trapPush`).
+  `trapPushChance` sets how often. Only one bot at a time does this against the player.
+- The bots ignore the movers and the debris (D105).
 - A `hit` event of the bot starts **recover**.
 - **Stall:** a bot within ram distance below 1 m/s for 0.5 s also starts **recover**. Without this rule, bots pin a
   truck in a corner, and nobody gets free.
@@ -41,10 +46,14 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 - **Unstick** reverses for 1 s. The second try in a row also sends `flip`.
 - **Pickup:** in **charge**, a bot drives to the nearest full pad within 20 m that has a powerup that it needs. It needs a
   shield always, a repair below 30% HP, and a boost below 30% nitro.
-- **Sting and Plow** use the common power rule: the target is near and in front. No bot uses Sting to escape yet (D087).
+- **Styles (D102):** `styles` in `ai.json` gives a truck type its own rules. A type without a style uses the common rules.
+  - **Bully** starts Plow only on a target within 18 m, almost straight ahead, with no wall or obstacle in between.
+  - **Hornet** uses Sting to escape: an enemy comes fast from the side or the rear, and 18 m in front are free. Farther than
+    14 m, it also aims 6 m beside a moving target, to hit its side. For an attack, Sting uses the common power rule.
+  - **Demolisher and Gladiator** do not reverse after a hit while the power is active. They stay near the target (`stayClose`).
 - **Hidden Spikes** has its own rule: a truck is within 7 m (the radius of the push), from any side, and comes nearer with 3 m/s or more (`guard` in
   `ai.json`, D088).
-- **Wrecking Ball** has its own rule: a truck is within 6 m, from any side (`swing` in `ai.json`, D092).
+- **Wrecking Ball** has its own rule: a truck is within 6 m, from any side, and comes nearer (`swing` in `ai.json`, D092).
 - **Blades** has its own rule: a target is in front and within 12 m. While the power is on, the bot aims 4.2 m beside the target and
   drives past it (`pass` in `ai.json`, D094).
 - Not done yet: waypoints, launch lanes and `evade`.
@@ -61,6 +70,7 @@ The values are in `src/data/ai.json`.
 | Boost usage            | rare | normal    | optimal |
 | Bias to the human      | 0.6  | 1.0       | 1.2     |
 | Launch lanes           | no   | sometimes | yes     |
+| Push into a trap       | 0    | 0.4       | 0.9     |
 
 The reaction delay is a ring buffer of observations. The bot reacts to the world as it was N ticks ago, and this feels
 human. On Easy and Normal, 2 bots at most can target the player at the same time.

@@ -100,7 +100,7 @@
   },
   "cryo": {
     "activeSeconds": 6,
-    "cooldownSeconds": 18,
+    "cooldownSeconds": 16,
     "dropSeconds": 0.2,
     "trailSeconds": 4,
     "trailRadius": 1.8,

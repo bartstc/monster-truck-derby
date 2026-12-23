@@ -41,6 +41,23 @@
   fill: var(--violet-1);
 }
 
+/* The fire pits and the spike walls. */
+.trap {
+  fill: var(--hazard-1);
+}
+
+/* The path of an obstacle that moves. */
+.path {
+  fill: none;
+  stroke: var(--hazard-1);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.bumper {
+  fill: var(--chrome-1);
+}
+
 .grid {
   fill: none;
   stroke: var(--cyan-0);

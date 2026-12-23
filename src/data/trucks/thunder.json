@@ -100,10 +100,10 @@
   },
   "thunder": {
     "loadSeconds": 4,
-    "cooldownSeconds": 14,
+    "cooldownSeconds": 10,
     "missCooldownShare": 0.5,
     "minDamage": 20,
     "radius": 11.75,
-    "stunSeconds": 1
+    "stunSeconds": 1.5
   }
 }

@@ -43,6 +43,8 @@ export interface CameraTuning {
   largeHitDamage: number;
   /** The picture stops for this time at a large hit. The sim continues. */
   hitstopSeconds: number;
+  /** The explosion of a barrel shakes the picture when the player is nearer than this. In m. */
+  explosionShakeMeters: number;
 }
 
 /** Space in front of and behind the visible floor, in meters. */

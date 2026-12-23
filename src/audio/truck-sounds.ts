@@ -14,7 +14,7 @@ interface LayerTuning {
 }
 
 /** One pad of the truck sound lab, as the dev chose it. */
-interface PadTuning {
+export interface PadTuning {
   pad: string;
   hold: boolean;
   /** The gain that puts the pad at the loudness target of the lab. */
@@ -29,7 +29,7 @@ interface PadTuning {
 export type TruckSoundName =
   "nitro" | "drift" | "brake" | "landing" | "backfire" | "explosion" | "scrape";
 
-/** `src/data/truck-sounds.json` */
+/** `src/data/truck-sounds.json`, with the nitro of the truck type from `src/data/truck-voices.json`. */
 export interface TruckSoundsTuning {
   volume: number;
   slip: TireSlipTuning & {

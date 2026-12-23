@@ -53,8 +53,8 @@ pattern now.
 A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: burst and area control.
 
 - **Power: Thunder Punch.** Press to load for 4 s. The next punch releases the lightning at the target. The target and
-  each truck within 11.75 m of it (about 2.5 truck lengths) are stunned for 1 s. The attacker is not stunned.
-- **Cooldown:** 14 s after a release. After a load time without a hit, only 50% (7 s).
+  each truck within 11.75 m of it (about 2.5 truck lengths) are stunned for 1.5 s. The attacker is not stunned.
+- **Cooldown:** 10 s after a release. After a load time without a hit, only 50% (5 s).
 - **Telegraph:** while it is loaded, a hex ring crackles around the truck in white and amber. Thick, stepped
   yellow arcs jump from the side coils to the ram, and cyan arcs jump between the three rear coils and between the two front coils (`ThunderArcs`). The glow parts stay on, and the ground symbol is brighter (`loadStrength`).
 - **Release:** a white flash of 1–3 frames, a branching stepped bolt from the sky, and a stepped yellow shock
@@ -89,7 +89,7 @@ A rusty pickup with a stolen jet engine. Role: a burst of speed in one aimed dir
 - **Power: Full Send.** Press to charge for 0.3 s. Then the truck gets +16 m/s in 0.25 s, in the horizontal direction of
   its front. The launch never pushes the truck above 48 m/s, also with the boost. Above the usual top speed, the truck
   loses 12 m/s each second. The power gives no stun, no status and no damage bonus. The speed makes the hit strong.
-- **Cooldown:** 12 s from the launch.
+- **Cooldown:** 10 s from the launch.
 - **Limits:** a minimum of 2 wheels must touch the ground at the start. A stun or a freeze in the charge stops the launch, and
   the cooldown is then 6 s. After the launch, a stun or a freeze does not remove the speed.
 - **Telegraph:** the nozzle goes from red to yellow, and the rear of the truck goes down.
@@ -106,7 +106,7 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
   about 1.5 s.
 - **Shatter (D090):** the first ram by Frost on a truck that it froze does 40% more damage and ends the freeze. The ice
   breaks into 14 pieces that fly in the direction of the hit. The ram needs 20 damage or more, and a crush does not count.
-- **Cooldown:** 18 s.
+- **Cooldown:** 16 s.
 - **Limits:** a frozen truck cannot move or punch. After a freeze, the target is immune to a freeze for 4 s.
 - **Telegraph:** icy mist and sparkles around the truck. The trail shows on the ground.
 - **Weakness:** needs two hits in a time window. Weak against groups.
@@ -200,9 +200,9 @@ truck to truck in a crash (D075).
 
 A hard desert raider that travels alone. Role: defense. Theme: "Calm outside. Steel inside." It wins when the enemy attacks at the wrong time (D088).
 
-- **Power: Hidden Spikes.** At the press, a push without damage: all trucks within 7 m get 8 m/s away from Nomad. A truck that
-  stands moves about 3 m (from its side) to 8 m (from its front or rear). Then, for 3 s, the attacker takes the damage of its own ram or crush, up to 25%
-  of its maximum HP for each hit. Nomad takes nothing. Cooldown 17 s (D091).
+- **Power: Hidden Spikes.** At the press, a push without damage: all trucks within 8 m get 15 m/s away from Nomad and leave the floor
+  for a moment (D104). A truck that stands moves about 12 m (from its side) to 30 m (from its front or rear). Then, for 3 s, the attacker takes the damage of its own ram or crush, up to 25%
+  of its maximum HP for each hit. Nomad takes nothing. Cooldown 19 s (D102).
 - **Limits:** walls and fire are not returned. A punch keeps its knockback and its status. Between two trucks with spikes,
   nothing goes back.
 - **Weakness:** slow (29 m/s). An enemy can wait for 3 s and then attack.
@@ -215,7 +215,9 @@ A hard desert raider that travels alone. Role: defense. Theme: "Calm outside. St
     tailgate shows the upper mount of two thick shocks.
   - Pipes: two on each side. They go along the door and then up over the rear wheel. Each one has a nitro flame.
   - Wheels: a closed steel hub with six bolts, and tractor tires with dust. The rear wheels are double, but only in the render.
-- **Power look** (`NomadRig`): at the press the lamp slits become bright, and the spikes come out with a burst of sand that shows the push. A
+- **Power look** (`NomadRig`): at the press the lamp slits become bright, and the spikes come out with a cloud of sand, a
+  fast wall of sand to the edge of the push and heavy chunks. The pushed trucks flash white. If the player makes the push or gets
+  it, the camera has the shake, the zoom and the hitstop of a large hit. A
   light goes over the tips each 0.5 s. They go back in 0.2 s. A hit on the spikes throws 10 splinters at the attacker, which
   flashes white. The spikes do not change the collision shell.
 - **Not built:** the canvas and the plates do not move, and no sand blows around the truck while the spikes are out.
@@ -249,7 +251,7 @@ A light sports car on large wheels. Role: hit and run (D087).
 
 - **Power: Sting.** A dash to the front: +18 m/s in 0.1 s, up to 50 m/s, without a warning. Above the usual top speed, the
   truck loses 10 m/s each second. The first punch in 1 s after the press does 30% more damage, from each side.
-- **Cooldown:** 5 s, from the press. A hit or a miss does not change it.
+- **Cooldown:** 6 s, from the press. A hit or a miss does not change it.
 - **Limits:** at least 2 wheels must touch the ground. A stunned or frozen truck cannot use it, and fire continues to burn.
   Walls and trucks stop the dash. A punch below 20 damage does not use the bonus, and a crush gets no bonus.
 - **Weakness:** very light, so each hit that it does not avoid hurts it. Hornet can be hit in the dash.
@@ -272,7 +274,7 @@ A light sports car on large wheels. Role: hit and run (D087).
 A pickup with a crane and a steel ball. "Everything near it falls down." Role: damage to all near trucks (D092).
 
 - **Power: Wrecking Ball.** A warning of 0.4 s, then two turns in 2 s, 4.2 m from the truck. The ball starts at the rear and goes to
-  the left side first. Each hit takes 6% of the maximum HP and pushes with 5 m/s along the path. Cooldown 14 s.
+  the left side first. Each hit takes 6% of the maximum HP and pushes with 5 m/s along the path. Cooldown 15 s.
 - **Limits:** one hit for each truck in each turn. A stun or a freeze stops it. A stop in the warning gives a cooldown of 7 s.
 - **Weakness:** it does nothing at a distance. An enemy can drive away in the warning.
 - **Tuning:** 3500 kg, 29 m/s and 21000 N for each rear wheel.

@@ -24,6 +24,17 @@
     "stallSeconds": 0.5,
     "minCos": 0.5
   },
+  "trapPush": {
+    "minMeters": 5,
+    "maxMeters": 15,
+    "missMeters": 1.5,
+    "weight": 1.5
+  },
+  "pitBrake": {
+    "baseMeters": 4,
+    "metersPerSpeed": 0.25
+  },
+  "barrelClearance": 2.2,
   "recoverSeconds": 0.6,
   "wall": {
     "baseLength": 4,
@@ -43,7 +54,8 @@
       "lead": 0,
       "boostChance": 0.2,
       "humanBias": 0.6,
-      "capOnHuman": true
+      "capOnHuman": true,
+      "trapPushChance": 0
     },
     "normal": {
       "reactionTicks": 9,
@@ -51,7 +63,8 @@
       "lead": 0.6,
       "boostChance": 0.6,
       "humanBias": 1,
-      "capOnHuman": true
+      "capOnHuman": true,
+      "trapPushChance": 0.4
     },
     "hard": {
       "reactionTicks": 4,
@@ -59,7 +72,8 @@
       "lead": 1,
       "boostChance": 1,
       "humanBias": 1.2,
-      "capOnHuman": false
+      "capOnHuman": false,
+      "trapPushChance": 0.9
     }
   },
   "pickup": {
@@ -78,12 +92,29 @@
   },
   "swing": {
     "types": ["demolisher"],
-    "maxDistance": 6
+    "maxDistance": 6,
+    "minClosingSpeed": 0
   },
   "pass": {
     "types": ["gladiator"],
     "maxDistance": 12,
     "minCos": 0.9,
     "sideDistance": 4.2
+  },
+  "styles": {
+    "demolisher": { "stayClose": true },
+    "gladiator": { "stayClose": true },
+    "v8-truck": {
+      "power": { "maxDistance": 18, "minCos": 0.97, "clearPath": true }
+    },
+    "hornet": {
+      "escape": {
+        "maxDistance": 8,
+        "minClosingSpeed": 8,
+        "maxCos": 0.3,
+        "freeLength": 18
+      },
+      "flank": { "minDistance": 14, "minSpeed": 5, "sideDistance": 6 }
+    }
   }
 }

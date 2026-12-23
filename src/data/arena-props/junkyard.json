@@ -8,6 +8,36 @@
     "grainShare": 0.1,
     "wearShare": 0.25
   },
+  "litter": {
+    "count": 520,
+    "maxSize": 1.1,
+    "colors": [
+      {
+        "ramp": "rust",
+        "tone": 2
+      },
+      {
+        "ramp": "rust",
+        "tone": 3
+      },
+      {
+        "ramp": "scrap",
+        "tone": 0
+      },
+      {
+        "ramp": "ink",
+        "tone": 0
+      },
+      {
+        "ramp": "brown",
+        "tone": 2
+      },
+      {
+        "ramp": "scrap",
+        "tone": 1
+      }
+    ]
+  },
   "fence": {
     "offset": 71,
     "segmentLength": 6

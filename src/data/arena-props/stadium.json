@@ -8,6 +8,32 @@
     "grainShare": 0.17,
     "wearShare": 0.6
   },
+  "litter": {
+    "count": 440,
+    "maxSize": 0.8,
+    "colors": [
+      {
+        "ramp": "ground",
+        "tone": 1
+      },
+      {
+        "ramp": "bone",
+        "tone": 0
+      },
+      {
+        "ramp": "ground",
+        "tone": 5
+      },
+      {
+        "ramp": "blood",
+        "tone": 2
+      },
+      {
+        "ramp": "ground",
+        "tone": 0
+      }
+    ]
+  },
   "lamps": [],
   "props": [
     {

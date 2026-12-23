@@ -172,7 +172,8 @@ export class WreckFire {
 
       point.copy(block.start).addScaledVector(block.velocity, age);
       if (block.heavy) point.y -= 0.5 * GRAVITY * age * age;
-      point.y = Math.max(point.y, 0);
+      // The floor of a valley is below 0, and a block that starts there stays at its height or above it.
+      point.y = Math.max(point.y, Math.min(block.start.y, 0));
       this.pose(block, age, share);
       matrix.compose(point, rotation, scale);
       object.setMatrixAt(count, matrix);

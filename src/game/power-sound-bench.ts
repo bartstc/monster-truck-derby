@@ -3,7 +3,6 @@ import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
 import { PowerSound } from "@/audio/power-sound";
 import burningSoundData from "@/data/burning-sound.json";
-import engineSoundData from "@/data/engine-sound.json";
 import impactSoundData from "@/data/impact-sound.json";
 import { createPowerSoundBenchPanel } from "@/debug/power-sound-bench-panel";
 import { powerOf } from "@/sim/powers/update-powers";
@@ -17,6 +16,7 @@ import {
 } from "./power-sounds";
 import { getMixer } from "./session-mixer";
 import { TRUCK_TYPES } from "./truck-types";
+import { engineTuningOf } from "./truck-voices";
 
 /** The time of the loop in the full sequence, in s. A shorter power plays its full time. */
 const SEQUENCE_LOOP_SECONDS = 2;
@@ -34,7 +34,7 @@ export class PowerSoundBench {
     this.bus.context,
     this.bus.input,
     TRUCK_TYPES.junkburner,
-    structuredClone(engineSoundData)
+    engineTuningOf("junkburner")
   );
   private readonly impact = new ImpactSound(
     this.bus.context,

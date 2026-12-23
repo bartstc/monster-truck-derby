@@ -8,6 +8,32 @@
     "grainShare": 0.1,
     "wearShare": 0.35
   },
+  "litter": {
+    "count": 320,
+    "maxSize": 0.7,
+    "colors": [
+      {
+        "ramp": "chrome",
+        "tone": 1
+      },
+      {
+        "ramp": "paint",
+        "tone": 1
+      },
+      {
+        "ramp": "ink",
+        "tone": 0
+      },
+      {
+        "ramp": "brown",
+        "tone": 2
+      },
+      {
+        "ramp": "blue",
+        "tone": 1
+      }
+    ]
+  },
   "lampHeight": 7.5,
   "lamps": [
     {
