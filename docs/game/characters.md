@@ -58,7 +58,7 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 - **Telegraph:** while it is loaded, a hex ring crackles around the truck in white and amber. Thick, stepped
   yellow arcs jump from the side coils to the ram, and cyan arcs jump between the three coils (`ThunderArcs`). The glow parts stay on, and the ground symbol is brighter (`loadStrength`).
 - **Release:** a white flash of 1–3 frames, a branching stepped bolt from the sky, and a stepped yellow shock
-  ring on the ground. A stunned truck shows a blinking bolt.
+  ring on the ground. Small bolts jump around a stunned truck.
 - **Idle:** the capacitor cells, the coil tips and the other glow parts flicker.
 - **Counterplay:** stay out of the radius, or avoid the punch.
 - **Weakness:** easy to predict while it is loaded. No help for mobility.
@@ -187,7 +187,7 @@ truck to truck in a crash (D075).
     The ladle is a volcano: one large eruption at the start, then a burst of lava each 0.8 s. Small lava puddles appear
     around the truck. They are only a look and do no damage. There are 16 puddle slots, and a new puddle replaces the oldest. In the cooldown the grille is dark red.
   - New fire: a yellow disc, a ring of 4 m and 12 sparks at the target.
-  - Burning truck: pixel flames on the hood, the roof and the bed, embers that rise, and an orange flame icon. The paint
+  - Burning truck: pixel flames on the hood, the roof and the bed, and embers that rise. It has no icon (D084). The paint
     does not change. A brown puff shows the end of the fire.
 - **Sounds:** a burner loop, a whoomph at each new fire, and a crackle on each burning truck ([audio.md](audio.md)).
 - **Not built:** the bot tuning and the debug panel.
@@ -272,7 +272,7 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
   reads the fires from before the tick, so the order of the hits does not change the result.
 - **Trails.** `SimState.trails` is a pool of 64 segments. Cryo drops a segment each 0.2 s. A new segment
   replaces the oldest when the pool is full. A truck is immune to its own trail.
-- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, a release ring and an icon for stun (white bolt). `PowerParticles` adds blocks
+- **Look.** `PowerView` shows a hex ring in the colors of the type while the power is on, and a release ring. It shows no icon above a truck (D084). `PowerParticles` adds blocks
   (`render.json` `powerParticles`), and each kind moves in its own way. Frost: large slow vapor creeps
   out along the floor from the truck, the trail and a frozen truck, and a cold wave goes out at the start. The vapor
   has no glow, so that it does not look like neon. The ring of Frost is see-through (opacity 0.35). A trail has no floor
@@ -291,8 +291,8 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
     stomps 4 times per second and the tusks flicker. At a hit, the tusks move 0.3 m forward and flash, a dust ring grows
     to the radius of the push, and 12 dirt chunks fly in the direction of the target. Without a hit, one steam puff comes
     out, the trunk drops and the glow fades in 0.3 s. The body dip is only in the render.
-- **Status look.** A frozen truck has ice-white paint and no status icon. A chilled or slowed truck has pale
-  paint and no status icon. Small amber bolts jump around a stunned truck, besides the bolt icon. These looks
+- **Status look.** No truck has a status icon (D084). A frozen truck has ice-white paint. A chilled or slowed truck has
+  pale paint. Small amber bolts jump around a stunned truck, and flames burn on a burning truck. These looks
   are only in `render/`.
 - **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
   truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Brace and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup

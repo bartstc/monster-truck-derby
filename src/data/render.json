@@ -45,16 +45,16 @@
     "backSpeed": 0
   },
   "hitSparks": {
-    "blastCount": 14,
-    "blastSpeed": 7,
-    "blastLifeSeconds": 0.4,
+    "blastCount": 20,
+    "blastSpeed": 11,
+    "blastLifeSeconds": 0.45,
     "flameIntervalSeconds": 1,
     "flameLifeSeconds": 1,
     "flameRiseSpeed": 0,
-    "blockSize": 0.18
+    "blockSize": 0.13
   },
   "panels": {
-    "blastCount": 5,
+    "blastCount": 10,
     "blastSpeed": 6,
     "blastLifeSeconds": 2.5,
     "flameIntervalSeconds": 1,

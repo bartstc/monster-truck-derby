@@ -41,11 +41,6 @@ const BOLT_PIXELS = 8;
 /** In meters. */
 const LOAD_RADIUS = 3;
 const LOAD_WIDTH = 0.35;
-const STUN_ICON_HEIGHT = 3.4;
-const STUN_ICON_SIZE = 1.2;
-/** The fire icon goes higher when the truck also has a status icon. In m. */
-const FIRE_ICON_HEIGHT = 4.6;
-const STATUS_RAISE = 1.3;
 const RING_WIDTH = 0.5;
 /** Thunder: small bolts that jump around a stunned truck. In m. */
 const SPARK_COUNT = 3;
@@ -72,25 +67,12 @@ const FLASH_SECONDS = 0.05;
 const CRACKLE_SHARE = 0.7;
 /** Frost has vapor, so its ring is see-through. */
 const SUBTLE_OPACITY = 0.35;
-const BLINK_SPEED = 12;
 /** The branching bolt of the release: a stepped trunk from the sky and one branch. */
 const BOLT_SECONDS = 0.12;
 const BOLT_HEIGHT = 9;
 const TRUNK_SEGMENTS = 6;
 const BRANCH_SEGMENTS = 3;
 const BOLT_STEP = 0.5;
-
-/** The flame above a burning truck. */
-const FLAME = [
-  "00010000",
-  "00011000",
-  "00111010",
-  "01111110",
-  "11111111",
-  "11101111",
-  "11000110",
-  "01100100",
-] as const;
 
 /** The flames on a burning truck: 3 pictures. "1" is the red edge, "2" is orange and "3" is the yellow center. */
 const FIRE_FRAMES = [
@@ -135,7 +117,6 @@ const FIRE_POINTS = [
   [-0.25, 1.35, -0.1],
   [0.3, 0.7, -1.6],
 ] as const;
-const FIRE_ICON_SIZE = 1;
 /** Ignite: the disc at the target of a new fire. */
 const DISC = [
   "00111100",
@@ -201,15 +182,12 @@ const onEffectLayer = <T extends Mesh | Sprite>(object: T): T => {
 interface TruckMarks {
   /** The hex ring of a loaded or active power. It crackles. */
   load: Mesh;
-  /** The icon above a stunned truck. */
-  stun: Sprite;
   /** Small bolts that jump around a stunned truck. */
   sparks: Sprite[];
   /** The place of each spark, relative to the truck. */
   sparkOffsets: Vector3[];
-  /** The flames on a burning truck, and the flame icon above it. */
+  /** The flames on a burning truck. */
   fire: Sprite[];
-  fireIcon: Sprite;
   /** Hades: the time of the next lava puddle, in seconds. */
   nextDrop: number;
   /** Sting of the player: the good side of this target. */
@@ -227,8 +205,8 @@ interface PowerColors {
  * The look of the powers. Each type has a crackling hex ring while its power is loaded, charged or on. Thunder: a white
  * flash, a branching bolt and a shock ring at the release. Full Send: a short brown dust ring. Cryo: a short ring at the truck.
  * Ignite: a disc and a ring at each new fire, and flames on a burning truck. The vapor of the trails is in
- * `PowerParticles`. An icon shows above a stunned truck. A frozen, chilled or slowed truck has no icon, because
- * its paint shows the state.
+ * `PowerParticles`. No icon shows above a truck: small bolts jump around a stunned truck, and the paint shows a frozen,
+ * chilled or slowed truck.
  */
 export class PowerView {
   readonly object = new Group();
@@ -256,10 +234,8 @@ export class PowerView {
   private stingLoaded = false;
   private readonly forward = new Vector3();
   private readonly bolt = createIcon(BOLT);
-  private readonly flame = createIcon(FLAME);
   private readonly disc = createIcon(DISC);
   private readonly fireMaterials: SpriteMaterial[];
-  private readonly fireIconMaterial: SpriteMaterial;
   private readonly discMaterial: SpriteMaterial;
   private readonly fireDisc: Sprite;
   private fireDiscOn = false;
@@ -270,7 +246,6 @@ export class PowerView {
   private readonly white: MeshBasicMaterial;
   private readonly cyan: MeshBasicMaterial;
   private readonly ringMaterial: MeshBasicMaterial;
-  private readonly stunMaterial: SpriteMaterial;
   private readonly flashMaterial: SpriteMaterial;
   private readonly ring: Mesh;
   private readonly flash: Sprite;
@@ -343,11 +318,6 @@ export class PowerView {
     this.strikeBolt.frustumCulled = false;
     this.strikeBolt.layers.set(EFFECT_LAYER);
     this.strikeBolt.visible = false;
-    this.stunMaterial = new SpriteMaterial({
-      map: this.bolt,
-      color: ramps.chrome[1],
-      alphaTest: 0.5,
-    });
     this.flashMaterial = new SpriteMaterial({ color: ramps.chrome[1] });
     this.sparkMaterial = new SpriteMaterial({
       map: this.bolt,
@@ -365,11 +335,6 @@ export class PowerView {
           alphaTest: 0.5,
         })
     );
-    this.fireIconMaterial = new SpriteMaterial({
-      map: this.flame,
-      color: ramps.hazard[1],
-      alphaTest: 0.5,
-    });
     this.discMaterial = new SpriteMaterial({
       map: this.disc,
       color: ramps.volt[1],
@@ -465,7 +430,7 @@ export class PowerView {
   ): void {
     const { position } = object;
     const marks = this.marksOf(index);
-    const { load, stun, sparks, sparkOffsets } = marks;
+    const { load, sparks, sparkOffsets } = marks;
     const loaded = truck.powerTicks > 0 && truck.hp > 0;
     // AIDEV-NOTE: Visual randomness only, so `Math.random` is correct here.
     const pair = this.colors.load[truck.type];
@@ -486,15 +451,10 @@ export class PowerView {
       sideArc.rotation.y = Math.atan2(x, z);
       sideArc.position.set(position.x, 0.16, position.z);
     }
-    const status = truck.frozenTicks === 0 && truck.stunTicks > 0;
     this.updateSparks(sparks, sparkOffsets, position, truck);
-    stun.visible =
-      status && truck.hp > 0 && Math.floor(seconds * BLINK_SPEED) % 2 === 0;
-    stun.position.set(position.x, position.y + STUN_ICON_HEIGHT, position.z);
     this.updateFire(
-      marks,
+      marks.fire,
       object,
-      FIRE_ICON_HEIGHT + (status ? STATUS_RAISE : 0),
       truck.fireTicks > 0 && truck.hp > 0,
       seconds
     );
@@ -504,11 +464,10 @@ export class PowerView {
     }
   }
 
-  /** Flames on the hood, the roof and the bed, each with a different picture, and the icon above the truck. */
+  /** Flames on the hood, the roof and the bed, each with a different picture. */
   private updateFire(
-    { fire, fireIcon }: TruckMarks,
+    fire: readonly Sprite[],
     { position, quaternion }: Readonly<Object3D>,
-    height: number,
     on: boolean,
     seconds: number
   ): void {
@@ -522,8 +481,6 @@ export class PowerView {
       flame.material = fireMaterials[(step + i) % fireMaterials.length];
       flame.position.set(x, y, z).applyQuaternion(quaternion).add(position);
     }
-    fireIcon.visible = on;
-    fireIcon.position.set(position.x, position.y + height, position.z);
   }
 
   /** Hades: one small puddle where a drop of lava lands near the truck. Visual randomness only. */
@@ -576,19 +533,16 @@ export class PowerView {
     this.sideArcMaterial.dispose();
     this.ringGeometry.dispose();
     this.bolt.dispose();
-    this.flame.dispose();
     this.disc.dispose();
     for (const material of this.fireMaterials) {
       material.map?.dispose();
       material.dispose();
     }
-    this.fireIconMaterial.dispose();
     this.discMaterial.dispose();
     this.sparkMaterial.dispose();
     this.white.dispose();
     this.cyan.dispose();
     this.ringMaterial.dispose();
-    this.stunMaterial.dispose();
     this.flashMaterial.dispose();
     this.boltGeometry.dispose();
     this.boltMaterial.dispose();
@@ -645,16 +599,12 @@ export class PowerView {
   private marksOf(index: number): TruckMarks {
     while (this.marks.length <= index) {
       const load = onEffectLayer(new Mesh(this.hex, this.white));
-      const stun = onEffectLayer(new Sprite(this.stunMaterial));
-      stun.scale.setScalar(STUN_ICON_SIZE);
       const fire = FIRE_POINTS.map(() => {
         const flame = onEffectLayer(new Sprite(this.fireMaterials[0]));
         flame.scale.set(FIRE_WIDTH, FIRE_HEIGHT, 1);
         flame.center.set(0.5, 0);
         return flame;
       });
-      const fireIcon = onEffectLayer(new Sprite(this.fireIconMaterial));
-      fireIcon.scale.setScalar(FIRE_ICON_SIZE);
       const sparks = Array.from({ length: SPARK_COUNT }, () => {
         const spark = onEffectLayer(new Sprite(this.sparkMaterial));
         spark.scale.setScalar(SPARK_SIZE);
@@ -667,16 +617,13 @@ export class PowerView {
       const sparkOffsets = sparks.map(() => new Vector3());
       this.marks.push({
         load,
-        stun,
         fire,
-        fireIcon,
         sparks,
         sparkOffsets,
         nextDrop: 0,
         sideArc,
       });
-      this.object.add(load, stun, sideArc, ...sparks);
-      this.object.add(...fire, fireIcon);
+      this.object.add(load, sideArc, ...sparks, ...fire);
     }
     return this.marks[index];
   }

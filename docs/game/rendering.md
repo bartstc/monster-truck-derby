@@ -178,7 +178,7 @@ ground, the bank and the wall from it, and `GroundLight` follows the same profil
 - `ink`, `navy` and the darkest `violet` are for the ground and the night. `violet` is the body of the truck. `cyan` and
   `magenta` are the neon colors, and `acid` is a small green accent. `volt` (amber and strong yellow) is the Thunder accent, and it glows. `blue` is the Thunder body (D058). `blood` (four red tones) is the dark red of Hades, and its two middle tones glow. `bone` is for the Mammoth tusks (D059). `teal` is only for obstacles (D077). `hazard` (two oranges) is the accent of Mammoth and Hades, and its light tone glows (D060). Hades uses `hazard`, `blood`, `volt` and `brown` (D075). `brown` is the Mammoth body, and it does not glow (D062). `chrome`
   is for metal and light.
-- The palette has no warm ramp. Phase 3 needs colors for fire and sparks.
+- Sparks and the fire of a wreck use `volt` and `hazard`. Metal scraps go from `chrome` to `brown` (D085).
 - The palette pass uses two 3D lookup textures of 32³ (D072): one with `ramps` for the trucks, and one that also has
   `environment` for the ground, the arena and the props. `createPaletteLookup` makes them at the start. Each cell has the
   nearest palette color in OKLab, and each palette color has its own cell.
