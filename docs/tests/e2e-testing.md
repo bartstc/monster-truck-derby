@@ -48,6 +48,7 @@ The tests run with one worker (`workers: 1`). Each browser draws on all CPU core
 
 On Linux, Firefox needs an X display for WebGL, also in headless mode. If there is none, `e2e/virtual-display.ts` starts
 `Xvfb` for the run. `playwright install --with-deps` installs `Xvfb`.
+CI runs the tests in the pinned Playwright container, which contains the browsers and `Xvfb`.
 
 We run Chromium and Firefox, because their JavaScript engines are different. This is important for determinism. WebKit
 is not in the set.

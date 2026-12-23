@@ -15,6 +15,10 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    # Same image as `visual.yml`; bump together with the `playwright` package.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.0-noble
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v4
       - name: Enable corepack
@@ -25,9 +29,10 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile --ignore-scripts
-      - name: Install Playwright Browsers
-        run: pnpm exec playwright install chromium firefox --with-deps
       - name: Run Playwright tests
+        env:
+          # The container runs as root, and Firefox starts only if root owns the home directory.
+          HOME: /root
         run: pnpm exec playwright test --project=chromium --project=firefox
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
