@@ -3,6 +3,7 @@ import { useState } from "react";
 import matchData from "@/data/match.json";
 
 import styles from "./MatchSetup.module.css";
+import { useGarageStore } from "./stores/garage-store";
 import { type Difficulty, useSetupStore } from "./stores/setup-store";
 
 const MAX_BOTS = 7;
@@ -106,6 +107,28 @@ const Choice = <T extends string | number>({
   </fieldset>
 );
 
+/** Starts and stops the test of the truck in the garage. */
+const TestButton = () => {
+  const { testing, setTesting } = useGarageStore();
+  return (
+    <div className={styles.test}>
+      <button
+        type="button"
+        aria-pressed={testing}
+        className={styles.option}
+        onClick={() => setTesting(!testing)}
+      >
+        {"Test"}
+      </button>
+      {testing && (
+        <p className={styles.testKeys}>
+          {"W/S drive · Shift nitro · E power · Esc end"}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** The choices for the next match, on the right side of the menu. */
 export const MatchSetup = () => {
   const {
@@ -148,6 +171,7 @@ export const MatchSetup = () => {
             }}
           />
           <TruckCard type={truckType} />
+          <TestButton />
           <Choice
             label="Arena"
             values={ARENA_NAMES}

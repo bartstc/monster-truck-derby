@@ -721,6 +721,8 @@ A wall hit has about 3300 N·s for each m/s, so the wall tiers have their own im
 
 2026-12-22 · Proposed
 
+**Changed by D100:** each truck type now has its own engine and nitro.
+
 **Why:** the dev compared the pads of `specs/truck-sound-lab/` in a garage bench and selected one pad for each sound:
 engine "Big block" (−1 dB), nitro "burner", brakes "plough", landing "five", backfire "cannonp", truck
 destroyed "fuel" and metal scrape "push". The engine runs live in an `AudioWorklet` (`engine-core.ts`), because its
@@ -1306,3 +1308,21 @@ announcer), because nobody needs them yet.
 - The slow funk (87 BPM) is a clear contrast to the metal of the arena.
 
 **Alternatives:** "Unchained Destiny [Rock]" by nene and "Rock Theme 3" by Umplix. Both are CC0.
+
+## D100 — Each truck type has its own engine and nitro
+
+2026-12-23 · Accepted
+
+**Why:** all trucks had the same engine and nitro. The dev compared the versions of `specs/truck-voices-lab/` in the garage,
+and selected one engine and one nitro for each type.
+
+- The values are in `src/data/truck-voices.json`. Only the player truck plays them, as in D069.
+- The trims give all engines the same loudness, and all nitros the same loudness.
+- The rpm range is part of the engine. It changes only the sound, not the sim.
+- The garage has a `Test` button. It shows and plays the drive, the nitro and the power without the sim.
+
+**Replaces:** "Big block" and "burner" of D069 as the sounds of all types. Junkburner keeps "burner".
+
+**Alternatives:** a real sim in the garage test. It gives body tilt and targets, but it needs an arena and more code.
+
+**Look at it again when:** a truck is too loud or too quiet in a match.

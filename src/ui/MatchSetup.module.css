@@ -80,6 +80,23 @@
   margin: 0 0 8px;
 }
 
+.test {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.test button {
+  flex-shrink: 0;
+}
+
+.testKeys {
+  margin: 0;
+  padding: 4px 8px;
+  background: var(--ink-0);
+  color: var(--cyan-2);
+}
+
 .stats {
   display: grid;
   grid-template-columns: auto auto;

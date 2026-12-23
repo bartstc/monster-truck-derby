@@ -31,61 +31,6 @@
     "farLoudness": 0.25
   },
   "sounds": {
-    "nitro": {
-      "pad": "burner",
-      "hold": true,
-      "trim": 0.138,
-      "pitchSemitones": -4,
-      "driveDb": 18,
-      "layers": [
-        {
-          "name": "whoomp",
-          "when": "start",
-          "levelDb": -1,
-          "urls": ["/assets/audio/truck-lab/nitro-whoomp-0.ogg"]
-        },
-        {
-          "name": "bang",
-          "when": "start",
-          "levelDb": -4,
-          "urls": ["/assets/audio/truck-lab/nitro-bang-0.ogg"]
-        },
-        {
-          "name": "roar",
-          "when": "hold",
-          "levelDb": 0,
-          "attackSeconds": 0.08,
-          "urls": ["/assets/audio/truck-lab/nitro-roar-0.ogg"]
-        },
-        {
-          "name": "jet",
-          "when": "hold",
-          "levelDb": -6,
-          "attackSeconds": 0.05,
-          "urls": ["/assets/audio/truck-lab/nitro-jet-0.ogg"]
-        },
-        {
-          "name": "flutter",
-          "when": "hold",
-          "levelDb": -6,
-          "attackSeconds": 0.06,
-          "urls": ["/assets/audio/truck-lab/nitro-flutter-0.ogg"]
-        },
-        {
-          "name": "rumble",
-          "when": "hold",
-          "levelDb": -3,
-          "attackSeconds": 0.1,
-          "urls": ["/assets/audio/truck-lab/nitro-rumble-0.ogg"]
-        },
-        {
-          "name": "tail",
-          "when": "end",
-          "levelDb": -4,
-          "urls": ["/assets/audio/truck-lab/nitro-tail-0.ogg"]
-        }
-      ]
-    },
     "drift": {
       "pad": "old CC0 drift",
       "hold": true,

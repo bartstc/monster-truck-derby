@@ -21,19 +21,21 @@ browser keeps them after a reload. The full volume and no mute are the defaults.
 ## Engine Sound
 
 The rpm is not real: `rpm = idle + (|wheelSpeed| / maxSpeed) · (redline − idle)`, with a short decrease at every 30% of
-the range, like a gear change. The range is 850–6000 rpm.
+the range, like a gear change. Each truck type has its own range (D100), for example 480–3300 rpm for Mammoth.
 
 - **Phase 1:** a synthesizer (D037). The dev said that it does not sound dangerous enough.
 - **Phase 7 (D069):** the "Big block" engine of the truck sound lab (`specs/truck-sound-lab/`), the choice of the dev.
   [engine-core.ts](../../src/audio/engine-core.ts) is a TypeScript copy of the lab engine. It makes each sample: the
-  firing pulses of a V8, the exhaust, the bark, a sub, the lope, the blower whine, the intake, crackle and dirt.
+  firing pulses of one of six cylinder layouts, the exhaust, the bark, a sub, the lope, the blower whine, the intake, crackle and dirt.
   [engine-worklet.ts](../../src/audio/engine-worklet.ts) runs it in an `AudioWorklet`, for the player only.
 - [engine-sound.ts](../../src/audio/engine-sound.ts) sends the rpm and the load (the throttle) to the worklet each
   frame. The output goes through the limiter of the lab (−2 dB, 20:1) to the bus of the match.
-- The values are in `src/data/engine-sound.json`: `mix` (the rpm range, the gears and `volume`) and `params` (the
-  Big block engine). `volume` 1.04 is the trim of the lab (−17 LUFS at 4000 rpm) with +5 dB, because the dev wants the engine
-  noticeably louder than the other sounds. The
-  tuning panel changes `mix` live.
+- **One engine for each truck type (D100):** `trucks` in `src/data/truck-voices.json` has the layout, the rpm range, the
+  `params` and the `trim` of each engine. The trim gives each engine the same loudness.
+  [truck-voices.ts](../../src/game/truck-voices.ts) makes the tuning of the player truck from it.
+- `src/data/engine-sound.json` has the values that all types share: the gears, `throttleShare` and `volume`. The gain is
+  `volume` × `trim`. The `volume` 2.08 keeps the engine as loud as the old one, because the dev wants the engine
+  noticeably louder than the other sounds. The tuning panel changes `mix` live.
 
 In development, the bottom left corner shows the draw calls, the triangles and the CPU time of the draw, next to the
 frame rate. This checks the "Render, CPU" limit of the budget. It does not show the GPU time.
@@ -85,7 +87,9 @@ The randomness here uses `Math.random`, never the generator of the sim.
   file in `public/assets/audio/truck-lab/`, rendered offline from the lab. The class mixes the layers as the lab player
   does: drive (a `tanh` shaper), pitch, and a force (0–1) for a hold sound. A larger force opens a lowpass, and makes the
   sound louder and a little higher. `trim` puts each pad at the loudness target of the lab.
-  - **Nitro** ("burner"): plays while `boostActive` is true, at force `nitroForce`.
+  - **Nitro**: plays while `boostActive` is true, at force `nitroForce`. Each truck type has its own pad (D100): the levels
+    in `trucks` and the shared `nitroLayers` of `src/data/truck-voices.json`. `scripts/render-nitro-layers.mjs` renders
+    the layers from `specs/truck-voices-lab/`.
   - **Drift** (the old CC0 loop `drive-cc0/drift-squeal.ogg`, `plain`: no drive, lowpass or pitch change, the volume
     follows the force) and **brakes** ("plough"): [tire-slip.ts](../../src/audio/tire-slip.ts) finds the slide from
     the speed along the side axis, a braking truck and the handbrake. The drift force is `slide × sideways`, and the
@@ -149,6 +153,18 @@ The randomness here uses `Math.random`, never the generator of the sim.
   - **Bench:** the garage has a dev-only lil-gui panel ([power-sound-bench.ts](../../src/game/power-sound-bench.ts))
     for the power of the selected truck. It plays the loop, the strike (with a huge crash and the duck) and the full
     sequence, with the same calls as the match, over an optional idle engine.
+- **Truck voice bench:** the garage has a second dev-only panel, on the left
+  ([truck-voice-bench.ts](../../src/game/truck-voice-bench.ts)). It plays the proposed engine and nitro of the selected truck
+  from `specs/truck-voices-brief.md`: two or more versions and a copy of the sound of today. It starts
+  with the versions in `PICKS` of `trucks.js`, which the dev selected. `W` is the gas, and `N` or
+  `Shift` is the nitro. The panel has the sliders of the lab, and it copies the result for all trucks. The browser keeps the
+  changes. The bench runs the files in `specs/truck-voices-lab/`, so it does not show without that folder. The match uses the
+  selected versions from `src/data/truck-voices.json`, so a change in the panel does not change the match.
+
+- **Garage test:** the `Test` button below the truck card ([test-drive.ts](../../src/game/test-drive.ts)) plays the engine and
+  the sounds of the match for the selected truck. `W` and `S` drive, `Shift` is the nitro, `E` is the power without a
+  cooldown, and `Esc` ends the test. The truck stays in its place, and the sim does not run. The values are in
+  `testDrive` of `src/data/garage.json`. The truck voice bench is silent in the test.
 
 ## Music
 

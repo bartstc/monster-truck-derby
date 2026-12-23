@@ -1,5 +1,6 @@
 import cameraData from "@/data/camera.json";
 import garageData from "@/data/garage.json";
+import keyBindings from "@/data/key-bindings.json";
 import renderData from "@/data/render.json";
 import { Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
@@ -13,12 +14,15 @@ import {
 } from "@/sim/powers/update-powers";
 import { type PadState, type SimState } from "@/sim/types";
 import { createTruckState, type TruckTuning } from "@/sim/vehicle/truck";
+import { useGarageStore } from "@/ui/stores/garage-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
 
 import { createArenaScene } from "./arenas";
 import type { PowerSoundBench } from "./power-sound-bench";
 import { getMusic } from "./session-music";
+import { TestDrive } from "./test-drive";
 import { TRUCK_TYPES } from "./truck-types";
+import type { TruckVoiceBench } from "./truck-voice-bench";
 
 /** The demo of Full Send: the time of the overspeed, and the time in which the power is ready. */
 const OVERSPEED_SECONDS = 0.75;
@@ -45,7 +49,14 @@ export class Garage {
   private startMs: number | null = null;
   /** The number of the last power demo. */
   private demo = -1;
+  /** The demos count from this time, in s. */
+  private demoStart = 0;
+  /** The test of the truck with the keys. `null` while the truck turns and shows its power by itself. */
+  private testDrive: TestDrive | null = null;
+  /** The time of the last start of the power in the test, in s. */
+  private powerStart = -Infinity;
   private readonly unsubscribe: () => void;
+  private readonly unsubscribeTest: () => void;
   /** The heading of the truck in rad. It turns by itself, and a drag with the right mouse button turns it. */
   private yaw = 0;
   /** The place of the release. */
@@ -58,6 +69,8 @@ export class Garage {
   private spinning = true;
   /** The listening lab of the power sounds (dev only). */
   private bench: PowerSoundBench | null = null;
+  /** The listening lab of the engine and the nitro of each truck (dev only). */
+  private voiceBench: TruckVoiceBench | null = null;
   private disposed = false;
 
   constructor(container: HTMLElement, arenaId: string) {
@@ -92,6 +105,11 @@ export class Garage {
     this.unsubscribe = useSetupStore.subscribe((setup) =>
       this.show(setup.truckType)
     );
+    this.unsubscribeTest = useGarageStore.subscribe(({ testing }) =>
+      this.setTesting(testing)
+    );
+    // The capture phase, because lil-gui stops the key events when its panel has the focus.
+    window.addEventListener("keydown", this.onKeyDown, true);
     window.addEventListener("pointerdown", this.onPointerDown);
     window.addEventListener("pointermove", this.onPointerMove);
     window.addEventListener("pointerup", this.onPointerUp);
@@ -105,6 +123,10 @@ export class Garage {
   dispose(): void {
     this.disposed = true;
     this.bench?.dispose();
+    this.voiceBench?.dispose();
+    useGarageStore.getState().setTesting(false);
+    this.unsubscribeTest();
+    window.removeEventListener("keydown", this.onKeyDown, true);
     cancelAnimationFrame(this.frameId);
     window.removeEventListener("pointerdown", this.onPointerDown);
     window.removeEventListener("pointermove", this.onPointerMove);
@@ -121,12 +143,41 @@ export class Garage {
         if (!this.disposed) this.bench = new PowerSoundBench();
       })
       .catch(console.error);
+    import("./truck-voice-bench")
+      .then(({ TruckVoiceBench }) => {
+        if (!this.disposed) this.voiceBench = new TruckVoiceBench();
+      })
+      .catch(console.error);
+  }
+
+  private readonly onKeyDown = ({ code }: KeyboardEvent): void => {
+    if (!this.testDrive || !keyBindings.pause.includes(code)) return;
+    useGarageStore.getState().setTesting(false);
+  };
+
+  private setTesting(testing: boolean): void {
+    if (testing === (this.testDrive !== null)) return;
+    this.testDrive?.dispose();
+    this.testDrive = testing ? new TestDrive(this.type) : null;
+    this.powerStart = -Infinity;
+    // After the test, the automatic demo starts from its first moment.
+    this.demoStart = this.lastSeconds;
+    this.demo = -1;
+    for (const { trucks } of [this.prev, this.curr]) {
+      trucks[0].boostActive = false;
+      trucks[0].brakeLights = false;
+    }
   }
 
   private show(type: string): void {
     if (type === this.type) return;
     this.type = type;
     this.demo = -1;
+    if (this.testDrive) {
+      this.testDrive.dispose();
+      this.testDrive = new TestDrive(type);
+      this.powerStart = -Infinity;
+    }
     const tuning = TRUCK_TYPES[type] ?? TRUCK_TYPES.junkburner;
     const [spawn] = this.arena.spawns;
     const point = { ...spawn, y: restY(tuning) };
@@ -183,8 +234,9 @@ export class Garage {
     this.startMs ??= nowMs;
     const seconds = (nowMs - this.startMs) / 1000;
     // The truck stops its own turn while the player turns it.
-    if (this.spinning && this.dragX === null) {
-      this.yaw += (seconds - this.lastSeconds) * garageData.turnRadPerSecond;
+    const deltaSeconds = seconds - this.lastSeconds;
+    if (this.spinning && this.dragX === null && !this.testDrive) {
+      this.yaw += deltaSeconds * garageData.turnRadPerSecond;
     }
     this.lastSeconds = seconds;
     const half = this.yaw / 2;
@@ -197,13 +249,22 @@ export class Garage {
       rot.z = 0;
       rot.w = Math.cos(half);
     }
+    const [prevTruck] = this.prev.trucks;
+    const [truck] = this.curr.trucks;
+    if (this.testDrive?.drive(prevTruck, truck, deltaSeconds)) {
+      this.powerStart = seconds;
+      this.demo = -1;
+    }
     this.showPower(seconds, tick);
-    this.bench?.update(this.type, this.prev.trucks[0], this.curr.trucks[0]);
+    this.testDrive?.play(prevTruck, truck);
+    this.bench?.update(this.type, prevTruck, truck);
+    this.voiceBench?.update(this.type);
     this.renderer.draw(this.prev, this.curr, 1, 1 / 60);
   };
 
   /**
    * Each `demoSeconds`, the truck shows its power: the load ring, the trail around the truck, and then the release.
+   * In the test, it shows the power one time after each start, for the real time of the power.
    */
   private showPower(seconds: number, tick: number): void {
     const tuning = TRUCK_TYPES[this.type] ?? TRUCK_TYPES.junkburner;
@@ -223,9 +284,13 @@ export class Garage {
       tuning.spikes ?? tuning.plow ?? tuning.wreckingBall ?? tuning.blades;
     const real =
       tuning.ignite ?? tuning.stampede ?? fullSend ?? warned ?? sting;
-    const loadSeconds = real ? activeSecondsOf(tuning) : baseLoad;
+    const loadSeconds =
+      real || this.testDrive ? activeSecondsOf(tuning) : baseLoad;
     const demoSeconds = baseSeconds - baseLoad + loadSeconds;
-    const phase = seconds % demoSeconds;
+    const demoTime = seconds - this.demoStart;
+    const phase = this.testDrive
+      ? seconds - this.powerStart
+      : demoTime % demoSeconds;
     const loaded = phase < loadSeconds;
     const trail = power === "cryo";
     const truck = this.curr.trucks[0];
@@ -258,8 +323,8 @@ export class Garage {
         segment.ticks = on ? 999 : 0;
       }
     }
-    const demo = Math.floor(seconds / demoSeconds);
-    if (!released || demo === this.demo) return;
+    const demo = this.testDrive ? 0 : Math.floor(demoTime / demoSeconds);
+    if (!released || phase === Infinity || demo === this.demo) return;
     this.demo = demo;
     // Ignite has no release: its ring is at the target of a punch.
     if (tuning.ignite) return;
@@ -269,5 +334,6 @@ export class Garage {
     pos.y = truck.pos.y;
     pos.z = truck.pos.z;
     this.renderer.power(TRUCK_ID, power, pos, radius, tick);
+    this.testDrive?.release();
   }
 }

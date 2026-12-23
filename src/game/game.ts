@@ -7,13 +7,11 @@ import aiData from "@/data/ai.json";
 import burningSoundData from "@/data/burning-sound.json";
 import cameraData from "@/data/camera.json";
 import combatData from "@/data/combat.json";
-import engineSoundData from "@/data/engine-sound.json";
 import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
 import strikeData from "@/data/strikes.json";
-import truckSoundsData from "@/data/truck-sounds.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
 import { type ArenaScene, Renderer } from "@/render/renderer";
@@ -51,6 +49,7 @@ import { getMixer } from "./session-mixer";
 import { getMusic, musicTuning } from "./session-music";
 import { StrikeTracker } from "./strikes";
 import { TRUCK_TYPES } from "./truck-types";
+import { engineTuningOf, truckSoundsTuningOf } from "./truck-voices";
 
 const PLAYER_ID = 1;
 /** The player has the first spawn, and the bots have the next spawns. */
@@ -76,9 +75,11 @@ export class Game {
     DEFAULT_WEATHER,
     useSetupStore.getState().arenaId
   );
-  private readonly soundTuning = structuredClone(engineSoundData);
+  /** The garage sets the type, so it cannot change during a match. */
+  private readonly playerType = useSetupStore.getState().truckType;
+  private readonly soundTuning = engineTuningOf(this.playerType);
   private readonly impactTuning = structuredClone(impactSoundData);
-  private readonly truckSoundsTuning = structuredClone(truckSoundsData);
+  private readonly truckSoundsTuning = truckSoundsTuningOf(this.playerType);
   private readonly aiTuning = structuredClone(aiData);
   private readonly params = readMatchParams(window.location.search);
 
@@ -146,7 +147,7 @@ export class Game {
     this.engineSound = new EngineSound(
       context,
       input,
-      this.truckTunings.junkburner,
+      this.truckTunings[this.playerType],
       this.soundTuning
     );
     this.impactSound = new ImpactSound(context, input, this.impactTuning);

@@ -5,4 +5,5 @@ No attribution is required.
 The sounds are synthetic and made for this project, with no third-party sound.
 The generators are in specs/truck-sound-lab/. Each file is one layer of a pad that the dev chose:
 nitro burner, brake plough, landing five, backfire cannonp, explosion fuel, scrape push.
+The other nitro layers are from specs/truck-voices-lab/, rendered with scripts/render-nitro-layers.mjs.
 A one-shot pad has 3 variants. A hold pad has 1 variant.

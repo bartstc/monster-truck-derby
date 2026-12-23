@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ten truck voices</title>
+    <meta
+      name="claude:search"
+      content="A listening page for the engine and nitro sounds of ten monster trucks. Each truck has two engine and two nitro versions, layer sliders, a line-up of all ten and a guess-the-truck game. The whole page takes the colour of the selected truck. Also known as an engine sound lab or sound design test bench."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=Bowlby+One&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --tb: #2459d6;
+        --ti: #fff;
+        --bg: light-dark(
+          var(--tb),
+          color-mix(in oklab, var(--tb) 38%, #0c0a0a)
+        );
+        --ink: light-dark(var(--ti), #fff6ea);
+        --card: light-dark(#fff, #191414);
+        --cink: light-dark(#1b1410, #fff6ea);
+        --line: light-dark(#1b141030, #fff6ea30);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 Rubik,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+        transition: background 0.25s;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: "Bowlby One", Impact, sans-serif;
+        font-weight: 400;
+        line-height: 1.05;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(32px, 6vw, 52px);
+      }
+      h2 {
+        font-size: 24px;
+      }
+      h3 {
+        font-size: 18px;
+        margin: 14px 0 6px;
+      }
+      p {
+        max-width: 66ch;
+        margin: 6px 0 14px;
+      }
+      .w {
+        max-width: 1200px;
+        margin: auto;
+        padding: 22px 16px;
+      }
+      .panel {
+        background: var(--card);
+        color: var(--cink);
+      }
+      button,
+      textarea,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        min-height: 44px;
+        border: 2px solid currentColor;
+        background: none;
+        padding: 6px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .panel button[aria-pressed="true"] {
+        background: var(--cink);
+        color: var(--card);
+        border-color: var(--cink);
+      }
+      :focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.45;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      input[type="range"] {
+        width: 100%;
+        min-height: 32px;
+        accent-color: var(--cink);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      #trucks {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        margin: 14px 0 18px;
+      }
+      #trucks button {
+        font-weight: 600;
+        padding: 6px 4px;
+        border-color: var(--c);
+        background: var(--c);
+        color: var(--i);
+        box-shadow: 0 0 0 2px var(--ink);
+      }
+      #trucks button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      #who {
+        font-size: clamp(28px, 5vw, 44px);
+      }
+      #sig {
+        font-size: 19px;
+        margin: 4px 0 12px;
+      }
+      .pads {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 6px 0 14px;
+      }
+      .pads button {
+        background: var(--card);
+        color: var(--cink);
+        text-align: left;
+        padding: 12px 14px;
+        min-height: 88px;
+        border: 3px solid var(--card);
+      }
+      .pads b {
+        font:
+          400 18px/1.1 "Bowlby One",
+          Impact,
+          sans-serif;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .pads span {
+        font-size: 14px;
+        line-height: 1.3;
+        display: block;
+      }
+      .pads button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .hold {
+        min-height: 56px !important;
+        font-weight: 600;
+        padding: 6px 22px !important;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .hold.on {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      #scope {
+        width: 100%;
+        height: clamp(120px, 17vw, 190px);
+        display: block;
+        margin-top: 10px;
+      }
+      #read {
+        font-weight: 600;
+        min-height: 24px;
+        margin: 4px 0 0;
+      }
+      @media (max-width: 620px) {
+        #trucks {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #trucks button {
+          font-size: 14px;
+        }
+        .pads {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .pads button {
+          min-height: 0;
+        }
+      }
+    </style>
+    <main>
+      <div class="w">
+        <h1>Ten truck voices</h1>
+        <p>
+          Select a truck, compare its versions, then test yourself: can you name
+          each truck with your eyes closed? Use headphones.
+        </p>
+        <div class="row">
+          <button id="lineup" aria-pressed="false">Play all ten</button
+          ><button id="guess" aria-pressed="false">Guess the truck</button
+          ><button id="stop">Stop</button>
+        </div>
+        <div id="trucks" role="group" aria-label="Truck"></div>
+        <div id="stage">
+          <h2 id="who"></h2>
+          <p id="sig"></p>
+          <h3>Engine</h3>
+          <div class="pads" id="epads"></div>
+          <h3>Nitro</h3>
+          <div class="pads" id="npads"></div>
+        </div>
+        <div class="row">
+          <button id="demo">Play demo</button
+          ><button id="gas" class="hold">Hold: gas (W)</button
+          ><button id="nit" class="hold">Hold: nitro (N)</button>
+        </div>
+        <canvas
+          id="scope"
+          role="img"
+          aria-label="Live spectrum: engine as wide bars, nitro as thin bars"
+        ></canvas>
+        <p id="read" role="status">Press Play demo.</p>
+      </div>
+      <style>
+        .mix {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 4px 32px;
+        }
+        .mix label,
+        .vol label {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          column-gap: 10px;
+        }
+        .mix input,
+        .vol input {
+          grid-column: 1/-1;
+        }
+        .mix small {
+          font-size: 14px;
+          display: block;
+        }
+        .mix b,
+        .vol span {
+          font-weight: 600;
+        }
+        .vol {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 4px 32px;
+        }
+        .adds {
+          margin: 8px 0 4px;
+        }
+        .adds button {
+          font-size: 14px;
+          padding: 4px 10px;
+        }
+        @media (max-width: 760px) {
+          .mix,
+          .vol {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      </style>
+      <section class="panel" id="mixer">
+        <div class="w">
+          <h2>Tune this truck</h2>
+          <p>Only the active layers show. Add others with the buttons.</p>
+          <div class="vol">
+            <label
+              ><span>Engine volume, all trucks</span
+              ><input
+                type="range"
+                id="evol"
+                min="-24"
+                max="6"
+                step="1" /></label
+            ><label
+              ><span>Nitro volume, all trucks</span
+              ><input type="range" id="nvol" min="-18" max="12" step="1"
+            /></label>
+          </div>
+          <h3>Engine</h3>
+          <div class="mix" id="emix"></div>
+          <div class="row adds" id="eadd"></div>
+          <h3>Nitro</h3>
+          <div class="mix" id="nmix"></div>
+          <div class="row adds" id="nadd"></div>
+          <div class="row" style="margin-top: 12px">
+            <button id="reset">Reset this truck</button>
+          </div>
+        </div>
+      </section>
+      <style>
+        #verdict {
+          display: grid;
+          gap: 12px;
+        }
+        textarea {
+          width: 100%;
+          min-height: 80px;
+          border: 2px solid var(--ink);
+          border-radius: 6px;
+          background: var(--card);
+          color: var(--cink);
+          padding: 10px;
+        }
+      </style>
+      <section>
+        <div class="w" id="verdict">
+          <h2 id="vh"></h2>
+          <div class="row" id="vote"></div>
+          <label for="note">Notes</label
+          ><textarea
+            id="note"
+            placeholder="For example: engine is right, nitro needs more weight"
+          ></textarea>
+          <p id="done" style="margin: 0"></p>
+          <div class="row">
+            <button id="copy">Copy all results for the agent</button
+            ><span id="copied" role="status"></span>
+          </div>
+          <textarea
+            id="out"
+            readonly
+            hidden
+            aria-label="Result text"
+          ></textarea>
+        </div>
+      </section>
+    </main>
+    <script type="module">
+      import {
+        SOUNDS,
+        OFF,
+        SR,
+        db,
+        renderLayer,
+        startSound,
+        matchTrim,
+        loudness,
+      } from "./nitro-dsp.js";
+      import { EngineCore, BASE, EXTRA } from "./engine-core.js";
+      import { TRUCKS, TODAY } from "./trucks.js";
+      {
+        const $ = (i) => document.getElementById(i),
+          clone = (x) => JSON.parse(JSON.stringify(x)),
+          wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+          LY = SOUNDS.nitro.layers;
+        const EP = {
+          exhaust: ["Exhaust", "the main pulse"],
+          bark: ["Bark", "torn edge on each firing"],
+          sub: ["Sub", "in the chest"],
+          lope: ["Lope", "uneven idle"],
+          blower: ["Blower", "supercharger whine"],
+          intake: ["Intake", "air under load"],
+          crackle: ["Crackle", "pops at lift"],
+          dirt: ["Dirt", "distortion"],
+          open: ["Open pipes", "dark to bright"],
+          size: ["Pipe size", "small to huge"],
+          howl: ["Clean howl", "pure tone that follows the rpm"],
+          growl: ["Animal throat", "shapes the engine like a voice"],
+          clatter: ["Diesel clatter", "hard knock on each firing"],
+          turbo: ["Turbo", "whistle, and psshh at lift"],
+          turbine: ["Jet turbine", "slow, wobbling whine and roar"],
+          hum: ["Electric hum", "100 Hz buzz, coil whine, sparks"],
+          fire: ["Furnace", "fire noise at every speed"],
+          pump: ["Hydraulic pump", "whine that sags under load"],
+          rattle: ["Loose metal", "shakes at idle"],
+          calm: ["Calm idle", "no metal or pump without gas"],
+          soft: ["Soft shift", "the load follows slowly"],
+        };
+        let S = {
+          truck: "thunder",
+          e: {},
+          n: {},
+          rec: {},
+          votes: {},
+          notes: {},
+          evol: -4,
+          nvol: 0,
+          score: { right: 0, total: 0, mix: {} },
+        };
+        const save = () => {
+          try {
+            localStorage.setItem("tenvoices", JSON.stringify(S));
+          } catch {}
+        };
+        const T = (id = S.truck) => TRUCKS.find((t) => t.id === id),
+          pick = (k, id = S.truck) => S[k][id] ?? 0;
+        const base = (k, id = S.truck, v = pick(k, id)) =>
+          (k === "e" ? T(id).engines : T(id).nitros)[v] ??
+          (k === "e" ? TODAY.engine : TODAY.nitro);
+        const rk = (k, id, v = pick(k, id)) => `${id}/${k}${v}`,
+          get = (k, id = S.truck) => S.rec[rk(k, id)] ?? base(k, id);
+        let ac,
+          eB,
+          nB,
+          eT,
+          eAn,
+          nAn,
+          node,
+          ready,
+          on = false,
+          gas = false,
+          nitro = null,
+          nTok = 0,
+          r = 0,
+          load = 0,
+          gear = 1,
+          cut = 0,
+          run = 0,
+          quiz = null,
+          playing = "thunder";
+        const bufs = {},
+          trims = {};
+        async function engineBuf(d, at = 0.7, l = 1, s = 0.8) {
+          const c = new EngineCore(SR, 3);
+          c.set(d);
+          c.rpm = c.targetRpm = d.rpm[0] + (d.rpm[1] - d.rpm[0]) * at;
+          c.load = c.targetLoad = l;
+          const w = new Float32Array(SR);
+          c.process(w, new Float32Array(SR));
+          const b = new AudioBuffer({
+            numberOfChannels: 2,
+            length: (SR * s) | 0,
+            sampleRate: SR,
+          });
+          c.process(b.getChannelData(0), b.getChannelData(1));
+          return b;
+        }
+        async function eTrim(d) {
+          const k = JSON.stringify([d.layout, d.rpm, d.p]);
+          return (trims[k] ??= db(-17 - (await loudness(await engineBuf(d)))));
+        }
+        function nBufs(rc) {
+          const o = {};
+          for (const l in rc.levels)
+            if (rc.levels[l] > OFF && LY[l]?.make) {
+              if (!bufs[l]) {
+                const [a, b] = renderLayer("nitro", l),
+                  x = new AudioBuffer({
+                    numberOfChannels: 2,
+                    length: a.length,
+                    sampleRate: SR,
+                  });
+                x.copyToChannel(a, 0);
+                x.copyToChannel(b, 1);
+                bufs[l] = x;
+              }
+              o[l] = bufs[l];
+            }
+          return o;
+        }
+        async function nTrim(rc, b) {
+          const k = JSON.stringify([rc.levels, rc.pitch, rc.drive]);
+          return (trims[k] ??= await matchTrim("nitro", rc, b));
+        }
+        function wake() {
+          if (!ac) {
+            ac = new AudioContext();
+            const out = ac.createGain(),
+              lim = ac.createDynamicsCompressor();
+            out.gain.value = 0.9;
+            lim.threshold.value = -2;
+            lim.knee.value = 0;
+            lim.ratio.value = 20;
+            lim.attack.value = 0.001;
+            lim.release.value = 0.1;
+            out.connect(lim).connect(ac.destination);
+            eT = ac.createGain();
+            eT.gain.value = 0;
+            eB = ac.createGain();
+            nB = ac.createGain();
+            eAn = ac.createAnalyser();
+            nAn = ac.createAnalyser();
+            for (const a of [eAn, nAn]) {
+              a.fftSize = 4096;
+              a.smoothingTimeConstant = 0.6;
+            }
+            eT.connect(eB);
+            eB.connect(out);
+            eB.connect(eAn);
+            nB.connect(out);
+            nB.connect(nAn);
+            eB.gain.value = db(S.evol);
+            nB.gain.value = db(S.nvol);
+            ready = (async () => {
+              try {
+                await ac.audioWorklet.addModule("engine-worklet.js");
+                node = new AudioWorkletNode(ac, "fleet-engine", {
+                  numberOfInputs: 0,
+                  outputChannelCount: [2],
+                });
+              } catch (e) {
+                const c = new EngineCore(ac.sampleRate, 7);
+                node = ac.createScriptProcessor(2048, 0, 2);
+                node.onaudioprocess = (x) =>
+                  c.process(
+                    x.outputBuffer.getChannelData(0),
+                    x.outputBuffer.getChannelData(1)
+                  );
+                node.port = {
+                  postMessage: (d) => {
+                    if (d.def) c.set(d.def);
+                    if (d.rpm) c.targetRpm = d.rpm;
+                    if (d.load !== undefined) c.targetLoad = d.load;
+                  },
+                };
+              }
+              node.connect(eT);
+            })();
+            requestAnimationFrame(draw);
+          }
+          if (ac.state !== "running") ac.resume();
+          return ready;
+        }
+        async function engineOn(id = S.truck) {
+          await wake();
+          const d = get("e", id),
+            t = await eTrim(d);
+          if (!on || playing !== id) {
+            r = 0;
+            gear = 1;
+            load = 0;
+            cut = 0;
+          }
+          playing = id;
+          on = true;
+          eT.gain.setTargetAtTime(0, ac.currentTime, 0.008);
+          await wait(35);
+          node.port.postMessage({
+            def: { layout: d.layout, rpm: d.rpm, p: clone(d.p) },
+            rpm: d.rpm[0] + (d.rpm[1] - d.rpm[0]) * r,
+            load,
+          });
+          eT.gain.cancelScheduledValues(ac.currentTime);
+          eT.gain.setTargetAtTime(on ? t : 0, ac.currentTime + 0.05, 0.03);
+        }
+        const engineOff = () => {
+          on = false;
+          gas = false;
+          if (ac) eT.gain.setTargetAtTime(0, ac.currentTime, 0.1);
+        };
+        // The game's drivetrain idea: 0..1 inside the rpm range of each truck, three gears, a cut on each shift.
+        let last = performance.now();
+        setInterval(() => {
+          const n = performance.now(),
+            dt = Math.min(0.05, (n - last) / 1000);
+          last = n;
+          if (!ac || !on) return;
+          const d = get("e", playing),
+            sp = T(playing).speed;
+          if (cut > 0) {
+            cut -= dt;
+            load = 0;
+            r -= dt * 3;
+          } else if (gas || nitro) {
+            load = 1;
+            r += [0, 0.8, 0.5, 0.32][gear] * sp * (nitro ? 1.5 : 1) * dt;
+            if (r > 0.97 && gear < 3) {
+              gear++;
+              cut = 0.13;
+            } else if (r > 1.02) r = 0.98;
+          } else {
+            load = 0;
+            r -= 0.55 * Math.sqrt(sp) * dt;
+            if (r < 0.35) gear = 1;
+          }
+          r = Math.max(Math.sin(n / 170) * 0.006 * d.p.lope, r);
+          node?.port.postMessage({
+            rpm: d.rpm[0] + (d.rpm[1] - d.rpm[0]) * r,
+            load,
+          });
+        }, 16);
+        async function nitroOn(id = S.truck) {
+          const k = ++nTok;
+          await wake();
+          const rc = get("n", id),
+            b = nBufs(rc),
+            t = await nTrim(rc, b);
+          if (k !== nTok) return;
+          nitro?.stop();
+          nitro = startSound(ac, nB, "nitro", rc, b, {
+            at: ac.currentTime + 0.01,
+            trim: t,
+            force: 1,
+          });
+        }
+        const nitroOff = () => {
+          nTok++;
+          nitro?.stop();
+          nitro = null;
+        };
+        const halt = () => {
+          run++;
+          nitroOff();
+          engineOff();
+          $("lineup").ariaPressed = false;
+          for (const i of ["gas", "nit"]) $(i).classList.remove("on");
+        };
+        async function demo(id, k, short) {
+          const rc = get("n", id);
+          await nTrim(rc, nBufs(rc));
+          if (k !== run) return;
+          r = 0;
+          gear = 1;
+          await engineOn(id);
+          if (k !== run) return;
+          await wait(short ? 500 : 900);
+          if (k !== run) return;
+          gas = true;
+          await wait(short ? 1100 : 2000);
+          if (k !== run) return;
+          await nitroOn(id);
+          await wait(short ? 1000 : 1700);
+          if (k !== run) return;
+          nitroOff();
+          gas = false;
+          await wait(short ? 750 : 1300);
+        }
+        async function playDemo(id = S.truck) {
+          halt();
+          const k = run;
+          await demo(id, k, false);
+          if (k === run) engineOff();
+        }
+        async function lineup() {
+          halt();
+          endQuiz();
+          const k = run;
+          $("lineup").ariaPressed = true;
+          for (const t of TRUCKS) {
+            if (k !== run) return;
+            S.truck = t.id;
+            ui();
+            $("read").textContent = "Now: " + t.name;
+            await demo(t.id, k, true);
+            if (k !== run) return;
+            engineOff();
+            await wait(280);
+          }
+          if (k === run) {
+            $("lineup").ariaPressed = false;
+            $("read").textContent =
+              "That was all ten. Now try Guess the truck.";
+          }
+        }
+        function endQuiz() {
+          quiz = null;
+          $("guess").ariaPressed = false;
+        }
+        async function ask() {
+          const left = TRUCKS.map((t) => t.id).filter(
+            (i) => !quiz.used.includes(i)
+          );
+          if (!left.length) {
+            $("read").textContent =
+              `Finished: ${quiz.right} of 10 right.` +
+              (quiz.wrong.length
+                ? " Mixed up: " + quiz.wrong.join(", ") + "."
+                : " Every truck has its own voice.");
+            endQuiz();
+            ui();
+            return;
+          }
+          quiz.now = left[(Math.random() * left.length) | 0];
+          quiz.used.push(quiz.now);
+          quiz.open = true;
+          ui();
+          $("read").textContent =
+            `Sound ${quiz.used.length} of 10. Which truck is it?`;
+          playDemo(quiz.now);
+        }
+        async function answer(id) {
+          if (!quiz.open) return;
+          quiz.open = false;
+          halt();
+          const ok = id === quiz.now;
+          S.score.total++;
+          if (ok) {
+            S.score.right++;
+            quiz.right++;
+          } else {
+            const m = [T(quiz.now).name, T(id).name].join(" heard as ");
+            quiz.wrong.push(m);
+            S.score.mix[m] = (S.score.mix[m] ?? 0) + 1;
+          }
+          save();
+          S.truck = quiz.now;
+          const q = quiz;
+          ui();
+          $("read").textContent = ok
+            ? `Right, ${T(q.now).name}.`
+            : `No, that was ${T(q.now).name}.`;
+          await wait(1500);
+          if (quiz === q) ask();
+        }
+        function draw() {
+          requestAnimationFrame(draw);
+          const c = $("scope"),
+            w = c.clientWidth,
+            h = c.clientHeight,
+            q = devicePixelRatio || 1;
+          if (!w) return;
+          if (c.width !== Math.round(w * q) || c.height !== Math.round(h * q)) {
+            c.width = Math.round(w * q);
+            c.height = Math.round(h * q);
+          }
+          const x = c.getContext("2d"),
+            ink = getComputedStyle(c).color,
+            bg = getComputedStyle(document.body).backgroundColor;
+          x.setTransform(q, 0, 0, q, 0, 0);
+          x.clearRect(0, 0, w, h);
+          const n = Math.floor(w / 9),
+            A = new Uint8Array(2048),
+            B = new Uint8Array(2048),
+            y = h - 20,
+            hz = ac.sampleRate / 4096;
+          eAn.getByteFrequencyData(A);
+          nAn.getByteFrequencyData(B);
+          const val = (D, i) => {
+            let m = 0;
+            for (
+              let j = Math.floor((30 * 400 ** (i / n)) / hz);
+              j <= (30 * 400 ** ((i + 1) / n)) / hz && j < 2048;
+              j++
+            )
+              m = Math.max(m, D[j]);
+            return (m / 255) * y;
+          };
+          x.fillStyle = ink;
+          for (let i = 0; i < n; i++) {
+            const e = val(A, i),
+              f = val(B, i);
+            x.globalAlpha = 0.55;
+            x.fillRect(i * 9, y - e, 8, e);
+            x.globalAlpha = 1;
+            x.fillRect(i * 9 + 2.5, y - f, 3, f);
+          }
+          x.font = "600 13px Rubik,sans-serif";
+          for (const [f, t] of [
+            [60, "60 Hz"],
+            [250, "250"],
+            [1000, "1k"],
+            [4000, "4k"],
+          ])
+            x.fillText(t, (Math.log(f / 30) / Math.log(400)) * w, h - 4);
+        }
+        const slider = (
+          box,
+          id,
+          n,
+          info,
+          min,
+          max,
+          step,
+          v,
+          fmt,
+          set,
+          live
+        ) => {
+          const l = document.createElement("label");
+          l.innerHTML = `<span><b>${n}</b><small>${info}</small></span><output></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
+          const i = l.querySelector("input"),
+            o = l.querySelector("output");
+          i.value = v;
+          o.textContent = fmt(+i.value);
+          i.oninput = () => {
+            o.textContent = fmt(+i.value);
+            if (live) set(+i.value);
+          };
+          i.onchange = () => set(+i.value, true);
+          box.append(l);
+        };
+        const edit = (k, f) => {
+          const c = clone(get(k));
+          f(c);
+          S.rec[rk(k, S.truck)] = c;
+          save();
+        };
+        let deb = 0;
+        function mix() {
+          for (const i of ["emix", "eadd", "nmix", "nadd"]) $(i).innerHTML = "";
+          const e = get("e"),
+            n = get("n"),
+            pc = (v) => Math.round(v * 100) + "%",
+            dB = (v) => (v <= OFF ? "off" : v + " dB"),
+            re = () => {
+              clearTimeout(deb);
+              deb = setTimeout(() => {
+                if (on) engineOn(S.truck);
+              }, 90);
+            };
+          for (const p in EP) {
+            const v = e.p[p] ?? 0;
+            if (p in BASE || v > 0)
+              slider(
+                $("emix"),
+                "e-" + p,
+                ...EP[p],
+                0,
+                1,
+                0.05,
+                v,
+                pc,
+                (x) => {
+                  edit("e", (c) => (c.p[p] = x));
+                  re();
+                },
+                true
+              );
+            else {
+              const b = document.createElement("button");
+              b.textContent = "Add " + EP[p][0].toLowerCase();
+              b.onclick = () => {
+                edit("e", (c) => (c.p[p] = 0.5));
+                mix();
+                S.truck && playDemo();
+              };
+              $("eadd").append(b);
+            }
+          }
+          slider(
+            $("emix"),
+            "e-min",
+            "Idle rpm",
+            "lowest speed",
+            400,
+            2000,
+            50,
+            e.rpm[0],
+            (v) => v + " rpm",
+            (x) => {
+              edit("e", (c) => (c.rpm = [x, c.rpm[1]]));
+              re();
+            }
+          );
+          slider(
+            $("emix"),
+            "e-max",
+            "Top rpm",
+            "highest speed, sets the pitch",
+            2000,
+            10000,
+            100,
+            e.rpm[1],
+            (v) => v + " rpm",
+            (x) => {
+              edit("e", (c) => (c.rpm = [c.rpm[0], x]));
+              re();
+            }
+          );
+          const go = () => {
+            halt();
+            const k = run;
+            nitroOn().then(async () => {
+              await wait(1700);
+              if (k === run) nitroOff();
+            });
+          };
+          for (const l in LY) {
+            if (!LY[l].make) continue;
+            const v = n.levels[l] ?? OFF;
+            if (v > OFF)
+              slider(
+                $("nmix"),
+                "n-" + l,
+                LY[l].name,
+                LY[l].info,
+                OFF,
+                6,
+                1,
+                v,
+                dB,
+                (x) => {
+                  edit("n", (c) => (c.levels[l] = x));
+                  go();
+                }
+              );
+            else {
+              const b = document.createElement("button");
+              b.textContent = "Add " + LY[l].name.toLowerCase();
+              b.onclick = () => {
+                edit("n", (c) => (c.levels[l] = -6));
+                mix();
+                go();
+              };
+              $("nadd").append(b);
+            }
+          }
+          slider(
+            $("nmix"),
+            "n-pitch",
+            "Pitch",
+            "lower is bigger",
+            -10,
+            6,
+            1,
+            n.pitch,
+            (v) => v + " semitones",
+            (x) => {
+              edit("n", (c) => (c.pitch = x));
+              go();
+            }
+          );
+          slider(
+            $("nmix"),
+            "n-drive",
+            "Dirt",
+            "distortion",
+            0,
+            24,
+            1,
+            n.drive,
+            dB,
+            (x) => {
+              edit("n", (c) => (c.drive = x));
+              go();
+            }
+          );
+        }
+        const VOTES = [
+          "Both are right",
+          "Engine right, nitro not",
+          "Nitro right, engine not",
+          "Not this truck yet",
+        ];
+        function ui() {
+          const t = T(),
+            hide = quiz?.open;
+          document.documentElement.style.setProperty(
+            "--tb",
+            hide ? "#4a4a4a" : t.bg
+          );
+          document.documentElement.style.setProperty(
+            "--ti",
+            hide ? "#fff" : t.ink
+          );
+          $("trucks").innerHTML = "";
+          for (const x of TRUCKS) {
+            const b = document.createElement("button");
+            b.style.setProperty("--c", x.bg);
+            b.style.setProperty("--i", x.ink);
+            b.textContent = x.name;
+            b.ariaPressed = !hide && x.id === S.truck;
+            b.onclick = () => {
+              if (quiz) {
+                answer(x.id);
+                return;
+              }
+              S.truck = x.id;
+              save();
+              ui();
+              playDemo();
+            };
+            $("trucks").append(b);
+          }
+          $("stage").hidden = $("mixer").hidden = $("verdict").hidden = !!quiz;
+          $("gas").hidden = $("nit").hidden = !!quiz;
+          $("demo").textContent = quiz ? "Play it again" : "Play demo";
+          $("guess").ariaPressed = !!quiz;
+          $("guess").textContent = quiz ? "Leave the game" : "Guess the truck";
+          $("evol").value = S.evol;
+          $("nvol").value = S.nvol;
+          if (quiz) return;
+          $("who").textContent = t.name;
+          $("sig").textContent = t.key + ".";
+          for (const [k, id, list] of [
+            ["e", "epads", [...t.engines, TODAY.engine]],
+            ["n", "npads", [...t.nitros, TODAY.nitro]],
+          ]) {
+            $(id).innerHTML = "";
+            list.forEach((p, i) => {
+              const b = document.createElement("button");
+              b.innerHTML = `<b>${p.name}</b><span>${p.info}</span>`;
+              b.ariaPressed = pick(k) === i;
+              b.onclick = () => {
+                S[k][t.id] = i;
+                save();
+                ui();
+                halt();
+                const u = run;
+                if (k === "e")
+                  (async () => {
+                    r = 0;
+                    gear = 1;
+                    await engineOn(t.id);
+                    await wait(900);
+                    if (u !== run) return;
+                    gas = true;
+                    await wait(2300);
+                    if (u !== run) return;
+                    gas = false;
+                    await wait(1300);
+                    if (u === run) engineOff();
+                  })();
+                else
+                  nitroOn().then(async () => {
+                    await wait(1900);
+                    if (u === run) nitroOff();
+                  });
+              };
+              $(id).append(b);
+            });
+          }
+          $("vh").textContent = "Your verdict: " + t.name;
+          $("vote").innerHTML = "";
+          VOTES.forEach((v) => {
+            const b = document.createElement("button");
+            b.textContent = v;
+            b.ariaPressed = S.votes[t.id] === v;
+            b.onclick = () => {
+              S.votes[t.id] = v;
+              save();
+              ui();
+            };
+            $("vote").append(b);
+          });
+          $("note").value = S.notes[t.id] ?? "";
+          $("done").textContent =
+            `${Object.keys(S.votes).length} of 10 trucks judged. Guessing: ${S.score.right} of ${S.score.total} right.`;
+          mix();
+        }
+        $("demo").onclick = () => playDemo(quiz ? quiz.now : S.truck);
+        $("stop").onclick = () => {
+          halt();
+          if (quiz) {
+            endQuiz();
+            ui();
+          }
+        };
+        $("lineup").onclick = () =>
+          $("lineup").ariaPressed === "true" ? halt() : lineup();
+        $("guess").onclick = () => {
+          halt();
+          if (quiz) {
+            endQuiz();
+            ui();
+            $("read").textContent = "Press Play demo.";
+          } else {
+            quiz = { used: [], right: 0, wrong: [] };
+            ask();
+          }
+        };
+        const press = {
+            gas: async () => {
+              if (!on || playing !== S.truck) await engineOn();
+              gas = true;
+            },
+            nit: async () => {
+              if (!on || playing !== S.truck) await engineOn();
+              nitroOn();
+            },
+          },
+          rel = { gas: () => (gas = false), nit: nitroOff },
+          held = {};
+        const dn = (i) => {
+            if (quiz || held[i]) return;
+            run++;
+            held[i] = true;
+            $(i).classList.add("on");
+            press[i]().then(() => {
+              if (!held[i]) rel[i]();
+            });
+          },
+          up = (i) => {
+            if (!held[i]) return;
+            held[i] = false;
+            $(i).classList.remove("on");
+            rel[i]();
+          };
+        for (const i of ["gas", "nit"]) {
+          const b = $(i);
+          b.onpointerdown = (e) => {
+            try {
+              b.setPointerCapture(e.pointerId);
+            } catch {}
+            dn(i);
+          };
+          b.onpointerup = b.onpointercancel = () => up(i);
+          b.oncontextmenu = (e) => e.preventDefault();
+          b.onclick = (e) => {
+            if (e.detail === 0) {
+              dn(i);
+              setTimeout(() => up(i), 1700);
+            }
+          };
+        }
+        const typing = (e) =>
+            e.target.matches("textarea") || e.ctrlKey || e.metaKey || e.altKey,
+          KEY = { w: "gas", n: "nit" };
+        addEventListener("keydown", (e) => {
+          const i = KEY[e.key.toLowerCase()];
+          if (i && !typing(e) && !e.repeat) dn(i);
+        });
+        addEventListener("keyup", (e) => {
+          const i = KEY[e.key.toLowerCase()];
+          if (i) up(i);
+        });
+        addEventListener("blur", () => {
+          up("gas");
+          up("nit");
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) halt();
+        });
+        $("evol").oninput = (e) => {
+          S.evol = +e.target.value;
+          if (eB) eB.gain.value = db(S.evol);
+          save();
+        };
+        $("nvol").oninput = (e) => {
+          S.nvol = +e.target.value;
+          if (nB) nB.gain.value = db(S.nvol);
+          save();
+        };
+        $("note").oninput = (e) => {
+          S.notes[S.truck] = e.target.value;
+          save();
+        };
+        $("reset").onclick = () => {
+          for (const k of ["e", "n"])
+            for (const v of [0, 1, 2]) delete S.rec[rk(k, S.truck, v)];
+          save();
+          ui();
+        };
+        $("copy").onclick = async () => {
+          const t = JSON.stringify(
+            {
+              engineVolumeDb: S.evol,
+              nitroVolumeDb: S.nvol,
+              guessing: S.score,
+              trucks: Object.fromEntries(
+                await Promise.all(
+                  TRUCKS.map(async (t) => {
+                    const e = get("e", t.id),
+                      n = get("n", t.id);
+                    return [
+                      t.id,
+                      {
+                        verdict: S.votes[t.id] ?? null,
+                        note: S.notes[t.id] ?? "",
+                        engine: {
+                          version: base("e", t.id).name,
+                          layout: e.layout,
+                          rpm: e.rpm,
+                          p: e.p,
+                          trim: +(await eTrim(e)).toFixed(3),
+                        },
+                        nitro: {
+                          version: base("n", t.id).name,
+                          pitch: n.pitch,
+                          drive: n.drive,
+                          levels: n.levels,
+                          trim: +(await nTrim(n, nBufs(n))).toFixed(3),
+                        },
+                      },
+                    ];
+                  })
+                )
+              ),
+            },
+            null,
+            1
+          );
+          $("out").value = t;
+          $("out").hidden = false;
+          try {
+            await navigator.clipboard.writeText(t);
+            $("copied").textContent = "Copied. Paste it to the agent.";
+          } catch {
+            $("out").select();
+            $("copied").textContent = "Select the text below and copy it.";
+          }
+        };
+        const boot = (d) => {
+          try {
+            const o =
+              d?.S ?? JSON.parse(localStorage.getItem("tenvoices") || "null");
+            if (o)
+              S = {
+                ...S,
+                ...o,
+                score: { right: 0, total: 0, mix: {}, ...o.score },
+              };
+            if (!T()) S.truck = "thunder";
+          } catch {}
+          ui();
+          window.__lab = {
+            S,
+            TRUCKS,
+            TODAY,
+            EngineCore,
+            SR,
+            nBufs,
+            nTrim,
+            eTrim,
+            startSound,
+            quiz: () => quiz,
+            st: () => ({
+              r,
+              gear,
+              on,
+              nitro: !!nitro,
+              playing,
+              ctx: ac?.state,
+            }),
+          };
+        };
+        window.claude?.hot?.snapshot(() => ({ S }));
+        window.claude?.hot?.ready
+          ? window.claude.hot.ready(boot)
+          : boot(window.claude?.hot?.data);
+      }
+    </script>
+  </body>
+</html>

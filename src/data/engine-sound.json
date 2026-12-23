@@ -1,24 +1,8 @@
 {
-  "mix": {
-    "volume": 1.04,
-    "idleRpm": 850,
-    "redlineRpm": 6000,
-    "throttleRpm": 500,
-    "gearShare": 0.3,
-    "gearDropShare": 0.4,
-    "gearRecoverShare": 0.12,
-    "smoothingSeconds": 0.05
-  },
-  "params": {
-    "exhaust": 1,
-    "bark": 0.35,
-    "sub": 0.4,
-    "lope": 0.4,
-    "blower": 0.12,
-    "intake": 0.3,
-    "crackle": 0.3,
-    "dirt": 0.3,
-    "open": 0.5,
-    "size": 0.55
-  }
+  "volume": 2.08,
+  "throttleShare": 0.1,
+  "gearShare": 0.3,
+  "gearDropShare": 0.4,
+  "gearRecoverShare": 0.12,
+  "smoothingSeconds": 0.05
 }

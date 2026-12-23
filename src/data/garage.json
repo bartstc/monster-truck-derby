@@ -8,5 +8,11 @@
     "trailSegments": 8,
     "trailRadius": 3,
     "trailSpacing": 0.9
+  },
+  "testDrive": {
+    "accel": 10,
+    "boostAccel": 16,
+    "brake": 28,
+    "coast": 9
   }
 }
