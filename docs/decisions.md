@@ -1460,3 +1460,19 @@ the effects or the sounds. Thus, only power values changed.
 **Replaces:** the limit of 40 movable bodies in D073.
 
 **Look at it again when:** the dev plays the three arenas, or the frame rate drops on a weak laptop.
+
+## D106 — GitHub Pages hosts the game
+
+2026-12-23 · Accepted
+
+**Why:** the game is a static site, and the dev does not want an account on a different service. The repository is public,
+because GitHub Pages is then free.
+
+- `.github/workflows/deploy.yml` publishes each push to `main` at `https://bartstc.github.io/monster-truck-derby/`.
+- Only that workflow sets the base path `/monster-truck-derby/`. The dev server and the tests use `/`.
+- Asset URLs in the data start with `/assets/`. The code that loads them adds `import.meta.env.BASE_URL`.
+- The deploy does not wait for CI, because CI on `main` failed at the time of this decision. A broken version can go live.
+
+**Rejected:** Cloudflare Pages needs no code change, but it needs a new account.
+
+**Look at it again when:** CI on `main` passes. Then make the deploy wait for CI.

@@ -148,7 +148,7 @@ export class StrikePaint {
       (stars) =>
         new FontFace(
           STRIKE_FONTS[stars].family,
-          `url(${STRIKE_FONTS[stars].url})`
+          `url(${import.meta.env.BASE_URL}${STRIKE_FONTS[stars].url.slice(1)})`
         )
     );
     this.loadFonts().catch(console.error);
