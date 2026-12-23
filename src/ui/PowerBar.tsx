@@ -1,25 +1,32 @@
-import nitro from "./NitroBar.module.css";
+import { PaintBar } from "./PaintBar";
 import styles from "./PowerBar.module.css";
+
+const BOLT = [
+  "0001110",
+  "0011100",
+  "0111000",
+  "1111110",
+  "0011100",
+  "0011000",
+  "0010000",
+];
 
 interface PowerBarProps {
   /** 0..1. Full when the power is ready or on. */
   meter: number;
 }
 
-/** The power bar under the nitro bar. It fills in the cooldown. */
+/** The power bar under the nitro bar. It fills in the cooldown, and is yellow when the power is ready. */
 export const PowerBar = ({ meter }: PowerBarProps) => (
-  <div
-    className={`${nitro.bar} ${styles.bar}`}
-    role="meter"
-    aria-label="Power"
-    aria-valuemin={0}
-    aria-valuemax={100}
-    aria-valuenow={Math.round(meter * 100)}
+  <PaintBar
+    className={styles.bar}
+    label="Power"
+    value={meter * 100}
+    max={100}
+    share={meter}
+    length={60}
+    thickness={4}
+    icon={BOLT}
     data-ready={meter >= 1}
-  >
-    <span
-      className={`${nitro.fill} ${styles.fill}`}
-      style={{ width: `${meter * 100}%` }}
-    />
-  </div>
+  />
 );

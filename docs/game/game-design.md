@@ -59,6 +59,8 @@ Use `KeyboardEvent.code`, so that the keys do not depend on the language of the 
   show both, up to a maximum, and stays in the arena.
 - **Large hit** (120 damage or more with the player, or a crush): zoom in 12% in 0.08 s and back in 0.4 s, shake of 2–4
   art pixels in 0.3 s, and hitstop of 50–90 ms.
+- **Strike** (see "Strikes"): a shake of 2, 4 or 7 art pixels and a hitstop of 0, 2 or 4 frames for 1, 2 or 3 stars. When a
+  strike is also a large hit, the larger shake and the longer hitstop win.
 - **Elimination:** slow motion of 1.2 s to the wreck.
 
 Hitstop and slow motion are only presentation. The sim never pauses for them.
@@ -67,13 +69,13 @@ Hitstop and slow motion are only presentation. The sim never pauses for them.
 
 The HUD uses a pixel font on the 480×270 grid.
 
-| Position      | Content                                                                                                                           |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Top left      | HP bar with 20 segments without gaps, icons of the parts that change to red or gray. Then the nitro bar and the KOs of the player |
-| Above a truck | Name and small HP bar, within 40 m. Not for the player                                                                            |
-| In the world  | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                                    |
-| Bottom left   | Round map with the arena and the trucks, then the speedometer (dial)                                                              |
-| Edges         | Arrows to threats that are not on the screen                                                                                      |
+| Position      | Content                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Bottom right  | The texts of the shield and the power. Below them the HP bar with 20 steps, the nitro bar and the power bar, with icons |
+| Above a truck | Name and small HP bar, within 40 m. Not for the player                                                                  |
+| In the world  | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                          |
+| Bottom left   | Round map with the arena and the trucks, then the speedometer (dial)                                                    |
+| Edges         | Arrows to threats that are not on the screen                                                                            |
 
 **Nitro bar** (Phase 4, done). The player cannot use the nitro all the time. The bar empties in 3 s of use, and
 fills again in 10 s without use. The values are `boost.durationSeconds` and `boost.fillSeconds` of each truck. The sim
@@ -83,6 +85,36 @@ already has this meter (`boostMeter`), so the HUD only shows it. An empty bar mu
 bar. The map is small and round, and it shows the arena and the other trucks around the player.
 
 The HUD is on the canvas, not on the window: it has the position and the size of the canvas. React draws the fixed elements. The renderer draws the elements that follow a truck, because they move in each frame.
+
+## Strikes
+
+A strike names what the player did to another truck, and gives 1 to 3 stars. A graffiti callout shows it on the scene. The
+strikes change nothing in the match, and the strikes of bots do not show (D095).
+
+The strikes, from the strongest to the weakest:
+
+| Strike       | Condition                                                                         | Stars        |
+| ------------ | --------------------------------------------------------------------------------- | ------------ |
+| Double Wreck | A second KO within 4 s                                                            | 3, and crown |
+| Wrecked!     | A KO                                                                              | 3, and crown |
+| Double Flip  | The target turns 720° in the air after a strike                                   | 3            |
+| Crushed      | The player lands on the target                                                    | 2–3          |
+| Domino       | The target flies into a third truck                                               | 2–3          |
+| Flip         | The target turns over one time (330°, so a landing on the wheels counts)          | 2–3          |
+| Splat        | The target flies into a wall or an obstacle                                       | 2–3          |
+| Power Hit    | A hit with the power of the player                                                | 2–3          |
+| Air Mail     | No wheel of the player touches the ground                                         | 1–3          |
+| T-Bone       | The nose of the player hits the side of the target, within 25° of the right angle | 1–3          |
+| Head-On      | Nose to nose, and both trucks drive at 8 m/s or faster                            | 1–3          |
+| Slam         | Each other hit                                                                    | 1–3          |
+
+- **Stars:** the hit takes 4%, 10% or 20% of the maximum HP of the target for 1, 2 or 3 stars. The table limits the result.
+  A weaker hit is no strike, except for a KO.
+- **Late results:** a flip, a wall or a third truck counts for 75 ticks after a strike, and paints over the first callout. For
+  a wall or a third truck, the target must move at 6 m/s or faster.
+- **Limits:** the same target gives a new contact strike after 60 ticks. A weaker strike never covers a stronger callout.
+
+The values are in `src/data/strikes.json`.
 
 ## Feedback
 

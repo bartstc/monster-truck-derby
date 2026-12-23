@@ -1228,3 +1228,39 @@ nerf.
 dev found them strange. A third pair of wheels, because the dev tried it and did not like it. A copy of a real car or a film car. The spec permits no emblem, skull or mark.
 
 **Look at it again when:** the dev plays with the truck, or Gladiator wins more than 20% or less than 5% of the bot matches.
+
+## D095 — Strikes with stars and graffiti callouts
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the spec (`specs/Strike callouts.html`) and said that it has priority over the roadmap.
+
+- There are 12 strikes with 1 to 3 stars. A KO gives 3 stars and a crown, not the 4 stars of the old roadmap. "Blast out" is Splat.
+- The stars come from the share of the maximum HP of the target (4%, 10%, 20%), because the player can change the HP.
+- `StrikeTracker` (`src/game/`) reads the state and the events after each step. `SimEvent`, `InputCommand` and the hashes did not change.
+- The callout has its own canvas over the scene. In the pipeline, the outlines, the bloom and the weather would change the paint.
+- The main color of the paint is orange (`hazard`), and red (`blood`) for 3 stars, with violet shadows. The dev did not like the pink
+  of `magenta`, and found red too strong for the lower levels.
+- The callout is in the bottom left corner at 70% of the size in the spec, because the dev did not want it in the center. It is above
+  the map and the speedometer, so it does not cover them.
+- The callout stays longer than in the spec, because it does not hide the fight in the corner.
+- The three fonts have the SIL Open Font License 1.1. The asset rule permits only CC0, MIT and royalty-free. The dev approved this exception.
+- A cut of Blades shows a callout, but it has no shake and no hitstop (D094).
+
+**Rejected:** fixed damage values for the stars, because they have no meaning with a different HP. A new `SimEvent`, because the strikes
+are only presentation.
+
+**Look at it again when:** the dev plays with the strikes.
+
+## D096 — Painted bars at the bottom right, without a KO counter
+
+2026-12-23 · Accepted
+
+**Why:** the dev asked for a more pixelated and artistic look of the HP, nitro and power bars, and for no KO counter.
+
+- `PaintBar` draws the three bars as slanted paint with an ink outline, a block shadow and an icon, like the callouts (D095).
+- The bars and the texts use one grid of 3 CSS pixels. Low HP and an empty nitro bar are red, and a ready power is yellow.
+- The dev moved them from the top left to the bottom right.
+- The results still show the KOs of each truck.
+
+**Look at it again when:** the map and the speedometer get a new look.

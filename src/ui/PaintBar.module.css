@@ -1,0 +1,23 @@
+.shadow {
+  fill: var(--violet-1);
+}
+
+.ink {
+  fill: var(--ink-0);
+}
+
+.track {
+  fill: var(--track, var(--navy-1));
+}
+
+.light {
+  fill: var(--light);
+}
+
+.main {
+  fill: var(--main);
+}
+
+.dark {
+  fill: var(--dark);
+}

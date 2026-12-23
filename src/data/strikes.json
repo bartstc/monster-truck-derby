@@ -1,0 +1,120 @@
+{
+  "starsByDamageShare": { "1": 0.04, "2": 0.1, "3": 0.2 },
+  "upgradeWindowTicks": 75,
+  "sameTargetCooldownTicks": 60,
+  "doubleWreckTicks": 240,
+  "tBoneDegrees": 25,
+  "headOnMinSpeed": 8,
+  "thrownMinSpeed": 6,
+  "flipDegrees": 330,
+  "doubleFlipDegrees": 720,
+  "callout": {
+    "1": {
+      "inTicks": 12,
+      "holdTicks": 50,
+      "outTicks": 8,
+      "shakePx": 2,
+      "hitStopFrames": 0
+    },
+    "2": {
+      "inTicks": 20,
+      "holdTicks": 65,
+      "outTicks": 10,
+      "shakePx": 4,
+      "hitStopFrames": 2
+    },
+    "3": {
+      "inTicks": 36,
+      "holdTicks": 80,
+      "outTicks": 12,
+      "shakePx": 7,
+      "hitStopFrames": 4
+    }
+  },
+  "strikes": {
+    "doubleWreck": {
+      "label": "Double Wreck",
+      "priority": 12,
+      "minStars": 3,
+      "maxStars": 3,
+      "crown": true
+    },
+    "wrecked": {
+      "label": "Wrecked!",
+      "priority": 11,
+      "minStars": 3,
+      "maxStars": 3,
+      "crown": true
+    },
+    "doubleFlip": {
+      "label": "Double Flip",
+      "priority": 10,
+      "minStars": 3,
+      "maxStars": 3,
+      "crown": false
+    },
+    "crushed": {
+      "label": "Crushed",
+      "priority": 9,
+      "minStars": 2,
+      "maxStars": 3,
+      "crown": false
+    },
+    "domino": {
+      "label": "Domino",
+      "priority": 8,
+      "minStars": 2,
+      "maxStars": 3,
+      "crown": false
+    },
+    "flip": {
+      "label": "Flip",
+      "priority": 7,
+      "minStars": 2,
+      "maxStars": 3,
+      "crown": false
+    },
+    "splat": {
+      "label": "Splat",
+      "priority": 6,
+      "minStars": 2,
+      "maxStars": 3,
+      "crown": false
+    },
+    "powerHit": {
+      "label": "Power Hit",
+      "priority": 5,
+      "minStars": 2,
+      "maxStars": 3,
+      "crown": false
+    },
+    "airMail": {
+      "label": "Air Mail",
+      "priority": 4,
+      "minStars": 1,
+      "maxStars": 3,
+      "crown": false
+    },
+    "tBone": {
+      "label": "T-Bone",
+      "priority": 3,
+      "minStars": 1,
+      "maxStars": 3,
+      "crown": false
+    },
+    "headOn": {
+      "label": "Head-On",
+      "priority": 2,
+      "minStars": 1,
+      "maxStars": 3,
+      "crown": false
+    },
+    "slam": {
+      "label": "Slam",
+      "priority": 1,
+      "minStars": 1,
+      "maxStars": 3,
+      "crown": false
+    }
+  }
+}

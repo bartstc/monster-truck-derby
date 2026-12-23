@@ -12,10 +12,12 @@ import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import renderData from "@/data/render.json";
+import strikeData from "@/data/strikes.json";
 import truckSoundsData from "@/data/truck-sounds.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
 import { type ArenaScene, Renderer } from "@/render/renderer";
+import { StrikePaint } from "@/render/strike-paint";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
@@ -44,6 +46,7 @@ import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
 import { isLooping, loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
+import { StrikeTracker } from "./strikes";
 import { TRUCK_TYPES } from "./truck-types";
 
 const PLAYER_ID = 1;
@@ -65,6 +68,7 @@ export class Game {
   private readonly combatTuning = structuredClone(combatData);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
+  private readonly strikeTuning = structuredClone(strikeData);
   private readonly weather = createWeather(
     DEFAULT_WEATHER,
     useSetupStore.getState().arenaId
@@ -77,6 +81,7 @@ export class Game {
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
+  private readonly strikePaint: StrikePaint;
   private readonly engineSound: EngineSound;
   private readonly impactSound: ImpactSound;
   private readonly truckSounds: TruckSounds;
@@ -104,6 +109,7 @@ export class Game {
   private commands: readonly InputCommand[] = [this.command];
   private sim: Sim | null = null;
   private bots: Bots | null = null;
+  private strikes: StrikeTracker | null = null;
   /** The statistics of the results, with the same index as the trucks. */
   private kos: number[] = [];
   private crushes: number[] = [];
@@ -122,6 +128,12 @@ export class Game {
       ...this.renderTuning,
       ...this.weather,
     });
+    // After the renderer, because its canvas must be above the scene.
+    this.strikePaint = new StrikePaint(
+      container,
+      this.scene.palette.ramps,
+      this.strikeTuning
+    );
     this.engineSound = new EngineSound(
       this.truckTunings.junkburner,
       this.soundTuning
@@ -156,6 +168,7 @@ export class Game {
     for (const sound of Object.values(this.strikeSounds)) sound.dispose();
     this.burningSound?.dispose();
     this.engineSound.dispose();
+    this.strikePaint.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
   }
@@ -206,6 +219,13 @@ export class Game {
       truckCount: ids.length,
     });
     this.commands = [this.command, ...this.bots.commands];
+    this.strikes = new StrikeTracker(
+      this.strikeTuning,
+      PLAYER_ID,
+      this.truckTunings[typeOf(0)],
+      ids.length
+    );
+    this.strikePaint.clear();
     this.kos = ids.map(() => 0);
     this.crushes = ids.map(() => 0);
     this.damage = ids.map(() => 0);
@@ -265,6 +285,7 @@ export class Game {
         combat: this.combatTuning,
         camera: this.cameraTuning,
         render: this.renderTuning,
+        strikes: this.strikeTuning,
         floor: this.scene.props.floor,
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
@@ -294,6 +315,7 @@ export class Game {
       this.count(event, tick);
       this.react(event, tick);
     }
+    this.strike();
     this.plowEnds();
     this.ballWarning();
     this.bladesEnd();
@@ -313,7 +335,6 @@ export class Game {
         hp: player.hp,
         maxHp: player.maxHp,
         banner: this.banner(tick),
-        kos: this.kos[PLAYER_ID - 1],
         boost: player.boostMeter,
         shield: Math.ceil(player.shieldTicks * DT),
         speed: Math.abs(player.speed),
@@ -383,6 +404,8 @@ export class Game {
   private finish(): void {
     if (!this.sim) return;
     this.finished = true;
+    // The tick stops now, so a callout would stay on the screen.
+    this.strikePaint.clear();
     const winner = winnerOf(this.sim.curr);
     const nameOf = (id: number): string =>
       id === PLAYER_ID ? "You" : `Bot ${id - 1}`;
@@ -630,6 +653,26 @@ export class Game {
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
   }
 
+  /** The callout, the shake and the hitstop of a strike of the player. They are only presentation. */
+  private strike(): void {
+    if (!this.sim || !this.strikes) return;
+    const { prev, curr, events } = this.sim;
+    const strike = this.strikes.update(prev, curr, events);
+    if (!strike) return;
+    const { id, stars } = strike;
+    this.strikePaint.show(this.strikeTuning.strikes[id], stars, curr.tick);
+    // A cut is small and occurs often, so it has no shake and no hitstop (D093).
+    const { blades } = this.truckTunings[curr.trucks[PLAYER_ID - 1].type];
+    if (id === "powerHit" && blades) return;
+    const { shakePx, hitStopFrames } = this.strikeTuning.callout[stars];
+    this.renderer.shake(shakePx);
+    // The hit itself can have a longer hitstop. Then that one stays.
+    this.hitstopUntilMs = Math.max(
+      this.hitstopUntilMs,
+      this.nowMs + hitStopFrames * DT * 1000
+    );
+  }
+
   private wasLooping = false;
   private wasCooling = false;
 
@@ -672,6 +715,7 @@ export class Game {
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
+    this.strikePaint.draw(this.sim.curr.tick);
     this.debugTools?.endDraw();
   };
 }
