@@ -7,12 +7,12 @@ import {
   type SimState,
   type TrailState,
   type TruckState,
-  type Vec3,
 } from "../types";
 import { type Truck, type TruckTuning } from "../vehicle/truck";
 
 import { canCharge } from "./full-send";
 import { applyFire, igniteTrucks } from "./ignite";
+import { inRange, push } from "./push";
 import { stopDash } from "./sting";
 
 const ticks = (seconds: number): number => Math.round(seconds / DT);
@@ -143,17 +143,6 @@ const slow = (state: TruckState, share: number, seconds: number): void => {
   if (t > state.slowTicks) state.slowTicks = t;
 };
 
-export const inRange = (
-  a: Readonly<TruckState>,
-  x: number,
-  z: number,
-  radius: number
-): boolean => {
-  const dx = a.pos.x - x;
-  const dz = a.pos.z - z;
-  return dx * dx + dz * dz <= radius * radius;
-};
-
 /** A hit of a loaded Thunder truck releases the lightning at the target. */
 const releaseThunder = (
   trucks: readonly Truck[],
@@ -180,28 +169,6 @@ const releaseThunder = (
     pos: { ...pos },
     radius: thunder.radius,
   });
-};
-
-/** The scratch vector of a push. */
-const impulse: Vec3 = { x: 0, y: 0, z: 0 };
-
-/** Gives `truck` the speed `speed` away from the point (x, z), and a little up. */
-export const push = (
-  { state, body }: Truck,
-  x: number,
-  z: number,
-  speed: number,
-  upShare: number
-): void => {
-  const dx = state.pos.x - x;
-  const dz = state.pos.z - z;
-  const distance = Math.sqrt(dx * dx + dz * dz);
-  if (distance === 0) return;
-  const scale = (speed * body.mass()) / distance;
-  impulse.x = dx * scale;
-  impulse.y = speed * upShare * body.mass();
-  impulse.z = dz * scale;
-  body.applyImpulse(impulse, true);
 };
 
 /** A hit of a loaded Mammoth pushes the target away from the attacker, and the trucks near the target away from it. */

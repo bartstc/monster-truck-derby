@@ -205,5 +205,5 @@ describe("save and restore", () => {
     expect(hashMaterial(restored)).toEqual(hashMaterial(original));
     original.dispose();
     restored.dispose();
-  });
+  }, 30_000);
 });

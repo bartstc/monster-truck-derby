@@ -1,7 +1,7 @@
 import { type SimEvent } from "../types";
 import { type Truck } from "../vehicle/truck";
 
-import { inRange, push } from "./update-powers";
+import { inRange, push } from "./push";
 import { driveWarning, isActive } from "./warned-power";
 
 /**

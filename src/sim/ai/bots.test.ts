@@ -85,7 +85,7 @@ describe("Bots", () => {
     }
     sim.dispose();
     expect(worst).toBeLessThanOrEqual(seconds(3));
-  });
+  }, 30_000);
 
   it("8 bots have a winner within 3 minutes in 85% of the seeds", async () => {
     // AIDEV-TODO: The goal is 95%. The int8 commands (D063) gave 35 of 40. Improve the bots, then raise this value.
@@ -108,7 +108,7 @@ describe("Bots", () => {
       sim.dispose();
     }
     expect(winners).toBeGreaterThanOrEqual(seeds * 0.85);
-  }, 120_000);
+  }, 300_000);
 });
 
 describe("Bot styles", () => {

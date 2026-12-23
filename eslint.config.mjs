@@ -43,7 +43,14 @@ const noTestsDirectoryRule = [
 
 export default defineConfig(
   {
-    ignores: ["**/dist", "**/reports/**", "**/coverage/**"],
+    // The nitro script and the voices lab are tools for the sound assets. No tsconfig includes them.
+    ignores: [
+      "**/dist",
+      "**/reports/**",
+      "**/coverage/**",
+      "specs/**",
+      "scripts/render-nitro-layers.mjs",
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
