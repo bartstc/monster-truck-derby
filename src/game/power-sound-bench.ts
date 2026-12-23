@@ -15,6 +15,7 @@ import {
   POWER_SOUNDS,
   type PowerSoundSpec,
 } from "./power-sounds";
+import { getMixer } from "./session-mixer";
 import { TRUCK_TYPES } from "./truck-types";
 
 /** The time of the loop in the full sequence, in s. A shorter power plays its full time. */
@@ -28,12 +29,16 @@ const STRIKE_CRASH_IMPULSE = 60000;
  */
 // AIDEV-NOTE: Dev only. A truck change renders the takes of its power again, so the change can take some 100 ms.
 export class PowerSoundBench {
+  private readonly bus = getMixer().createSfxBus();
   private readonly engine = new EngineSound(
+    this.bus.context,
+    this.bus.input,
     TRUCK_TYPES.junkburner,
     structuredClone(engineSoundData)
   );
   private readonly impact = new ImpactSound(
-    this.engine.context,
+    this.bus.context,
+    this.bus.input,
     structuredClone(impactSoundData)
   );
   private type = "";
@@ -67,6 +72,7 @@ export class PowerSoundBench {
   dispose(): void {
     this.clear();
     this.engine.dispose();
+    this.bus.dispose();
   }
 
   private select(type: string): void {
@@ -79,10 +85,15 @@ export class PowerSoundBench {
     this.power = power;
     this.seconds = loopSecondsOf(tuning);
     const recipe = power.recipe(this.seconds);
-    this.sound = new PowerSound(this.engine.context, recipe);
+    this.sound = new PowerSound(this.bus.context, this.bus.input, recipe);
     if (tuning.ignite) {
       this.burnSeconds = tuning.ignite.burnSeconds;
-      this.burning = new BurningSound(this.engine.context, burningSoundData, 1);
+      this.burning = new BurningSound(
+        this.bus.context,
+        this.bus.input,
+        burningSoundData,
+        1
+      );
     }
     this.disposePanel = createPowerSoundBenchPanel({
       title: `Power sound bench: ${type} (${id})`,

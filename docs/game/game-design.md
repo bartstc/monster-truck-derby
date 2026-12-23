@@ -51,6 +51,10 @@ survives 4–7 large hits. The physics values are in [physics.md](./physics.md).
 | Flip                     | R (cooldown of 3 s) |
 | Pause                    | Esc                 |
 
+**Pause.** Esc opens and closes the pause menu: Resume, Restart, the volume of the effects, and Quit to garage. The match
+also pauses when the window loses the focus or the tab is hidden. It does not continue by itself. The sim makes no steps in a
+pause (D097).
+
 Use `KeyboardEvent.code`, so that the keys do not depend on the language of the keyboard. The bindings are data.
 
 ## Camera in a Match

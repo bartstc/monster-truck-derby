@@ -100,6 +100,7 @@ export class TruckSounds {
 
   constructor(
     private readonly context: AudioContext,
+    destination: AudioNode,
     private readonly tuning: TruckSoundsTuning
   ) {
     this.output = new GainNode(context, { gain: tuning.volume });
@@ -113,7 +114,7 @@ export class TruckSounds {
           release: 0.1,
         })
       )
-      .connect(context.destination);
+      .connect(destination);
     for (const pad of Object.values(tuning.sounds)) {
       for (const layer of pad.layers) {
         for (const url of layer.urls) this.load(url);

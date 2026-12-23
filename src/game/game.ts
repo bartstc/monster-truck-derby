@@ -37,6 +37,7 @@ import {
 import { type TruckTuning } from "@/sim/vehicle/truck";
 import { useHudStore } from "@/ui/stores/hud-store";
 import { MAP_FIELDS, useMapStore } from "@/ui/stores/map-store";
+import { usePauseStore } from "@/ui/stores/pause-store";
 import { type ResultRow, useResultsStore } from "@/ui/stores/results-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
@@ -46,6 +47,8 @@ import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
 import { isLooping, loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
+import { getMixer } from "./session-mixer";
+import { getMusic, musicTuning } from "./session-music";
 import { StrikeTracker } from "./strikes";
 import { TRUCK_TYPES } from "./truck-types";
 
@@ -82,6 +85,10 @@ export class Game {
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
   private readonly strikePaint: StrikePaint;
+  /** All sounds of this match go here. */
+  private readonly bus = getMixer().createSfxBus();
+  private readonly music = getMusic();
+  private readonly musicState = { alive: 0, startCount: 0, health: 1 };
   private readonly engineSound: EngineSound;
   private readonly impactSound: ImpactSound;
   private readonly truckSounds: TruckSounds;
@@ -122,6 +129,7 @@ export class Game {
   private frameId = 0;
   private lastFrameMs: number | null = null;
   private disposed = false;
+  private readonly unsubscribePause: () => void;
 
   constructor(container: HTMLElement) {
     this.renderer = new Renderer(container, this.scene, this.cameraTuning, {
@@ -134,22 +142,29 @@ export class Game {
       this.scene.palette.ramps,
       this.strikeTuning
     );
+    const { context, input } = this.bus;
     this.engineSound = new EngineSound(
+      context,
+      input,
       this.truckTunings.junkburner,
       this.soundTuning
     );
-    this.impactSound = new ImpactSound(
-      this.engineSound.context,
-      this.impactTuning
-    );
-    this.truckSounds = new TruckSounds(
-      this.engineSound.context,
-      this.truckSoundsTuning
-    );
+    this.impactSound = new ImpactSound(context, input, this.impactTuning);
+    this.truckSounds = new TruckSounds(context, input, this.truckSoundsTuning);
+    this.unsubscribePause = usePauseStore.subscribe(({ paused }) => {
+      this.keyboard.setEnabled(!paused);
+      this.bus.setPaused(paused);
+      this.music.setPaused(paused);
+    });
+    // The capture phase, because lil-gui stops the key events when its panel has the focus.
+    window.addEventListener("keydown", this.onPauseKey, true);
+    window.addEventListener("blur", this.pause);
+    document.addEventListener("visibilitychange", this.onVisibility);
   }
 
   /** Loads the physics, and then starts the loop. Does nothing after `dispose()`. */
   async start(): Promise<void> {
+    this.music.load("arena").catch(console.error);
     await this.respawn();
     await this.loadDebugTools();
     if (this.disposed) return;
@@ -161,6 +176,14 @@ export class Game {
     if (this.disposed) return;
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
+    window.removeEventListener("keydown", this.onPauseKey, true);
+    window.removeEventListener("blur", this.pause);
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    this.unsubscribePause();
+    this.music.stop();
+    // The next track must not start with the sound of the pause.
+    this.music.setPaused(false);
+    usePauseStore.getState().setPaused(false);
     this.keyboard.dispose();
     this.debugTools?.dispose();
     this.truckSounds.dispose();
@@ -168,10 +191,25 @@ export class Game {
     for (const sound of Object.values(this.strikeSounds)) sound.dispose();
     this.burningSound?.dispose();
     this.engineSound.dispose();
+    this.bus.dispose();
     this.strikePaint.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
   }
+
+  private readonly onPauseKey = ({ code, repeat }: KeyboardEvent): void => {
+    if (repeat || !keyBindings.pause.includes(code)) return;
+    const { paused, setPaused } = usePauseStore.getState();
+    setPaused(!paused);
+  };
+
+  private readonly pause = (): void => {
+    usePauseStore.getState().setPaused(true);
+  };
+
+  private readonly onVisibility = (): void => {
+    if (document.hidden) this.pause();
+  };
 
   /** Starts a new sim with the current tuning. */
   private async respawn(): Promise<void> {
@@ -208,6 +246,7 @@ export class Game {
     }
     this.sim?.dispose();
     this.sim = sim;
+    this.music.startArena().catch(console.error);
     this.loadPowerSounds(sim.curr.trucks);
     const ids = sim.curr.trucks.map((t) => t.id);
     const botIds = ids.filter((id) => id !== PLAYER_ID);
@@ -290,6 +329,10 @@ export class Game {
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
         truckSounds: this.truckSoundsTuning,
+        musicMix: musicTuning.mix,
+        musicLevels: musicTuning.levels,
+        musicIntensity: musicTuning.intensity,
+        musicFades: musicTuning.fades,
         ai: this.aiTuning,
       },
       weather: this.weather,
@@ -342,8 +385,19 @@ export class Game {
         powerMeter: this.powerMeter(player),
       });
       this.writeMap();
+      this.updateMusic(this.sim.curr.trucks);
     }
   };
+
+  /** The music follows the match, but it never changes the match. */
+  private updateMusic(trucks: readonly Readonly<TruckState>[]): void {
+    let alive = 0;
+    for (const truck of trucks) if (truck.hp > 0) alive += 1;
+    this.musicState.alive = alive;
+    this.musicState.startCount = trucks.length;
+    this.musicState.health = trucks[0].hp / trucks[0].maxHp;
+    this.music.update(this.musicState);
+  }
 
   /** Changes the array of the map store in place, and then increases its version. */
   private writeMap(): void {
@@ -448,7 +502,7 @@ export class Game {
     // A new match must not play the end sounds of the previous one.
     this.wasLooping = false;
     this.wasCooling = false;
-    const { context } = this.engineSound;
+    const { context, input } = this.bus;
     for (const truck of trucks) {
       const tuning = this.truckTunings[truck.type];
       const power = powerOf(tuning);
@@ -457,7 +511,7 @@ export class Game {
       if (truck.id === PLAYER_ID && this.playerLoop?.type !== truck.type) {
         this.playerLoop?.sound.dispose();
         const takes = { ...recipe.takes, strike: 0 };
-        const sound = new PowerSound(context, { ...recipe, takes });
+        const sound = new PowerSound(context, input, { ...recipe, takes });
         this.playerLoop = { type: truck.type, sound };
       }
       if (
@@ -465,7 +519,7 @@ export class Game {
         !this.strikeSounds[power]
       ) {
         const takes = { ...recipe.takes, loop: 0 };
-        this.strikeSounds[power] = new PowerSound(context, {
+        this.strikeSounds[power] = new PowerSound(context, input, {
           ...recipe,
           takes,
         });
@@ -473,7 +527,7 @@ export class Game {
     }
     this.burningSound?.dispose();
     this.burningSound = trucks.some((t) => this.truckTunings[t.type].ignite)
-      ? new BurningSound(context, burningSoundData, trucks.length)
+      ? new BurningSound(context, input, burningSoundData, trucks.length)
       : null;
   }
 
@@ -642,6 +696,7 @@ export class Game {
     const pair = Math.min(event.a, event.b) * 1024 + Math.max(event.a, event.b);
     const distance = this.playerDistance(event.pos);
     this.impactSound.hit(pair, event.impulse, distance, muted);
+    this.music.hit(distance);
     this.spikesHit(event.b, distance, muted);
     if (!event.crush) this.shatter(event, distance, muted, tick);
     if (event.a === PLAYER_ID) this.cryoPunch(event.dmg);
@@ -681,9 +736,15 @@ export class Game {
     if (!this.sim) return;
 
     this.nowMs = nowMs;
-    const deltaSeconds = (nowMs - (this.lastFrameMs ?? nowMs)) / 1000;
+    // AIDEV-NOTE: A pause makes no sim step, so it cannot change the match. The drawing continues for a resize.
+    const { paused } = usePauseStore.getState();
+    const deltaSeconds = paused
+      ? 0
+      : (nowMs - (this.lastFrameMs ?? nowMs)) / 1000;
     this.lastFrameMs = nowMs;
-    const alpha = this.clock.advance(nowMs, this.step);
+    const alpha = paused
+      ? this.clock.hold()
+      : this.clock.advance(nowMs, this.step);
     this.debugTools?.update(this.sim);
     const [prevTruck] = this.sim.prev.trucks;
     const [truck] = this.sim.curr.trucks;

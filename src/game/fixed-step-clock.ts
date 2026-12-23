@@ -21,4 +21,10 @@ export class FixedStepClock {
 
     return this.accumulator / DT;
   }
+
+  /** Call it in place of `advance` in a pause. The time of the pause then causes no steps. */
+  hold(): number {
+    this.last = null;
+    return this.accumulator / DT;
+  }
 }

@@ -1264,3 +1264,45 @@ are only presentation.
 - The results still show the KOs of each truck.
 
 **Look at it again when:** the map and the speedometer get a new look.
+
+## D097 — One audio context for the page, sound settings, and a pause
+
+2026-12-23 · Accepted
+
+**Why:** the music needs a context that lives longer than a match, a volume of its own, and a pause.
+
+- `Mixer` has the only `AudioContext`. Before, each match created one and closed it. Each match now has its own bus.
+- A pause makes the bus of the match silent. It does not suspend the context, because the music must continue in a pause.
+- There are two volumes, music and effects, and one mute for everything. Both have a slider.
+- A pause calls no `sim.step`. Thus `InputCommand`, the replay and the hashes do not change.
+- The keys of the truck do nothing in a pause, so that the keyboard can control the menu.
+
+**Rejected:** a separate context for the music, because one gain could then not mute everything. More sliders (engine,
+announcer), because nobody needs them yet.
+
+**Look at it again when:** the online mode starts, because Esc cannot stop a match with other players.
+
+## D098 — A CC0 metal track for the arena music
+
+2026-12-23 · Accepted
+
+**Why:** the dev asked for music from `specs/music.md`, and then approved this track.
+
+- "Boss Battle #9 [Metal]" by nene has an opening and a loop, so it needs no edit of the music.
+- It has no stems. Thus the intensity of the match changes the brightness and the volume, not the instruments.
+- The sim does not know the music.
+
+**Rejected:** original music from a script, with four layers. The dev heard it and found it too artificial.
+
+**Look at it again when:** the dev finds a better track or one with stems.
+
+## D099 — A second track for the menu, and the arena track starts with the countdown
+
+2026-12-23 · Accepted
+
+**Why:** the dev asked for a different track in the menu, and for arena music from the start of the match.
+
+- "Funked Up" by Joth is CC0 and loops without an edit. Its author describes it as music for a garage before a race.
+- The slow funk (87 BPM) is a clear contrast to the metal of the arena.
+
+**Alternatives:** "Unchained Destiny [Rock]" by nene and "Rock Theme 3" by Umplix. Both are CC0.

@@ -66,6 +66,7 @@ export class PowerSound {
 
   constructor(
     private readonly context: AudioContext,
+    destination: AudioNode,
     private readonly recipe: PowerRecipe
   ) {
     const rate = context.sampleRate;
@@ -105,7 +106,7 @@ export class PowerSound {
           release: 0.1,
         })
       )
-      .connect(context.destination);
+      .connect(destination);
   }
 
   /** Call it one time for each frame. `active` is true while the power of the player is loaded or active. */

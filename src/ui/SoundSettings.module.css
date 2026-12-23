@@ -1,0 +1,49 @@
+.settings {
+  display: grid;
+  gap: 8px;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 2px solid var(--cyan-1);
+  background: var(--ink-0);
+  color: var(--cyan-2);
+  text-transform: uppercase;
+}
+
+.volume input {
+  flex: 1;
+  height: 8px;
+  margin: 0;
+  background: var(--violet-1);
+  appearance: none;
+  cursor: pointer;
+}
+
+/* A browser ignores a full rule with an unknown selector, so the two thumbs need two rules. */
+.volume input::-webkit-slider-thumb {
+  width: 12px;
+  height: 20px;
+  background: var(--cyan-2);
+  appearance: none;
+}
+
+.volume input::-moz-range-thumb {
+  width: 12px;
+  height: 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cyan-2);
+}
+
+.volume:hover,
+.volume:focus-within {
+  border-color: var(--magenta-1);
+}
+
+.volume input:focus-visible {
+  outline: none;
+}

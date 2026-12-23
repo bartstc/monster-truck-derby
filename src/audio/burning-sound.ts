@@ -22,6 +22,7 @@ export class BurningSound {
 
   constructor(
     private readonly context: AudioContext,
+    destination: AudioNode,
     private readonly tuning: Readonly<BurningSoundTuning>,
     count: number
   ) {
@@ -44,7 +45,7 @@ export class BurningSound {
     this.voices = Array.from({ length: count }, (_, i) => {
       const gain = new GainNode(context, { gain: 0 });
       const source = new AudioBufferSourceNode(context, { buffer, loop: true });
-      source.connect(gain).connect(context.destination);
+      source.connect(gain).connect(destination);
       source.start(0, (seconds * i) / count);
       this.sources.push(source);
       return { gain, level: 0 };

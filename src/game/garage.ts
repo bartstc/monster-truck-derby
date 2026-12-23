@@ -17,6 +17,7 @@ import { useSetupStore } from "@/ui/stores/setup-store";
 
 import { createArenaScene } from "./arenas";
 import type { PowerSoundBench } from "./power-sound-bench";
+import { getMusic } from "./session-music";
 import { TRUCK_TYPES } from "./truck-types";
 
 /** The demo of Full Send: the time of the overspeed, and the time in which the power is ready. */
@@ -97,6 +98,8 @@ export class Garage {
     window.addEventListener("contextmenu", this.onContextMenu);
     this.frameId = requestAnimationFrame(this.frame);
     this.loadBench();
+    // AIDEV-NOTE: `dispose()` does not stop the music. A new arena makes a new garage, and the track continues.
+    getMusic().startMenu().catch(console.error);
   }
 
   dispose(): void {
