@@ -1,8 +1,11 @@
+import obstacles from "@/data/obstacles.json";
+
 import { type ArenaData } from "../arena";
 import { DT } from "../constants";
 import { forwardOf, leftOf } from "../math/vec";
 import { nextRandom, type RngState } from "../rng";
 import {
+  type BarrelState,
   type EntityId,
   type InputCommand,
   type SimEvent,
@@ -21,6 +24,27 @@ export interface DifficultyTuning {
   humanBias: number;
   /** At most `maxOnHuman` bots target the human at the same time. */
   capOnHuman: boolean;
+  /** The chance that a bot looks for a target to push into a trap. It tries again at each target selection. */
+  trapPushChance: number;
+}
+
+/** How a truck type fights. A type without a style uses only the common rules. */
+export interface BotStyle {
+  /** Replaces the common power rule. `clearPath`: no wall or obstacle is between the bot and its target. */
+  power?: { maxDistance: number; minCos: number; clearPath: boolean };
+  /** Uses the power to drive away from an enemy that comes from the side or the rear, if the front is free. */
+  escape?: {
+    maxDistance: number;
+    minClosingSpeed: number;
+    /** The enemy is not in front: the cosine of its angle is below this value. */
+    maxCos: number;
+    /** The free length in front, in m. */
+    freeLength: number;
+  };
+  /** Farther than `minDistance` m, aims `sideDistance` m beside a moving target, to hit its side. */
+  flank?: { minDistance: number; minSpeed: number; sideDistance: number };
+  /** While its power is active, the bot does not reverse after a hit. It stays near its target. */
+  stayClose?: boolean;
 }
 
 export interface AiTuning {
@@ -36,8 +60,8 @@ export interface AiTuning {
   power: { maxDistance: number; minCos: number };
   /** These types use their power when any enemy is near and comes nearer, on each side. */
   guard: { types: string[]; maxDistance: number; minClosingSpeed: number };
-  /** These types use their power when an enemy is nearer than `maxDistance` m, on any side. */
-  swing: { types: string[]; maxDistance: number };
+  /** The same rule as `guard`, with its own values. */
+  swing: { types: string[]; maxDistance: number; minClosingSpeed: number };
   /** These types use their power on an enemy in front. While it is active, they aim `sideDistance` m beside the target. */
   pass: {
     types: string[];
@@ -45,6 +69,8 @@ export interface AiTuning {
     minCos: number;
     sideDistance: number;
   };
+  /** The styles by truck type. */
+  styles: Partial<Record<string, BotStyle>>;
   /** A bot drives to a near powerup that it needs, before it attacks again. */
   pickup: {
     /** In m. */
@@ -54,6 +80,20 @@ export interface AiTuning {
     /** A bot below this nitro wants a boost. */
     boostShare: number;
   };
+  /** A bot prefers a target that it can push into a fire pit, a spike wall or a barrel. */
+  trapPush: {
+    /** The trap is this far behind the target, on the line from the bot, in m. */
+    minMeters: number;
+    maxMeters: number;
+    /** The line can miss the edge of the trap by this distance, in m. */
+    missMeters: number;
+    /** The points that the target gets. */
+    weight: number;
+  };
+  /** Near its target, a bot reverses when a fire pit is this far ahead: `baseMeters` and more for each m/s. */
+  pitBrake: { baseMeters: number; metersPerSpeed: number };
+  /** A bot steers around a barrel that is nearer than this to its line, in m. */
+  barrelClearance: number;
   ram: {
     distance: number;
     maxSteerStep: number;
@@ -85,6 +125,10 @@ interface BotMemory {
   lastAttacker: EntityId;
   attackedTick: number;
   willBoost: boolean;
+  /** The bot looks for a target in front of a trap. */
+  wantsTrap: boolean;
+  /** The current target is in front of a trap, and the bot pushes it there. */
+  push: boolean;
   noise: number;
   steer: number;
 }
@@ -103,6 +147,8 @@ export interface BotsOptions {
 const FIELDS = 5;
 const COS_30 = 0.8660254;
 const SIN_30 = 0.5;
+/** The distance between two test points of a path, in m. */
+const PATH_STEP = 3;
 
 const ticks = (seconds: number): number => Math.round(seconds / DT);
 const clamp = (v: number, min: number, max: number): number =>
@@ -119,9 +165,24 @@ interface Zone {
 /** A truck drives over a lower block, for example a curb. In meters. */
 const LOW_BLOCK = 0.3;
 
-const createZones = ({ blocks, crusher }: ArenaData): readonly Zone[] => [
+/** An arena without this trap. */
+const NO_TRAPS: readonly never[] = [];
+
+const BARREL_RADIUS = obstacles.traps.barrel.radius;
+
+const createZones = ({
+  blocks,
+  crusher,
+  pits = [],
+}: ArenaData): readonly Zone[] => [
   ...blocks.filter((b) => b.halfHeight * 2 > LOW_BLOCK),
   ...(crusher ? [crusher] : []),
+  ...pits.map(({ x, z, radius }) => ({
+    x,
+    z,
+    halfWidth: radius,
+    halfLength: radius,
+  })),
 ];
 
 const forward: Vec3 = { x: 0, y: 0, z: 0 };
@@ -166,6 +227,8 @@ export class Bots {
       lastAttacker: 0,
       attackedTick: -1e9,
       willBoost: false,
+      wantsTrap: false,
+      push: false,
       noise: 0,
       steer: 0,
     }));
@@ -185,7 +248,7 @@ export class Bots {
   /** Call it one time before each `sim.step()`, with the state and the events of the last tick. */
   think(state: Readonly<SimState>, events: readonly SimEvent[]): void {
     this.observe(state);
-    for (const event of events) this.remember(event, state.tick);
+    for (const event of events) this.remember(event, state);
     // Ascending ids, because `ids` comes in spawn order.
     for (let i = 0; i < this.memories.length; i++) {
       const command = this.commands[i];
@@ -200,7 +263,13 @@ export class Bots {
       } else if (swing.types.includes(self.type)) {
         command.power =
           self.hp > 0 &&
-          this.enemyNear(state, self, swing.maxDistance, -Infinity);
+          this.enemyNear(state, self, swing.maxDistance, swing.minClosingSpeed);
+      }
+      const escape = this.tuning.styles[self.type]?.escape;
+      if (escape && this.mustEscape(state, self, escape)) {
+        command.power = true;
+        command.throttle = 1;
+        this.enter(this.memories[i], "charge");
       }
     }
   }
@@ -224,12 +293,16 @@ export class Bots {
     return (old % this.ringSize) * this.frame + index * FIELDS;
   }
 
-  /** An enemy is nearer than `maxDistance` m and comes nearer with more than `minClosingSpeed` m/s. */
+  /**
+   * An enemy is nearer than `maxDistance` m and comes nearer with more than `minClosingSpeed` m/s. With `maxCos`, only
+   * an enemy that is not in front counts, and `forward` must hold the direction of the bot.
+   */
   private enemyNear(
     state: Readonly<SimState>,
     self: Readonly<TruckState>,
     maxDistance: number,
-    minClosingSpeed: number
+    minClosingSpeed: number,
+    maxCos = Infinity
   ): boolean {
     for (let i = 0; i < state.trucks.length; i++) {
       const o = this.seen(state.tick, i);
@@ -238,6 +311,7 @@ export class Bots {
       const dz = this.ring[o + 1] - self.pos.z;
       const dist = Math.sqrt(dx * dx + dz * dz);
       if (dist === 0 || dist > maxDistance) continue;
+      if ((dx * forward.x + dz * forward.z) / dist > maxCos) continue;
       const vx = self.vel.x - this.ring[o + 2];
       const vz = self.vel.z - this.ring[o + 3];
       if ((dx * vx + dz * vz) / dist > minClosingSpeed) return true;
@@ -245,7 +319,36 @@ export class Bots {
     return false;
   }
 
-  private remember(event: Readonly<SimEvent>, tick: number): void {
+  /** The power is ready, the front is free, and an enemy comes from the side or the rear. */
+  private mustEscape(
+    state: Readonly<SimState>,
+    self: Readonly<TruckState>,
+    escape: NonNullable<BotStyle["escape"]>
+  ): boolean {
+    if (self.hp <= 0 || self.powerCooldownTicks > 0) return false;
+    if (self.selfRightPhase !== "idle") return false;
+    forwardOf(self.rot, forward);
+    const { maxDistance, minClosingSpeed, maxCos, freeLength } = escape;
+    if (!this.pathIsClear(self.pos, forward.x, forward.z, freeLength)) {
+      return false;
+    }
+    return this.enemyNear(state, self, maxDistance, minClosingSpeed, maxCos);
+  }
+
+  /** Tests points on a line against the walls and the static obstacles. `dirX` and `dirZ` have the length 1. */
+  private pathIsClear(
+    pos: Readonly<Vec3>,
+    dirX: number,
+    dirZ: number,
+    length: number
+  ): boolean {
+    for (let d = PATH_STEP; d < length; d += PATH_STEP) {
+      if (this.blocked(pos, dirX * d, dirZ * d)) return false;
+    }
+    return !this.blocked(pos, dirX * length, dirZ * length);
+  }
+
+  private remember(event: Readonly<SimEvent>, state: Readonly<SimState>): void {
     if (event.t !== "hit" && event.t !== "powerHit") return;
     for (const m of this.memories) {
       // Only the target remembers a hit without a contact.
@@ -253,8 +356,13 @@ export class Bots {
       const other = event.a === m.id ? event.b : event.b === m.id ? event.a : 0;
       if (other === 0) continue;
       m.lastAttacker = other;
-      m.attackedTick = tick;
-      if (event.t === "hit" && m.mode === "charge") this.enter(m, "recover");
+      m.attackedTick = state.tick;
+      const self = state.trucks[m.id - 1];
+      const stays =
+        self.powerTicks > 0 && this.tuning.styles[self.type]?.stayClose;
+      if (event.t === "hit" && m.mode === "charge" && !stays) {
+        this.enter(m, "recover");
+      }
     }
   }
 
@@ -332,7 +440,9 @@ export class Bots {
     const { tuning } = this;
     const difficulty = tuning.difficulties[this.options.difficulty];
     if (state.tick % ticks(tuning.retargetSeconds) === m.id % 2) {
+      m.wantsTrap = nextRandom(this.rng) < difficulty.trapPushChance;
       this.selectTarget(m, state, self);
+      m.push = m.target > 0 && this.canPush(m, state, self, m.target);
       m.noise = (nextRandom(this.rng) * 2 - 1) * difficulty.steerNoise;
       m.willBoost = nextRandom(this.rng) < difficulty.boostChance;
     }
@@ -340,12 +450,23 @@ export class Bots {
     const pad = this.wantedPad(state, self);
     if (pad >= 0) {
       const { x, z } = this.arena.pads[pad];
-      out.steer = this.avoidWalls(self, this.steerTo(self, x, z));
+      m.push = false;
+      out.steer = this.avoidBarrels(
+        state.barrels,
+        self,
+        this.avoidWalls(self, this.steerTo(self, x, z)),
+        Infinity
+      );
       m.steer = out.steer;
       return;
     }
     if (m.target === 0) {
-      out.steer = this.avoidWalls(self, 0);
+      out.steer = this.avoidBarrels(
+        state.barrels,
+        self,
+        this.avoidWalls(self, 0),
+        Infinity
+      );
       m.steer = out.steer;
       return;
     }
@@ -362,6 +483,19 @@ export class Bots {
       Math.min(dist / speed, tuning.lead.maxSeconds) * difficulty.lead;
     let dx = dx0 + this.ring[o + 2] * lead;
     let dz = dz0 + this.ring[o + 3] * lead;
+    const style = tuning.styles[self.type];
+    const flank = style?.flank;
+    if (flank && !m.push && dist > flank.minDistance) {
+      const vx = this.ring[o + 2];
+      const vz = this.ring[o + 3];
+      const v = Math.sqrt(vx * vx + vz * vz);
+      if (v > flank.minSpeed) {
+        // The side of the target that is nearer to the bot.
+        const near = dx0 * -vz + dz0 * vx > 0 ? -1 : 1;
+        dx += (-vz / v) * near * flank.sideDistance;
+        dz += (vx / v) * near * flank.sideDistance;
+      }
+    }
     let len = Math.sqrt(dx * dx + dz * dz) || 1;
 
     forwardOf(self.rot, forward);
@@ -405,15 +539,24 @@ export class Bots {
         m.stallTicks = 0;
         this.enter(m, "recover");
       }
+      if (this.mustBrake(self)) this.enter(m, "recover");
       const step = tuning.ram.maxSteerStep;
       steer = clamp(steer, m.steer - step, m.steer + step);
     } else {
-      steer = this.avoidWalls(self, steer);
+      // The trap behind the target must not turn the bot away.
+      steer = this.avoidWalls(self, steer, m.push ? dist : Infinity);
     }
+    steer = this.avoidBarrels(state.barrels, self, steer, dist);
     out.steer = steer;
     m.steer = steer;
-    const { maxDistance, minCos } = passes ? tuning.pass : tuning.power;
-    out.power = dist < maxDistance && cos > minCos;
+    const { maxDistance, minCos } = passes
+      ? tuning.pass
+      : (style?.power ?? tuning.power);
+    out.power =
+      dist < maxDistance &&
+      cos > minCos &&
+      (!style?.power?.clearPath ||
+        this.pathIsClear(self.pos, dx0 / (dist || 1), dz0 / (dist || 1), dist));
     out.boost =
       m.willBoost &&
       cos > tuning.boost.maxCosAngle &&
@@ -506,6 +649,9 @@ export class Bots {
       score += weights.hp * (1 - hp / truck.maxHp);
       if (recent && m.lastAttacker === id) score += weights.attacksMe;
       if (id === humanId) score += weights.human * difficulty.humanBias;
+      if (this.canPush(m, state, self, id)) {
+        score += this.tuning.trapPush.weight;
+      }
       if (id === m.target) currentScore = score;
       if (score > bestScore) {
         bestScore = score;
@@ -518,12 +664,132 @@ export class Bots {
     m.target = keep ? m.target : best;
   }
 
+  /** A trap is behind the truck `id`, on the line from the bot. Only one bot at a time does this to the human. */
+  private canPush(
+    m: Readonly<BotMemory>,
+    state: Readonly<SimState>,
+    self: Readonly<TruckState>,
+    id: EntityId
+  ): boolean {
+    if (!m.wantsTrap) return false;
+    if (id === this.options.humanId) {
+      for (const other of this.memories) {
+        if (other !== m && other.push && other.target === id) return false;
+      }
+    }
+    const o = this.seen(state.tick, id - 1);
+    const x = this.ring[o];
+    const z = this.ring[o + 1];
+    const dx = x - self.pos.x;
+    const dz = z - self.pos.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist === 0) return false;
+    const dirX = dx / dist;
+    const dirZ = dz / dist;
+    const { minMeters, maxMeters, missMeters } = this.tuning.trapPush;
+
+    const { pits = NO_TRAPS, spikes = NO_TRAPS } = this.arena;
+    for (const pit of pits) {
+      const miss = pit.radius + missMeters;
+      if (this.isBehind(pit.x - x, pit.z - z, dirX, dirZ, miss)) return true;
+    }
+    for (const { phase, pos } of state.barrels) {
+      if (phase !== "idle") continue;
+      const miss = BARREL_RADIUS + missMeters;
+      if (this.isBehind(pos.x - x, pos.z - z, dirX, dirZ, miss)) return true;
+    }
+    for (const wall of spikes) {
+      // The speed into the wall gives the damage, so a line along the wall does not count.
+      const into = -(dirX * wall.normalX + dirZ * wall.normalZ);
+      if (into < SIN_30) continue;
+      const gap = (x - wall.x) * wall.normalX + (z - wall.z) * wall.normalZ;
+      const along = gap / into;
+      if (along < minMeters || along > maxMeters) continue;
+      const hitX = x + dirX * along - wall.x;
+      const hitZ = z + dirZ * along - wall.z;
+      const offset = Math.abs(hitX * wall.normalZ - hitZ * wall.normalX);
+      if (offset <= wall.width / 2) return true;
+    }
+    return false;
+  }
+
+  /** `dx` and `dz` go from the target to the trap. */
+  private isBehind(
+    dx: number,
+    dz: number,
+    dirX: number,
+    dirZ: number,
+    miss: number
+  ): boolean {
+    const { minMeters, maxMeters } = this.tuning.trapPush;
+    const along = dx * dirX + dz * dirZ;
+    if (along < minMeters || along > maxMeters) return false;
+    return Math.abs(dx * dirZ - dz * dirX) <= miss;
+  }
+
+  /** A fire pit is directly ahead. `forward` must hold the direction of the bot. */
+  private mustBrake(self: Readonly<TruckState>): boolean {
+    const { pits = NO_TRAPS } = this.arena;
+    if (self.speed <= 0) return false;
+    const { baseMeters, metersPerSpeed } = this.tuning.pitBrake;
+    const length = baseMeters + self.speed * metersPerSpeed;
+    for (const { x, z, radius } of pits) {
+      const dx = x - self.pos.x;
+      const dz = z - self.pos.z;
+      // A bot that is in the fire drives out.
+      if (dx * dx + dz * dz < radius * radius) continue;
+      const aheadX = dx - forward.x * length;
+      const aheadZ = dz - forward.z * length;
+      if (aheadX * aheadX + aheadZ * aheadZ < radius * radius) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Steers around the barrels in front that are nearer than `maxAhead` m. A barrel behind the target does not count.
+   * AIDEV-NOTE: It uses the mean side of all barrels on the line. With only the nearest one, a bot changes its side
+   * between the two barrels of a pair and hits one of them.
+   */
+  private avoidBarrels(
+    barrels: readonly Readonly<BarrelState>[],
+    self: Readonly<TruckState>,
+    steer: number,
+    maxAhead: number
+  ): number {
+    if (barrels.length === 0) return steer;
+    const { wall, barrelClearance } = this.tuning;
+    const probe = wall.baseLength + Math.abs(self.speed) * wall.lengthPerSpeed;
+    const limit = probe < maxAhead ? probe : maxAhead;
+    forwardOf(self.rot, forward);
+    leftOf(self.rot, left);
+    let sides = 0;
+    let found = false;
+    for (const { phase, pos } of barrels) {
+      if (phase === "gone") continue;
+      const dx = pos.x - self.pos.x;
+      const dz = pos.z - self.pos.z;
+      const ahead = dx * forward.x + dz * forward.z;
+      if (ahead <= 0 || ahead > limit) continue;
+      const side = dx * left.x + dz * left.z;
+      if (Math.abs(side) > BARREL_RADIUS + barrelClearance) continue;
+      sides += side;
+      found = true;
+    }
+    if (!found) return steer;
+    return sides >= 0 ? 1 : -1;
+  }
+
   /** Three probes, forward and ±30°, against the walls and the static obstacles of the arena data. */
-  private avoidWalls(self: Readonly<TruckState>, steer: number): number {
+  private avoidWalls(
+    self: Readonly<TruckState>,
+    steer: number,
+    maxLength = Infinity
+  ): number {
     const { wall } = this.tuning;
     forwardOf(self.rot, forward);
     leftOf(self.rot, left);
-    const length = wall.baseLength + Math.abs(self.speed) * wall.lengthPerSpeed;
+    const probe = wall.baseLength + Math.abs(self.speed) * wall.lengthPerSpeed;
+    const length = probe < maxLength ? probe : maxLength;
     const fx = forward.x * COS_30;
     const fz = forward.z * COS_30;
     const lx = left.x * SIN_30;

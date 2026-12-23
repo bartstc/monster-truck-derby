@@ -92,12 +92,6 @@ const STORAGE_KEY = "monster-truck-derby-voice-bench-2";
 const ENGINE_LUFS = -17;
 /** The rise of the rpm share in each of the three gears of the lab, per second. */
 const GEAR_RATES = [0.8, 0.5, 0.32];
-const KEYS: Readonly<Record<string, "gas" | "nitro">> = {
-  KeyW: "gas",
-  KeyN: "nitro",
-  ShiftLeft: "nitro",
-  ShiftRight: "nitro",
-};
 
 interface BenchState {
   choices: Record<string, { engine: number; nitro: number }>;
@@ -164,7 +158,7 @@ export class TruckVoiceBench {
   /** The time that remains in a gear change, in s. */
   private shiftSeconds = 0;
   private lastMs = 0;
-  /** The test of the garage uses the same keys, so the bench is silent during it. */
+  /** The bench is silent during the test of the garage. It has no keys, because only the test reacts to them. */
   private readonly unsubscribeTest = useGarageStore.subscribe(
     ({ testing }) => testing && this.stop()
   );
@@ -179,10 +173,6 @@ export class TruckVoiceBench {
     });
     this.engineGain.connect(this.engineVolume).connect(limiter);
     this.nitroVolume.connect(limiter).connect(this.bus.input);
-    // The capture phase, because lil-gui stops the key events when its panel has the focus.
-    window.addEventListener("keydown", this.onKey, true);
-    window.addEventListener("keyup", this.onKey, true);
-    window.addEventListener("blur", this.release);
   }
 
   /** Call it one time for each frame of the garage, with the selected truck type. */
@@ -201,9 +191,6 @@ export class TruckVoiceBench {
     this.muteMusic(false);
     engineNode?.then((node) => node.disconnect()).catch(console.error);
     this.bus.dispose();
-    window.removeEventListener("keydown", this.onKey, true);
-    window.removeEventListener("keyup", this.onKey, true);
-    window.removeEventListener("blur", this.release);
   }
 
   private select(type: string): void {
@@ -543,26 +530,8 @@ export class TruckVoiceBench {
     await navigator.clipboard.writeText(JSON.stringify(result, null, 1));
   }
 
-  private readonly release = (): void => {
+  private release(): void {
     this.gas = false;
     this.stopNitro();
-  };
-
-  private readonly onKey = (event: KeyboardEvent): void => {
-    const key = KEYS[event.code];
-    if (!key || !this.truck || useGarageStore.getState().testing) return;
-    if (event.type === "keyup") {
-      if (key === "gas") this.gas = false;
-      else this.stopNitro();
-      return;
-    }
-    const typing =
-      event.target instanceof HTMLInputElement && event.target.type === "text";
-    if (typing || event.repeat || event.ctrlKey || event.metaKey) return;
-    // A key takes the control from a demo.
-    this.demoRun++;
-    if (!this.engineOn) this.play(this.startEngine());
-    if (key === "gas") this.gas = true;
-    else this.play(this.startNitro());
-  };
+  }
 }

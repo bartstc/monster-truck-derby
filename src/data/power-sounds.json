@@ -89,8 +89,8 @@
   "spikes": {
     "volume": 0.9,
     "duck": {
-      "db": 6,
-      "seconds": 0.25
+      "db": 9,
+      "seconds": 0.45
     },
     "crash": false,
     "strikeEndsLoop": false,

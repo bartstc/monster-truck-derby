@@ -442,6 +442,757 @@
       "x": 0,
       "z": -7.2,
       "yawRad": 0
+    },
+    {
+      "type": "railing",
+      "x": -12.15,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -14.85,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -17.55,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -20.25,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -22.95,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -25.65,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 12.15,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 14.85,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 17.55,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 20.25,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 22.95,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 25.65,
+      "z": -8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -12.15,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -14.85,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -17.55,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -20.25,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -22.95,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -25.65,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 12.15,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 14.85,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 17.55,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 20.25,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 22.95,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 25.65,
+      "z": 8.25,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -13.5,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -16.2,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -18.9,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -21.6,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -24.3,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -27.0,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -29.7,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": -32.4,
+      "z": 24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 13.5,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 16.2,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 18.9,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 21.6,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 24.3,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 27.0,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 29.7,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "railing",
+      "x": 32.4,
+      "z": -24.75,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "lampPost",
+      "x": -9.6,
+      "z": -8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": -9.6,
+      "z": 8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": 9.6,
+      "z": -8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": 9.6,
+      "z": 8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": -46.5,
+      "z": -8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": -46.5,
+      "z": 8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": 46.5,
+      "z": -8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": 46.5,
+      "z": 8.25,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": -11,
+      "z": 24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": -36,
+      "z": 24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": 11,
+      "z": -24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "lampPost",
+      "x": 36,
+      "z": -24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "sign",
+      "x": -52,
+      "z": -24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "sign",
+      "x": -52,
+      "z": 24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "sign",
+      "x": 52,
+      "z": -24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "sign",
+      "x": 52,
+      "z": 24.75,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -66.5,
+      "z": 15.0,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -66.5,
+      "z": 17.8,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -66.5,
+      "z": 20.6,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -66.5,
+      "z": 23.4,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -66.5,
+      "z": 26.2,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -66.5,
+      "z": 29.0,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -28.6,
+      "z": -40.3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -25.8,
+      "z": -40.3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -23.0,
+      "z": -40.3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -20.2,
+      "z": -40.3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -17.4,
+      "z": -40.3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -5.2,
+      "z": -3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": -5.2,
+      "z": 3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 5.2,
+      "z": -3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 5.2,
+      "z": 3,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 31.17,
+      "z": -1.27,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 34.17,
+      "z": -1.27,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 32.67,
+      "z": 2.03,
+      "yawRad": 0
+    },
+    {
+      "type": "board",
+      "x": 32.67,
+      "z": 0.23,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": 19.46,
+      "z": -32.74,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": 19.46,
+      "z": -35.74,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": 22.76,
+      "z": -34.24,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "board",
+      "x": 20.96,
+      "z": -34.24,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "cone",
+      "x": -34.11,
+      "z": -32.08,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": -34.11,
+      "z": -35.08,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": -30.81,
+      "z": -33.58,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "board",
+      "x": -32.61,
+      "z": -33.58,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "cone",
+      "x": 30.06,
+      "z": 39.04,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": 30.06,
+      "z": 36.04,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": 33.36,
+      "z": 37.54,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "board",
+      "x": 31.56,
+      "z": 37.54,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "cone",
+      "x": -65.66,
+      "z": -33.16,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": -65.66,
+      "z": -36.16,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cone",
+      "x": -62.36,
+      "z": -34.66,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "board",
+      "x": -64.16,
+      "z": -34.66,
+      "yawRad": 3.1416
+    },
+    {
+      "type": "cone",
+      "x": 60.68,
+      "z": -33.1,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 63.68,
+      "z": -33.1,
+      "yawRad": 0
+    },
+    {
+      "type": "cone",
+      "x": 62.18,
+      "z": -29.8,
+      "yawRad": 0
+    },
+    {
+      "type": "board",
+      "x": 62.18,
+      "z": -31.6,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 61.82,
+      "z": 34.42,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 62.92,
+      "z": 34.42,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 64.02,
+      "z": 34.42,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 63.91,
+      "z": -8.93,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 65.01,
+      "z": -8.93,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 66.11,
+      "z": -8.93,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 44.77,
+      "z": -38.21,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 44.77,
+      "z": -39.31,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 44.77,
+      "z": -40.41,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 65.64,
+      "z": 8.14,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 65.64,
+      "z": 7.04,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 65.64,
+      "z": 5.94,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "cart",
+      "x": 36.42,
+      "z": -5.7,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 37.52,
+      "z": -5.7,
+      "yawRad": 0
+    },
+    {
+      "type": "cart",
+      "x": 38.62,
+      "z": -5.7,
+      "yawRad": 0
+    }
+  ],
+  "spikes": [
+    {
+      "x": -70.8,
+      "z": 22,
+      "normalX": 1,
+      "normalZ": 0,
+      "width": 12
+    },
+    {
+      "x": -21.6,
+      "z": -44.45,
+      "normalX": 0,
+      "normalZ": 1,
+      "width": 12
+    }
+  ],
+  "barrels": [
+    {
+      "x": 54.9,
+      "z": -14.5
+    },
+    {
+      "x": 57.3,
+      "z": -14.5
+    },
+    {
+      "x": -57.3,
+      "z": 14.5
+    },
+    {
+      "x": -54.9,
+      "z": 14.5
+    },
+    {
+      "x": 54.9,
+      "z": 31
+    },
+    {
+      "x": 57.3,
+      "z": 31
+    },
+    {
+      "x": -57.3,
+      "z": -31
+    },
+    {
+      "x": -54.9,
+      "z": -31
+    }
+  ],
+  "movers": [
+    {
+      "look": "shuttle",
+      "x": 0,
+      "z": 16.5,
+      "yawRad": 1.57079633,
+      "travel": 47
+    },
+    {
+      "look": "shuttle",
+      "x": 0,
+      "z": -16.5,
+      "yawRad": 1.57079633,
+      "travel": 47,
+      "phase": 0.5
+    },
+    {
+      "look": "bumper",
+      "x": -5,
+      "z": 27,
+      "yawRad": 0
+    },
+    {
+      "look": "bumper",
+      "x": 5,
+      "z": -27,
+      "yawRad": 0
+    },
+    {
+      "look": "bumper",
+      "x": 46,
+      "z": -24,
+      "yawRad": 0
+    },
+    {
+      "look": "bumper",
+      "x": -46,
+      "z": 24,
+      "yawRad": 0
     }
   ]
 }

@@ -1,18 +1,22 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Shape,
+  SphereGeometry,
 } from "three";
 
 import { halfPipeStrips, pipeBanks } from "@/lib/half-pipe";
 import {
   type BlockData,
   type CrusherData,
+  type PitData,
   type PipeData,
   type RampData,
+  type SpikesData,
 } from "@/sim/arena";
 
 import { type Ramps } from "./paint-map";
@@ -661,6 +665,97 @@ export const createCrusherPlateGeometry = (
   ]);
 };
 
+/** The rings of a pit, as shares of its radius, and the sectors of its circle. */
+const PIT_RINGS = [0.3, 0.6, 0.85, 1];
+const PIT_SECTORS = 24;
+/** Keeps the burned ground above the floor, in meters. */
+const PIT_LIFT = 0.06;
+
+/** Burned ground with embers and a warning edge. It follows the floor, because the pits of the Stadium are on a slope. */
+export const createPitGeometry = (
+  { x, z, radius }: PitData,
+  floorAt: (x: number, z: number) => number,
+  { ink, hazard, brown }: Ramps
+): BufferGeometry => {
+  const at = (share: number, sector: number): Point => {
+    const angle = (sector / PIT_SECTORS) * Math.PI * 2;
+    const dx = Math.cos(angle) * radius * share;
+    const dz = Math.sin(angle) * radius * share;
+    return [dx, floorAt(x + dx, z + dz) + PIT_LIFT, dz];
+  };
+  const parts: BufferGeometry[] = [];
+  PIT_RINGS.forEach((outer, ring) => {
+    const inner = ring > 0 ? PIT_RINGS[ring - 1] : 0;
+    const edge = ring === PIT_RINGS.length - 1;
+    for (let i = 0; i < PIT_SECTORS; i++) {
+      const [a, b] = [at(inner, i), at(inner, i + 1)];
+      const [c, d] = [at(outer, i), at(outer, i + 1)];
+      const geometry = new BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new Float32BufferAttribute(
+          // The center has only one triangle for each sector.
+          inner > 0 ? [a, d, c, a, b, d].flat() : [a, d, c].flat(),
+          3
+        )
+      );
+      const ember = (i * 7 + ring * 5) % 6 === 0;
+      const ground = ember
+        ? hazard[0]
+        : pick([ink[0], brown[0], ink[0]], i, ring);
+      const stripe = Math.floor(i / 2) % 2 ? ink[0] : hazard[1];
+      parts.push(paint(geometry, edge ? stripe : ground));
+    }
+  });
+  return merge(parts);
+};
+
+/** The length of a spike, in meters. The wall is the collider, so a truck covers the spikes when it touches the wall. */
+const SPIKE_LENGTH = 0.8;
+
+/** A dark plate with two rows of steel spikes, and warning stripes on the floor. The spikes point to +Z. */
+export const createSpikesGeometry = (
+  { width }: SpikesData,
+  height: number,
+  { ink, chrome, navy, hazard }: Ramps
+): BufferGeometry => {
+  const count = Math.round(width);
+  const spike = (
+    hex: string,
+    radius: number,
+    from: number,
+    x: number,
+    y: number
+  ) => {
+    const length = SPIKE_LENGTH - from;
+    return paint(
+      new ConeGeometry(radius, length, 4)
+        .rotateX(Math.PI / 2)
+        .translate(x, y, from + length / 2),
+      hex
+    );
+  };
+  return merge([
+    box(ink[0], [width, height, 0.12], [0, 0, 0.04]),
+    ...[0.3, 0.75].flatMap((share, row) =>
+      Array.from({ length: count - row }, (_, i) => {
+        const x = i + 0.5 + row / 2 - count / 2;
+        const y = height * share;
+        return [
+          box(navy[1], [0.5, 0.4, 0.1], [x, y - 0.2, 0.12]),
+          spike(chrome[1], 0.22, 0.12, x, y),
+        ];
+      }).flat()
+    ),
+    ...stripes([hazard[1], ink[0]], width, (hex, x, size) =>
+      box(hex, [size, 0.03, 0.6], [x, 0, 1.3])
+    ),
+    ...stripes([hazard[1], ink[0]], width, (hex, x, size) =>
+      box(hex, [size, 0.16, 0.5], [x, height, -0.25])
+    ),
+  ]);
+};
+
 export const RAMP_LOOKS: Partial<
   Record<string, (ramp: RampData, ramps: Ramps) => BufferGeometry>
 > = {
@@ -737,6 +832,37 @@ const createBarrelShape = ({ hazard, ink, chrome, brown }: Ramps) =>
     drum(ink[0], 0.34, 0.02, 1.14),
   ]);
 
+/** The number of stripes around an explosive barrel, on the floor. */
+const BARREL_STRIPES = 10;
+
+/** Red with a yellow band. `bright` is the blink of the fuse. */
+export const createExplosiveBarrelShape = (
+  { blood, volt, ink, chrome }: Ramps,
+  bright: boolean
+): BufferGeometry => {
+  const body = bright ? chrome[1] : blood[2];
+  const band = bright ? chrome[1] : volt[0];
+  return merge([
+    drum(body, 0.43, 1.18, 0),
+    drum(ink[0], 0.46, 0.08, 0.04),
+    drum(band, 0.45, 0.3, 0.45),
+    drum(ink[0], 0.46, 0.08, 1.08),
+    drum(band, 0.2, 0.04, 1.18),
+  ]);
+};
+
+/** The warning stripes around the first place of an explosive barrel. */
+export const createBarrelStripes = ({ ink, hazard }: Ramps): BufferGeometry =>
+  merge(
+    Array.from({ length: BARREL_STRIPES }, (_, i) =>
+      box(
+        i % 2 ? ink[0] : hazard[1],
+        [0.55, 0.05, 0.3],
+        [0, 0.02, 0.95]
+      ).rotateY((i / BARREL_STRIPES) * Math.PI * 2)
+    )
+  );
+
 const createTireStackShape = ({ ink, ground, chrome, blood }: Ramps) =>
   merge(
     [0, 1, 2, 3].flatMap((i) => [
@@ -765,6 +891,83 @@ const createCartShape = ({ chrome, ink, blood }: Ramps) =>
     box(blood[1], [0.8, 0.12, 0.12], [0, 0.98, -0.56]),
   ]);
 
+/** The long side of a flat object is along Z. Refer to `movables` in `obstacles.json` for the sizes. */
+const createRailingShape = ({ chrome, hazard, ink }: Ramps) =>
+  merge([
+    ...[-1.15, 0, 1.15].map((z) => box(ink[0], [0.2, 0.9, 0.2], [0, 0, z])),
+    box(chrome[1], [0.14, 0.2, 2.6], [0, 0.8, 0]),
+    box(hazard[1], [0.14, 0.2, 2.6], [0, 0.4, 0]),
+  ]);
+
+const createLampPostShape = ({ chrome, ink, volt, hazard }: Ramps) =>
+  merge([
+    drum(hazard[1], 0.36, 0.5, 0),
+    drum(chrome[0], 0.14, 4.2, 0.5),
+    box(ink[0], [0.3, 0.15, 1.7], [0, 4.62, 0]),
+    ...[-0.65, 0.65].map((z) => box(volt[1], [0.5, 0.18, 0.55], [0, 4.44, z])),
+  ]);
+
+const createConeShape = ({ hazard, chrome }: Ramps) =>
+  merge([
+    box(hazard[0], [0.6, 0.1, 0.6], [0, 0, 0]),
+    paint(new ConeGeometry(0.26, 0.75, 7).translate(0, 0.45, 0), hazard[1]),
+    drum(chrome[1], 0.19, 0.16, 0.32),
+  ]);
+
+const createSignShape = ({ chrome, ink, blue }: Ramps) =>
+  merge([
+    drum(ink[0], 0.3, 0.15, 0),
+    drum(chrome[0], 0.08, 1.5, 0.1),
+    box(blue[1], [0.12, 0.8, 0.8], [0, 1.4, 0]),
+    ...[-0.12, 0.12].flatMap((x) => [
+      box(chrome[1], [0.04, 0.56, 0.14], [x * 0.6, 1.52, -0.14]),
+      box(chrome[1], [0.04, 0.3, 0.3], [x * 0.6, 1.78, 0.06]),
+    ]),
+  ]);
+
+const createBoardShape = ({ chrome, blood, blue, ink, volt }: Ramps) =>
+  merge([
+    ...[-1.2, 1.2].map((z) => box(ink[0], [0.4, 0.2, 0.16], [0, 0, z])),
+    box(chrome[1], [0.16, 0.9, 3], [0, 0.15, 0]),
+    ...[-0.09, 0.09].flatMap((x) => [
+      box(blood[2], [0.04, 0.55, 1.2], [x, 0.32, -0.75]),
+      box(blue[1], [0.04, 0.55, 1.2], [x, 0.32, 0.75]),
+      box(volt[1], [0.05, 0.25, 0.5], [x, 0.46, 0]),
+    ]),
+  ]);
+
+const createBaleShape = ({ volt, brown }: Ramps) =>
+  merge([
+    box(brown[3], [1, 0.85, 1.6], [0, 0, 0]),
+    box(volt[0], [0.9, 0.06, 1.5], [0, 0.85, 0]),
+    ...[-0.4, 0.4].map((z) => box(brown[1], [1.04, 0.92, 0.1], [0, 0, z])),
+  ]);
+
+const createFenceShape = ({ chrome, rust, ink }: Ramps) =>
+  merge([
+    ...[-1.4, 1.4].map((z) => box(ink[0], [0.16, 1.8, 0.16], [0, 0, z])),
+    ...[-1, -0.5, 0, 0.5, 1].map((z, i) =>
+      box(i % 2 ? rust[3] : chrome[0], [0.1, 1.55, 0.46], [0, 0.12, z])
+    ),
+    box(rust[1], [0.18, 0.14, 2.9], [0, 1.2, 0]),
+  ]);
+
+const createPalletShape = ({ brown }: Ramps) =>
+  merge([
+    ...[-0.5, 0, 0.5].map((x) => box(brown[1], [0.14, 0.2, 1.3], [x, 0, 0])),
+    ...[-0.52, -0.17, 0.18, 0.53].map((z) =>
+      box(brown[3], [1.3, 0.1, 0.24], [0, 0.2, z])
+    ),
+  ]);
+
+const createScrapShape = ({ rust, chrome, ink }: Ramps) =>
+  merge([
+    box(rust[2], [0.95, 0.2, 1.5], [0, 0, 0]),
+    box(chrome[0], [0.5, 0.25, 0.7], [0.15, 0.2, -0.3]),
+    box(ink[0], [0.4, 0.2, 0.5], [-0.2, 0.2, 0.45]),
+    box(rust[3], [0.2, 0.12, 1.2], [-0.35, 0.3, 0]),
+  ]);
+
 /** The number of different cars. The index of a car selects its paint. */
 export const CAR_PAINTS = 4;
 
@@ -786,4 +989,81 @@ export const MOVABLE_SHAPES: Record<string, (ramps: Ramps) => BufferGeometry> =
     barrel: createBarrelShape,
     tires: createTireStackShape,
     cart: createCartShape,
+    railing: createRailingShape,
+    lampPost: createLampPostShape,
+    cone: createConeShape,
+    sign: createSignShape,
+    board: createBoardShape,
+    bale: createBaleShape,
+    fence: createFenceShape,
+    pallet: createPalletShape,
+    scrap: createScrapShape,
   };
+
+const createWreckingBall = ({ ink, chrome, hazard }: Ramps) =>
+  merge([
+    paint(new SphereGeometry(1.5, 10, 7).translate(0, 1.9, 0), ink[0]),
+    paint(
+      new CylinderGeometry(1.53, 1.53, 0.35, 10).translate(0, 1.9, 0),
+      hazard[1]
+    ),
+    drum(chrome[0], 0.35, 0.5, 3.3),
+    drum(chrome[0], 0.14, 10, 3.6),
+  ]);
+
+/** A shuttle with a cab at both ends, because it goes back without a turn. */
+const createShuttle = ({ ink, chrome, volt, blood, hazard }: Ramps) =>
+  merge([
+    ...[-1.1, 1.1].flatMap((x) =>
+      [-2.1, 2.1].map((z) => box(ink[0], [0.4, 0.9, 0.9], [x, 0, z]))
+    ),
+    box(volt[0], [2.5, 1, 6.6], [0, 0.45, 0]),
+    box(ink[0], [2.4, 0.75, 6.3], [0, 1.45, 0]),
+    ...[-2, 0, 2].flatMap((z) =>
+      [-1.21, 1.21].map((x) => box(volt[0], [0.06, 0.75, 0.3], [x, 1.45, z]))
+    ),
+    box(chrome[1], [2.5, 0.25, 6.5], [0, 2.2, 0]),
+    box(hazard[1], [0.9, 0.3, 0.5], [0, 2.45, 0]),
+    ...[-3.4, 3.4].flatMap((z) => [
+      box(ink[0], [2.6, 0.45, 0.3], [0, 0.3, z]),
+      ...[-0.8, 0.8].map((x) =>
+        box(z > 0 ? chrome[1] : blood[2], [0.4, 0.25, 0.1], [x, 0.9, z])
+      ),
+    ]),
+  ]);
+
+/** A padded arm on a motor. */
+const createSweeper = ({ ink, blood, chrome, hazard }: Ramps) =>
+  merge([
+    drum(ink[0], 1.5, 0.5, 0),
+    drum(hazard[1], 1.1, 1.3, 0.5),
+    drum(ink[0], 0.6, 0.4, 1.8),
+    ...Array.from({ length: 10 }, (_, i) =>
+      box(
+        i % 2 ? chrome[1] : blood[2],
+        [1, 0.9, 1.5],
+        [0, 0.8, (i - 4.5) * 1.5]
+      )
+    ),
+    ...[-7.9, 7.9].map((z) => box(ink[0], [1.2, 1.1, 0.5], [0, 0.7, z])),
+  ]);
+
+/** A thick spring with a bright cap. */
+const createBumper = ({ ink, chrome, blood, volt }: Ramps) =>
+  merge([
+    drum(ink[0], 1.35, 0.25, 0),
+    ...[0.3, 0.6, 0.9].flatMap((y) => [
+      drum(chrome[1], 1.05, 0.15, y),
+      drum(ink[0], 0.85, 0.15, y + 0.15),
+    ]),
+    drum(blood[2], 1.25, 0.5, 1.2),
+    drum(volt[1], 0.8, 0.1, 1.7),
+  ]);
+
+/** The movers of `src/sim/obstacles/movers.ts`. Each one stands on y = 0 and points to +Z. */
+export const MOVER_SHAPES: Record<string, (ramps: Ramps) => BufferGeometry> = {
+  wreckingBall: createWreckingBall,
+  shuttle: createShuttle,
+  sweeper: createSweeper,
+  bumper: createBumper,
+};

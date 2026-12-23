@@ -101,7 +101,7 @@
   "wreckingBall": {
     "telegraphSeconds": 0.4,
     "activeSeconds": 2,
-    "cooldownSeconds": 14,
+    "cooldownSeconds": 15,
     "stopCooldownSeconds": 7,
     "turns": 2,
     "radius": 4.2,

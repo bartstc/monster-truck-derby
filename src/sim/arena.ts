@@ -71,6 +71,36 @@ export interface CrusherData {
   halfLength: number;
 }
 
+/** Burning ground. It has no collider. */
+export interface PitData {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** Spikes on a part of a wall. `x` and `z` are the center of the part, on the inner face of the wall. */
+export interface SpikesData {
+  x: number;
+  z: number;
+  /** The direction from the wall into the arena. Its length is 1. */
+  normalX: number;
+  normalZ: number;
+  width: number;
+}
+
+/** An obstacle that pushes trucks away. Refer to `src/sim/obstacles/movers.ts`. */
+export interface MoverData {
+  /** The name of its values in `obstacles.json` and of its art. */
+  look: string;
+  x: number;
+  z: number;
+  yawRad: number;
+  /** It goes this far to both sides along `yawRad`, in meters. */
+  travel?: number;
+  /** The start of its period, 0..1. */
+  phase?: number;
+}
+
 export interface ArenaData {
   gravityScale: number;
   /** Half of the size along X. Without `halfLength`, the arena is a square. */
@@ -87,9 +117,14 @@ export interface ArenaData {
   /** A round floor with a valley and a bank. Then `halfSize` is the radius, and the square walls are not made. */
   round?: RoundArena;
   pipes?: PipeData[];
-  /** Together with the wrecks, at most 40 bodies (docs/game/physics.md). */
+  /** For the limit, refer to docs/game/physics.md. */
   movables?: MovableData[];
   crusher?: CrusherData;
+  pits?: PitData[];
+  spikes?: SpikesData[];
+  movers?: MoverData[];
+  /** The explosive barrels. */
+  barrels?: { x: number; z: number }[];
 }
 
 const addBox = (

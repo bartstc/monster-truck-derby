@@ -7,6 +7,13 @@ import { type CombatTuning } from "./combat/damage";
 import { detectLandings } from "./combat/detect-landings";
 import { resolveHits } from "./combat/resolve-hits";
 import { DT } from "./constants";
+import {
+  type Barrel,
+  copyBarrels,
+  createBarrel,
+  createBarrelStates,
+  updateBarrels,
+} from "./obstacles/barrels";
 import { updateCrusher } from "./obstacles/crusher";
 import {
   copyMovables,
@@ -15,6 +22,8 @@ import {
   type Movable,
   updateMovables,
 } from "./obstacles/movables";
+import { updateMovers } from "./obstacles/movers";
+import { updateTraps } from "./obstacles/traps";
 import { driveBlades } from "./powers/blades";
 import { driveFullSend } from "./powers/full-send";
 import { activePlow, drivePlow } from "./powers/plow";
@@ -88,6 +97,7 @@ export class Sim {
   /** The walls, the ramps and the blocks. */
   private obstacles: readonly Collider[];
   private movables: readonly Movable[];
+  private barrels: readonly Barrel[];
   private readonly startTick: number;
   private disposed = false;
 
@@ -127,6 +137,7 @@ export class Sim {
       pads: structuredClone(pads),
       trails: createTrails(),
       movables: createMovableStates(arena),
+      barrels: createBarrelStates(arena, trucks.length),
     };
     this.curr = {
       tick: 0,
@@ -135,12 +146,16 @@ export class Sim {
       pads,
       trails: createTrails(),
       movables: createMovableStates(arena),
+      barrels: createBarrelStates(arena, trucks.length),
     };
     this.trucks = trucks.map(({ tuning }, i) =>
       createTruck(this.world, this.curr.trucks[i], tuning)
     );
     this.movables = this.curr.movables.map((state) =>
       createMovable(this.world, state)
+    );
+    this.barrels = this.curr.barrels.map((state) =>
+      createBarrel(this.world, state)
     );
   }
 
@@ -211,6 +226,32 @@ export class Sim {
         this.events
       );
     }
+    updateTraps(
+      this.arena,
+      this.trucks,
+      this.prev,
+      this.combat.powerups.shieldDamageShare,
+      this.events
+    );
+    updateBarrels(
+      this.world,
+      this.barrels,
+      this.trucks,
+      this.movables,
+      this.prev,
+      this.combat.powerups.shieldDamageShare,
+      this.events
+    );
+    updateMovers(
+      this.curr.tick,
+      this.arena,
+      this.trucks,
+      this.movables,
+      this.barrels,
+      this.prev,
+      this.combat.powerups.shieldDamageShare,
+      this.events
+    );
     updatePowers(
       this.trucks,
       this.prev,
@@ -287,6 +328,7 @@ export class Sim {
     copyPads(this.curr.pads, this.prev.pads);
     copyTrails(this.curr.trails, this.prev.trails);
     copyMovables(this.curr.movables, this.prev.movables);
+    copyBarrels(this.curr.barrels, this.prev.barrels);
   }
 
   /** Replaces the world with the saved one, builds the vehicle controllers again and loads the match state. */
@@ -310,6 +352,10 @@ export class Sim {
     });
     this.movables = this.movables.map(({ tuning, body, state }) => ({
       tuning,
+      body: restored.getRigidBody(body.handle),
+      state,
+    }));
+    this.barrels = this.barrels.map(({ body, state }) => ({
       body: restored.getRigidBody(body.handle),
       state,
     }));

@@ -51,6 +51,123 @@
       "restitution": 0.3,
       "linearDamping": 0.1,
       "angularDamping": 0.4
+    },
+    "railing": {
+      "halfWidth": 0.12,
+      "halfHeight": 0.5,
+      "halfLength": 1.3,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 35,
+      "friction": 0.5,
+      "restitution": 0.2,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "lampPost": {
+      "halfWidth": 0.28,
+      "halfHeight": 2.4,
+      "halfLength": 0.28,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 60,
+      "friction": 0.5,
+      "restitution": 0.15,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "cone": {
+      "halfWidth": 0.3,
+      "halfHeight": 0.4,
+      "halfLength": 0.3,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 6,
+      "friction": 0.5,
+      "restitution": 0.4,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "sign": {
+      "halfWidth": 0.3,
+      "halfHeight": 1.1,
+      "halfLength": 0.3,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 15,
+      "friction": 0.5,
+      "restitution": 0.2,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "board": {
+      "halfWidth": 0.15,
+      "halfHeight": 0.55,
+      "halfLength": 1.5,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 30,
+      "friction": 0.5,
+      "restitution": 0.2,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "bale": {
+      "halfWidth": 0.5,
+      "halfHeight": 0.45,
+      "halfLength": 0.8,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 45,
+      "friction": 0.9,
+      "restitution": 0.1,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "fence": {
+      "halfWidth": 0.12,
+      "halfHeight": 0.9,
+      "halfLength": 1.5,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 40,
+      "friction": 0.5,
+      "restitution": 0.2,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "pallet": {
+      "halfWidth": 0.65,
+      "halfHeight": 0.15,
+      "halfLength": 0.65,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 20,
+      "friction": 0.5,
+      "restitution": 0.2,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
+    },
+    "scrap": {
+      "halfWidth": 0.5,
+      "halfHeight": 0.25,
+      "halfLength": 0.8,
+      "round": false,
+      "light": true,
+      "crushable": false,
+      "massKg": 50,
+      "friction": 0.5,
+      "restitution": 0.2,
+      "linearDamping": 0.2,
+      "angularDamping": 0.5
     }
   },
   "crush": {
@@ -69,5 +186,83 @@
     "damage": 200,
     "maxTruckHeight": 3,
     "downSpeed": 6
+  },
+  "traps": {
+    "creditSeconds": 4,
+    "pit": {
+      "damageShare": 0.08,
+      "burnShare": 0.04,
+      "burnSeconds": 2,
+      "maxTruckHeight": 2.5
+    },
+    "spikes": {
+      "minSpeed": 4,
+      "sharePerSpeed": 0.025,
+      "maxShare": 0.2,
+      "cooldownSeconds": 1.5,
+      "reach": 3
+    },
+    "barrel": {
+      "radius": 0.45,
+      "height": 1.2,
+      "massKg": 60,
+      "friction": 0.5,
+      "restitution": 0.35,
+      "linearDamping": 0.2,
+      "angularDamping": 0.4,
+      "minSpeed": 5,
+      "fuseSeconds": 0.5,
+      "chainSeconds": 0.2,
+      "chainRadius": 5,
+      "damageShare": 0.2,
+      "maxChainShare": 0.35,
+      "fullRadius": 3,
+      "radiusMeters": 7,
+      "pushSpeed": 8,
+      "upShare": 0.25,
+      "debrisPush": 1.6
+    }
+  },
+  "movers": {
+    "wreckingBall": {
+      "halfLength": 0,
+      "radius": 1.5,
+      "height": 3.5,
+      "periodSeconds": 5,
+      "spins": false,
+      "pushSpeed": 16,
+      "upSpeed": 3,
+      "damageShare": 0.06
+    },
+    "shuttle": {
+      "halfLength": 2.2,
+      "radius": 1.3,
+      "height": 3.2,
+      "periodSeconds": 26,
+      "spins": false,
+      "pushSpeed": 13,
+      "upSpeed": 2.5,
+      "damageShare": 0.04
+    },
+    "sweeper": {
+      "halfLength": 7.5,
+      "radius": 0.5,
+      "height": 2.6,
+      "periodSeconds": 9,
+      "spins": true,
+      "pushSpeed": 11,
+      "upSpeed": 1.5,
+      "damageShare": 0.02
+    },
+    "bumper": {
+      "halfLength": 0,
+      "radius": 1.2,
+      "height": 3,
+      "periodSeconds": 0,
+      "spins": false,
+      "pushSpeed": 15,
+      "upSpeed": 2.5,
+      "damageShare": 0
+    }
   }
 }

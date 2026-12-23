@@ -43,7 +43,7 @@ export const createTruckVoiceBenchPanel = (
   gui.add(choice, "engine", versions(panel.engines)).onChange(panel.onVersion);
   gui.add(choice, "nitro", versions(panel.nitros)).onChange(panel.onVersion);
   gui.add(panel, "onDemo").name("▶ demo: idle → gas → nitro → lift");
-  gui.add(panel, "onIdle").name("▶ engine on (hold W: gas, N/Shift: nitro)");
+  gui.add(panel, "onIdle").name("▶ engine on");
   gui.add(panel, "onNitro").name("▶ nitro only");
   gui.add(panel, "onStop").name("■ stop");
   gui

@@ -43,6 +43,7 @@ import {
 
 import { ArenaView, type StructureColors } from "./arena-view";
 import { ART_H, ART_W, integerScale } from "./art-resolution";
+import { BarrelsView } from "./barrels-view";
 import { DashCopies } from "./dash-copies";
 import { ExhaustSmoke, type SmokeTuning } from "./exhaust-smoke";
 import { type CameraTuning, FollowCamera } from "./follow-camera";
@@ -58,6 +59,7 @@ import {
 } from "./light-budget";
 import { LightShafts, type ShaftTuning } from "./light-shafts";
 import { MovablesView } from "./movables-view";
+import { MoversView } from "./movers-view";
 import {
   composePaintAtlas,
   createPaintTexture,
@@ -72,6 +74,7 @@ import { createPixelTarget } from "./passes/pixel-target";
 import { ReflectionPass } from "./passes/reflection-pass";
 import { ScenePass } from "./passes/scene-pass";
 import { UpscalePass } from "./passes/upscale-pass";
+import { type PitFireTuning, PitFires } from "./pit-fires";
 import { PowerParticles, type PowerParticlesTuning } from "./power-particles";
 import { PowerView } from "./power-view";
 import { PowerupView } from "./powerup-view";
@@ -157,6 +160,9 @@ export interface RenderTuning {
   scorch: TrackTuning;
   exhaustSmoke: SmokeTuning;
   wreckFire: WreckFireTuning;
+  pitFire: PitFireTuning;
+  /** The explosion of a barrel. */
+  barrelFire: WreckFireTuning;
   wreckSmoke: SmokeTuning;
   hitSparks: WreckFireTuning;
   panels: WreckFireTuning;
@@ -203,6 +209,8 @@ export class Renderer {
   private readonly arenaView: ArenaView;
   private readonly propsView: PropsView;
   private readonly movablesView: MovablesView;
+  private readonly moversView: MoversView;
+  private readonly barrelsView: BarrelsView;
   private readonly shafts: LightShafts;
   private readonly powerups: PowerupView;
   private readonly powerView: PowerView;
@@ -227,6 +235,8 @@ export class Renderer {
   private readonly smoke: ExhaustSmoke;
   private readonly wreckSmoke: ExhaustSmoke;
   private readonly wreckFire: WreckFire;
+  private readonly pitFires: PitFires;
+  private readonly barrelFire: WreckFire;
   private readonly damageSmoke: ExhaustSmoke;
   private readonly sparks: WreckFire;
   private readonly powerParticles: PowerParticles;
@@ -292,9 +302,20 @@ export class Renderer {
       environment.ground[1],
       this.surfaces,
       this.ground,
+      props.litter,
       { ...ramps, ...environment }
     );
     this.movablesView = new MovablesView(
+      arena,
+      { ...ramps, ...environment },
+      this.surfaces
+    );
+    this.moversView = new MoversView(
+      arena,
+      { ...ramps, ...environment },
+      this.surfaces
+    );
+    this.barrelsView = new BarrelsView(
       arena,
       { ...ramps, ...environment },
       this.surfaces
@@ -337,10 +358,15 @@ export class Renderer {
       ramps.ink[0],
       tuning.wreckSmoke
     );
-    this.wreckFire = new WreckFire(
-      [ramps.volt[1], ramps.hazard[1], ramps.hazard[0], ramps.brown[1]],
-      tuning.wreckFire
-    );
+    const flames = [
+      ramps.volt[1],
+      ramps.hazard[1],
+      ramps.hazard[0],
+      ramps.brown[1],
+    ];
+    this.wreckFire = new WreckFire(flames, tuning.wreckFire);
+    this.pitFires = new PitFires(arena, flames, tuning.pitFire);
+    this.barrelFire = new WreckFire(flames, tuning.barrelFire);
     this.damageSmoke = new ExhaustSmoke(
       ramps.chrome[0],
       ramps.navy[2],
@@ -365,9 +391,13 @@ export class Renderer {
       this.panels.object,
       this.wreckSmoke.object,
       this.wreckFire.object,
+      this.pitFires.object,
+      this.barrelFire.object,
       this.arenaView.object,
       this.propsView.object,
       this.movablesView.object,
+      this.moversView.object,
+      this.barrelsView.object,
       this.lightBudget.object,
       this.tracks.object,
       this.scorch.object,
@@ -579,6 +609,8 @@ export class Renderer {
     this.smoke.clear();
     this.wreckSmoke.clear();
     this.wreckFire.clear();
+    this.pitFires.clear();
+    this.barrelFire.clear();
     this.damageSmoke.clear();
     this.sparks.clear();
     this.powerParticles.clear();
@@ -630,6 +662,8 @@ export class Renderer {
       }
     }
     this.movablesView.update(prev, curr, alpha, seconds);
+    this.moversView.update(seconds);
+    this.barrelsView.update(prev, curr, alpha);
     this.updateHpBars(curr);
     this.powerups.update(curr, seconds);
     this.powerView.update(seconds);
@@ -638,6 +672,8 @@ export class Renderer {
     this.smoke.update(seconds);
     this.wreckSmoke.update(seconds);
     this.wreckFire.update(seconds);
+    this.pitFires.update(seconds);
+    this.barrelFire.update(seconds);
     this.damageSmoke.update(seconds);
     this.sparks.update(seconds);
     this.panels.update(seconds);
@@ -663,6 +699,8 @@ export class Renderer {
     this.arenaView.dispose();
     this.propsView.dispose();
     this.movablesView.dispose();
+    this.moversView.dispose();
+    this.barrelsView.dispose();
     this.shafts.dispose();
     this.rain.dispose();
     this.powerups.dispose();
@@ -673,6 +711,8 @@ export class Renderer {
     this.smoke.dispose();
     this.wreckSmoke.dispose();
     this.wreckFire.dispose();
+    this.pitFires.dispose();
+    this.barrelFire.dispose();
     this.damageSmoke.dispose();
     this.sparks.dispose();
     this.powerParticles.dispose();
@@ -780,11 +820,26 @@ export class Renderer {
     if (dash && owner === this.trucks.keys().next().value) {
       this.followCamera.kick();
     }
+    if (power === "spikes") this.flashPushed(owner, pos, radius, tick);
     const view = this.trucks.get(owner)?.view;
     if (!view) return;
     if (power !== "stampede") return;
     view.mammoth?.hit(tick);
     this.powerParticles.chunks(view, pos, tick * DT);
+  }
+
+  /** Nomad: each truck that the push moves flashes white. */
+  private flashPushed(
+    owner: EntityId,
+    pos: Readonly<Vec3>,
+    radius: number,
+    tick: number
+  ): void {
+    for (const [id, { view }] of this.trucks) {
+      const { x, z } = view.object.position;
+      if (id === owner || Math.hypot(x - pos.x, z - pos.z) > radius) continue;
+      view.flash(tick);
+    }
   }
 
   /** Extra parts of a truck hit: splinters from the spikes of Nomad, and the bow wave of Bully. */
@@ -838,6 +893,13 @@ export class Renderer {
     if (view) this.powerParticles.shatter(view, pos, tick * DT);
   }
 
+  /** A barrel explodes: a large ball of fire, sparks and panels. */
+  explosion(pos: Readonly<Vec3>, tick: number): void {
+    this.point.set(pos.x, pos.y - 0.8, pos.z);
+    this.barrelFire.blast(this.point, tick * DT);
+    this.hit(pos, BLAST_DAMAGE * 3, tick);
+  }
+
   /** Sparks at the contact. A strong hit also throws panels. */
   hit(pos: Readonly<Vec3>, damage: number, tick: number): void {
     this.point.set(pos.x, pos.y - 0.8, pos.z);
@@ -867,7 +929,8 @@ export class Renderer {
       if (truck.hp === 0) this.wreckFire.blast(position, seconds);
     }
     entry.stage = stage;
-    if (share <= 0.1) this.wreckFire.burn(truck.id, position, seconds);
+    if (share <= 0.1 || truck.pitTicks > 0)
+      this.wreckFire.burn(truck.id, position, seconds);
     if (share <= 0.25) this.wreckSmoke.emit(truck, this.hood, tick);
     else if (share <= 0.5) this.damageSmoke.emit(truck, this.hood, tick);
   }

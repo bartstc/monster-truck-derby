@@ -21,6 +21,7 @@ const TUNING = {
   impactShakeSeconds: 0.3,
   largeHitDamage: 120,
   hitstopSeconds: 0.07,
+  explosionShakeMeters: 20,
   kickZoomShare: 0.04,
   kickInSeconds: 0.08,
   kickHoldSeconds: 0.17,

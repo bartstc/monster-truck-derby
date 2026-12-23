@@ -37,6 +37,21 @@
     "flameRiseSpeed": 3,
     "blockSize": 0.45
   },
+  "pitFire": {
+    "flamesPerSecond": 70,
+    "lifeSeconds": 0.7,
+    "riseSpeed": 1.8,
+    "blockSize": 0.5
+  },
+  "barrelFire": {
+    "blastCount": 80,
+    "blastSpeed": 11,
+    "blastLifeSeconds": 0.8,
+    "flameIntervalSeconds": 1,
+    "flameLifeSeconds": 1,
+    "flameRiseSpeed": 0,
+    "blockSize": 0.9
+  },
   "wreckSmoke": {
     "intervalSeconds": 0.1,
     "lifeSeconds": 2.4,
@@ -72,10 +87,24 @@
   "powerParticles": {
     "sand": {
       "intervalSeconds": 0,
-      "lifeSeconds": 0.5,
-      "blockSize": 0.6,
-      "speed": 14,
-      "releaseCount": 48
+      "lifeSeconds": 0.8,
+      "blockSize": 0.9,
+      "speed": 16,
+      "releaseCount": 64
+    },
+    "sandWave": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 0.45,
+      "blockSize": 1,
+      "speed": 0,
+      "releaseCount": 44
+    },
+    "sandChunks": {
+      "intervalSeconds": 0,
+      "lifeSeconds": 1.2,
+      "blockSize": 0.45,
+      "speed": 12,
+      "releaseCount": 26
     },
     "ballDust": {
       "intervalSeconds": 0.03,

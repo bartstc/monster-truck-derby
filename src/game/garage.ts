@@ -6,6 +6,7 @@ import { Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
+import { createBarrelStates } from "@/sim/obstacles/barrels";
 import { createMovableStates } from "@/sim/obstacles/movables";
 import {
   activeSecondsOf,
@@ -98,6 +99,7 @@ export class Garage {
       pads: structuredClone(pads),
       trails: createTrails(),
       movables: createMovableStates(this.arena),
+      barrels: createBarrelStates(this.arena, 0),
     });
     this.prev = state();
     this.curr = state();
@@ -328,7 +330,11 @@ export class Garage {
     this.demo = demo;
     // Ignite has no release: its ring is at the target of a punch.
     if (tuning.ignite) return;
-    const radius = tuning.thunder?.radius ?? tuning.stampede?.radius ?? 0;
+    const radius =
+      tuning.thunder?.radius ??
+      tuning.stampede?.radius ??
+      tuning.spikes?.pushRadius ??
+      0;
     const { pos } = this;
     pos.x = truck.pos.x;
     pos.y = truck.pos.y;

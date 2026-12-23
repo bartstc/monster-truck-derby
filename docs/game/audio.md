@@ -103,6 +103,10 @@ The randomness here uses `Math.random`, never the generator of the sim.
     (`hearingMeters`, `farLoudness`).
   - Nitro, drift, brakes, backfire, landing and scrape play only for the player truck. The class uses the
     limiter of the lab.
+- **Trap sounds (D101):** [trap-sound.ts](../../src/audio/trap-sound.ts), with the values in `src/data/trap-sound.json`. All
+  sounds come from code. Each pit and each truck that burns from a pit has a fire loop (`BurningSound`), which is louder near
+  the player. A `trapHit` plays steel blows for the spikes, on top of the wall crash, or a whoosh for the pit.
+  A barrel has a fuse sound (D103). Its explosion uses the sound of a destroyed truck.
 - **Power sounds (D070, D071):** [power-synth.ts](../../src/audio/power-synth.ts) has the synth blocks.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
@@ -130,8 +134,9 @@ The randomness here uses `Math.random`, never the generator of the sim.
     loop is a burner that opens for the 0.3 s of the charge, and only the player hears it. The strike layer is the launch:
     a kick, a thick roar and a tail, about 10 dB louder than the nitro. It has no crash. The player also hears a cough when
     the power is ready, and a burner that goes out when a stun or a freeze stops the charge.
-  - **Hidden Spikes (Nomad, D088):** it has no loop. The one sound plays at the press: a heavy steel hit, a thump from 130 to 42 Hz
-    and a low blast of air. The second layer is a crunch at each hit on the spikes. The engine ducks 6 dB.
+  - **Hidden Spikes (Nomad, D088):** it has no loop. The one sound plays at the press: a heavy steel hit, a thump from 130 to 42 Hz,
+    a boom from 85 to 30 Hz and a long blast of air (D104). The second layer is a crunch at each hit on the spikes. The engine
+    ducks 9 dB.
   - **Plow (Bully, D089):** the loop is a V8 roar with a quiet blower. The strike layer has a bark, a thump and a tire screech
     at the start of the active time. The second layer is a backfire at the end of Plow. The engine ducks 6 dB.
   - **Wrecking Ball (Demolisher, D092):** the loop is low moving air, loudest one time in each turn, with jerks of the chain. The
@@ -156,8 +161,8 @@ The randomness here uses `Math.random`, never the generator of the sim.
 - **Truck voice bench:** the garage has a second dev-only panel, on the left
   ([truck-voice-bench.ts](../../src/game/truck-voice-bench.ts)). It plays the proposed engine and nitro of the selected truck
   from `specs/truck-voices-brief.md`: two or more versions and a copy of the sound of today. It starts
-  with the versions in `PICKS` of `trucks.js`, which the dev selected. `W` is the gas, and `N` or
-  `Shift` is the nitro. The panel has the sliders of the lab, and it copies the result for all trucks. The browser keeps the
+  with the versions in `PICKS` of `trucks.js`, which the dev selected. Only the buttons of the
+  panel start a sound. The keys do nothing here. The panel has the sliders of the lab, and it copies the result for all trucks. The browser keeps the
   changes. The bench runs the files in `specs/truck-voices-lab/`, so it does not show without that folder. The match uses the
   selected versions from `src/data/truck-voices.json`, so a change in the panel does not change the match.
 

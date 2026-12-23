@@ -264,6 +264,823 @@
       "x": -24.0,
       "z": -52.8,
       "yawRad": 0
+    },
+    {
+      "type": "fence",
+      "x": 18,
+      "z": -56.5,
+      "yawRad": 1.5208
+    },
+    {
+      "type": "fence",
+      "x": 22,
+      "z": -56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": 26,
+      "z": -56.5,
+      "yawRad": 1.6208
+    },
+    {
+      "type": "fence",
+      "x": 30,
+      "z": -56.5,
+      "yawRad": 1.5208
+    },
+    {
+      "type": "fence",
+      "x": 34,
+      "z": -56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": 38,
+      "z": -56.5,
+      "yawRad": 1.6208
+    },
+    {
+      "type": "fence",
+      "x": 42,
+      "z": -56.5,
+      "yawRad": 1.5208
+    },
+    {
+      "type": "fence",
+      "x": 46,
+      "z": -56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": 50,
+      "z": -56.5,
+      "yawRad": 1.6208
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": -24,
+      "yawRad": 6.2232
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": -20,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": -16,
+      "yawRad": 0.06
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": -12,
+      "yawRad": 6.2232
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": -8,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": -4,
+      "yawRad": 0.06
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": 0,
+      "yawRad": 6.2232
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": 4,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": 57,
+      "z": 8,
+      "yawRad": 0.06
+    },
+    {
+      "type": "fence",
+      "x": -56.5,
+      "z": 36,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": -56.5,
+      "z": 40,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": -56.5,
+      "z": 48,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": -56.5,
+      "z": 52,
+      "yawRad": 0.0
+    },
+    {
+      "type": "fence",
+      "x": 24,
+      "z": 56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": 28,
+      "z": 56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": 32,
+      "z": 56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": -24,
+      "z": 56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": -28,
+      "z": 56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "fence",
+      "x": -32,
+      "z": 56.5,
+      "yawRad": 1.5708
+    },
+    {
+      "type": "lampPost",
+      "x": -52,
+      "z": 8,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": 52,
+      "z": 8,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": -30,
+      "z": 52,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": 30,
+      "z": 50,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": 28,
+      "z": -52,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": -40,
+      "z": -54,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": 42,
+      "z": -28,
+      "yawRad": 0.0
+    },
+    {
+      "type": "lampPost",
+      "x": -38,
+      "z": 14,
+      "yawRad": 0.0
+    },
+    {
+      "type": "pallet",
+      "x": 40,
+      "z": 18,
+      "yawRad": 3.4336
+    },
+    {
+      "type": "pallet",
+      "x": 42,
+      "z": 20,
+      "yawRad": 4.2336
+    },
+    {
+      "type": "pallet",
+      "x": -34,
+      "z": 46,
+      "yawRad": 5.2496
+    },
+    {
+      "type": "pallet",
+      "x": -36,
+      "z": 48,
+      "yawRad": 4.4496
+    },
+    {
+      "type": "pallet",
+      "x": 34,
+      "z": -34,
+      "yawRad": 1.0336
+    },
+    {
+      "type": "pallet",
+      "x": 46,
+      "z": -50,
+      "yawRad": 5.8336
+    },
+    {
+      "type": "pallet",
+      "x": -8,
+      "z": -50,
+      "yawRad": 3.0832
+    },
+    {
+      "type": "pallet",
+      "x": -54,
+      "z": -6,
+      "yawRad": 3.5327
+    },
+    {
+      "type": "pallet",
+      "x": 33,
+      "z": 38,
+      "yawRad": 0.6336
+    },
+    {
+      "type": "pallet",
+      "x": -46,
+      "z": 30,
+      "yawRad": 0.4496
+    },
+    {
+      "type": "scrap",
+      "x": 30,
+      "z": 28,
+      "yawRad": 2.1504
+    },
+    {
+      "type": "scrap",
+      "x": -40,
+      "z": 20,
+      "yawRad": 3.4159
+    },
+    {
+      "type": "scrap",
+      "x": -50,
+      "z": -44,
+      "yawRad": 2.6991
+    },
+    {
+      "type": "scrap",
+      "x": -46,
+      "z": -50,
+      "yawRad": 5.4991
+    },
+    {
+      "type": "scrap",
+      "x": 48,
+      "z": -44,
+      "yawRad": 2.1841
+    },
+    {
+      "type": "scrap",
+      "x": 18,
+      "z": -50,
+      "yawRad": 0.0336
+    },
+    {
+      "type": "scrap",
+      "x": 38,
+      "z": -10,
+      "yawRad": 1.4673
+    },
+    {
+      "type": "scrap",
+      "x": -34,
+      "z": -6,
+      "yawRad": 1.3327
+    },
+    {
+      "type": "scrap",
+      "x": -24,
+      "z": 42,
+      "yawRad": 2.0496
+    },
+    {
+      "type": "scrap",
+      "x": 20,
+      "z": 46,
+      "yawRad": 1.4336
+    },
+    {
+      "type": "scrap",
+      "x": 46,
+      "z": 34,
+      "yawRad": 0.7841
+    },
+    {
+      "type": "scrap",
+      "x": -42,
+      "z": -10,
+      "yawRad": 2.0159
+    },
+    {
+      "type": "barrel",
+      "x": 44,
+      "z": -52,
+      "yawRad": 0.0
+    },
+    {
+      "type": "barrel",
+      "x": 45.2,
+      "z": -52.6,
+      "yawRad": 0.0
+    },
+    {
+      "type": "barrel",
+      "x": 30,
+      "z": 20.5,
+      "yawRad": 0.0
+    },
+    {
+      "type": "barrel",
+      "x": -46,
+      "z": 12,
+      "yawRad": 0.0
+    },
+    {
+      "type": "barrel",
+      "x": -47.2,
+      "z": 12.6,
+      "yawRad": 0.0
+    },
+    {
+      "type": "barrel",
+      "x": -32,
+      "z": -36,
+      "yawRad": 0.0
+    },
+    {
+      "type": "barrel",
+      "x": 18,
+      "z": 40,
+      "yawRad": 0.0
+    },
+    {
+      "type": "scrap",
+      "x": 53.11,
+      "z": 51.33,
+      "yawRad": 1.8069
+    },
+    {
+      "type": "pallet",
+      "x": 54.88,
+      "z": 49.6,
+      "yawRad": 1.8261
+    },
+    {
+      "type": "barrel",
+      "x": 52.84,
+      "z": 49.01,
+      "yawRad": 1.1455
+    },
+    {
+      "type": "tires",
+      "x": 54.29,
+      "z": 47.25,
+      "yawRad": 1.1455
+    },
+    {
+      "type": "scrap",
+      "x": -31.19,
+      "z": 14.08,
+      "yawRad": 5.3497
+    },
+    {
+      "type": "pallet",
+      "x": -33.1,
+      "z": 12.51,
+      "yawRad": 4.2668
+    },
+    {
+      "type": "barrel",
+      "x": -33.46,
+      "z": 14.6,
+      "yawRad": 2.8284
+    },
+    {
+      "type": "scrap",
+      "x": -10.08,
+      "z": -10.61,
+      "yawRad": 5.1488
+    },
+    {
+      "type": "pallet",
+      "x": -12.2,
+      "z": -11.88,
+      "yawRad": 3.4845
+    },
+    {
+      "type": "barrel",
+      "x": -12.25,
+      "z": -9.76,
+      "yawRad": 2.9745
+    },
+    {
+      "type": "tires",
+      "x": -14.32,
+      "z": -10.72,
+      "yawRad": 2.9745
+    },
+    {
+      "type": "scrap",
+      "x": 17.51,
+      "z": -15.07,
+      "yawRad": 2.1166
+    },
+    {
+      "type": "pallet",
+      "x": 18.05,
+      "z": -17.48,
+      "yawRad": 1.7664
+    },
+    {
+      "type": "barrel",
+      "x": 16.02,
+      "z": -16.87,
+      "yawRad": 1.7237
+    },
+    {
+      "type": "scrap",
+      "x": -7.56,
+      "z": -40.19,
+      "yawRad": 3.9203
+    },
+    {
+      "type": "pallet",
+      "x": -9.52,
+      "z": -41.7,
+      "yawRad": 4.2334
+    },
+    {
+      "type": "barrel",
+      "x": -9.82,
+      "z": -39.6,
+      "yawRad": 2.8589
+    },
+    {
+      "type": "tires",
+      "x": -11.76,
+      "z": -40.79,
+      "yawRad": 2.8589
+    },
+    {
+      "type": "scrap",
+      "x": 45.83,
+      "z": -8.37,
+      "yawRad": 4.3881
+    },
+    {
+      "type": "pallet",
+      "x": 43.83,
+      "z": -9.83,
+      "yawRad": 4.4786
+    },
+    {
+      "type": "barrel",
+      "x": 43.59,
+      "z": -7.72,
+      "yawRad": 2.8831
+    },
+    {
+      "type": "tires",
+      "x": 41.61,
+      "z": -8.87,
+      "yawRad": 2.8831
+    },
+    {
+      "type": "scrap",
+      "x": -27.82,
+      "z": -45.75,
+      "yawRad": 4.455
+    },
+    {
+      "type": "pallet",
+      "x": -28.21,
+      "z": -48.19,
+      "yawRad": 4.7943
+    },
+    {
+      "type": "barrel",
+      "x": -29.87,
+      "z": -46.86,
+      "yawRad": 2.1032
+    },
+    {
+      "type": "tires",
+      "x": -30.47,
+      "z": -49.06,
+      "yawRad": 2.1032
+    },
+    {
+      "type": "scrap",
+      "x": 2.75,
+      "z": -47.86,
+      "yawRad": 5.4598
+    },
+    {
+      "type": "pallet",
+      "x": 0.49,
+      "z": -48.87,
+      "yawRad": 6.0098
+    },
+    {
+      "type": "barrel",
+      "x": 0.69,
+      "z": -46.76,
+      "yawRad": 3.0947
+    },
+    {
+      "type": "tires",
+      "x": -1.48,
+      "z": -47.46,
+      "yawRad": 3.0947
+    },
+    {
+      "type": "scrap",
+      "x": 20.67,
+      "z": -44.91,
+      "yawRad": 2.2453
+    },
+    {
+      "type": "pallet",
+      "x": 23.09,
+      "z": -44.44,
+      "yawRad": 1.4567
+    },
+    {
+      "type": "barrel",
+      "x": 22.42,
+      "z": -46.45,
+      "yawRad": 0.1807
+    },
+    {
+      "type": "tires",
+      "x": 24.69,
+      "z": -46.25,
+      "yawRad": 0.1807
+    },
+    {
+      "type": "fence",
+      "x": -43.46,
+      "z": -40.4,
+      "yawRad": 0.1583
+    },
+    {
+      "type": "fence",
+      "x": -42.96,
+      "z": -37.24,
+      "yawRad": 0.1583
+    },
+    {
+      "type": "fence",
+      "x": -42.46,
+      "z": -34.08,
+      "yawRad": 0.1583
+    },
+    {
+      "type": "fence",
+      "x": 2.43,
+      "z": -34.41,
+      "yawRad": 1.4915
+    },
+    {
+      "type": "fence",
+      "x": 5.62,
+      "z": -34.16,
+      "yawRad": 1.4915
+    },
+    {
+      "type": "fence",
+      "x": 8.81,
+      "z": -33.91,
+      "yawRad": 1.4915
+    },
+    {
+      "type": "fence",
+      "x": -9.05,
+      "z": 2.23,
+      "yawRad": 2.622
+    },
+    {
+      "type": "fence",
+      "x": -7.46,
+      "z": -0.55,
+      "yawRad": 2.622
+    },
+    {
+      "type": "fence",
+      "x": -5.87,
+      "z": -3.33,
+      "yawRad": 2.622
+    },
+    {
+      "type": "fence",
+      "x": -18.76,
+      "z": -56.05,
+      "yawRad": 1.1989
+    },
+    {
+      "type": "fence",
+      "x": -15.78,
+      "z": -54.88,
+      "yawRad": 1.1989
+    },
+    {
+      "type": "fence",
+      "x": -12.79,
+      "z": -53.72,
+      "yawRad": 1.1989
+    },
+    {
+      "type": "tires",
+      "x": 11.22,
+      "z": 5.01,
+      "yawRad": 2.3579
+    },
+    {
+      "type": "tires",
+      "x": 10.02,
+      "z": 3.81,
+      "yawRad": 2.3579
+    },
+    {
+      "type": "tires",
+      "x": 8.81,
+      "z": 2.61,
+      "yawRad": 2.3579
+    },
+    {
+      "type": "tires",
+      "x": 7.61,
+      "z": 1.41,
+      "yawRad": 2.3579
+    },
+    {
+      "type": "tires",
+      "x": 19.7,
+      "z": 24.7,
+      "yawRad": 2.7617
+    },
+    {
+      "type": "tires",
+      "x": 18.12,
+      "z": 24.07,
+      "yawRad": 2.7617
+    },
+    {
+      "type": "tires",
+      "x": 16.54,
+      "z": 23.44,
+      "yawRad": 2.7617
+    },
+    {
+      "type": "tires",
+      "x": 14.96,
+      "z": 22.81,
+      "yawRad": 2.7617
+    },
+    {
+      "type": "tires",
+      "x": -47.78,
+      "z": 37.73,
+      "yawRad": 2.8021
+    },
+    {
+      "type": "tires",
+      "x": -49.38,
+      "z": 37.16,
+      "yawRad": 2.8021
+    },
+    {
+      "type": "tires",
+      "x": -50.98,
+      "z": 36.6,
+      "yawRad": 2.8021
+    },
+    {
+      "type": "tires",
+      "x": -52.59,
+      "z": 36.03,
+      "yawRad": 2.8021
+    },
+    {
+      "type": "tires",
+      "x": 10.63,
+      "z": 45.35,
+      "yawRad": 2.1454
+    },
+    {
+      "type": "tires",
+      "x": 9.71,
+      "z": 43.92,
+      "yawRad": 2.1454
+    },
+    {
+      "type": "tires",
+      "x": 8.78,
+      "z": 42.5,
+      "yawRad": 2.1454
+    },
+    {
+      "type": "tires",
+      "x": 7.86,
+      "z": 41.07,
+      "yawRad": 2.1454
+    }
+  ],
+  "pits": [
+    {
+      "x": -14,
+      "z": 28,
+      "radius": 4
+    }
+  ],
+  "spikes": [
+    {
+      "x": -60,
+      "z": -26,
+      "normalX": 1,
+      "normalZ": 0,
+      "width": 12
+    }
+  ],
+  "movers": [
+    {
+      "look": "wreckingBall",
+      "x": -49,
+      "z": -27,
+      "yawRad": 0,
+      "travel": 7
+    },
+    {
+      "look": "bumper",
+      "x": -22,
+      "z": 34,
+      "yawRad": 0
+    },
+    {
+      "look": "bumper",
+      "x": 36,
+      "z": 31,
+      "yawRad": 0
+    },
+    {
+      "look": "bumper",
+      "x": 20,
+      "z": -38,
+      "yawRad": 0
+    },
+    {
+      "look": "bumper",
+      "x": -20,
+      "z": -36,
+      "yawRad": 0
+    },
+    {
+      "look": "sweeper",
+      "x": 29,
+      "z": -9,
+      "yawRad": 0
     }
   ]
 }

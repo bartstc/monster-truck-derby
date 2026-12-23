@@ -2,6 +2,7 @@ import { BurningSound } from "@/audio/burning-sound";
 import { EngineSound } from "@/audio/engine-sound";
 import { ImpactSound } from "@/audio/impact-sound";
 import { PowerSound } from "@/audio/power-sound";
+import { TrapSound } from "@/audio/trap-sound";
 import { TruckSounds } from "@/audio/truck-sounds";
 import aiData from "@/data/ai.json";
 import burningSoundData from "@/data/burning-sound.json";
@@ -10,8 +11,10 @@ import combatData from "@/data/combat.json";
 import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
+import obstaclesData from "@/data/obstacles.json";
 import renderData from "@/data/render.json";
 import strikeData from "@/data/strikes.json";
+import trapSoundData from "@/data/trap-sound.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { Keyboard } from "@/input/keyboard";
 import { type ArenaScene, Renderer } from "@/render/renderer";
@@ -34,7 +37,7 @@ import {
 } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 import { useHudStore } from "@/ui/stores/hud-store";
-import { MAP_FIELDS, useMapStore } from "@/ui/stores/map-store";
+import { BARREL_FIELDS, MAP_FIELDS, useMapStore } from "@/ui/stores/map-store";
 import { usePauseStore } from "@/ui/stores/pause-store";
 import { type ResultRow, useResultsStore } from "@/ui/stores/results-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
@@ -99,6 +102,8 @@ export class Game {
   private readonly strikeSounds: Partial<Record<PowerId, PowerSound>> = {};
   /** The crackle of the burning trucks. Null in a match without Ignite. */
   private burningSound: BurningSound | null = null;
+  /** Null in an arena without traps. */
+  private trapSound: TrapSound | null = null;
   /** The picture stays the same until this time, in ms. */
   private hitstopUntilMs = 0;
   private nowMs = 0;
@@ -191,6 +196,7 @@ export class Game {
     this.playerLoop?.sound.dispose();
     for (const sound of Object.values(this.strikeSounds)) sound.dispose();
     this.burningSound?.dispose();
+    this.trapSound?.dispose();
     this.engineSound.dispose();
     this.bus.dispose();
     this.strikePaint.dispose();
@@ -249,6 +255,7 @@ export class Game {
     this.sim = sim;
     this.music.startArena().catch(console.error);
     this.loadPowerSounds(sim.curr.trucks);
+    this.loadTrapSound(sim.curr.trucks.length);
     const ids = sim.curr.trucks.map((t) => t.id);
     const botIds = ids.filter((id) => id !== PLAYER_ID);
     this.bots = new Bots(this.aiTuning, this.arena, {
@@ -323,6 +330,7 @@ export class Game {
         demolisherTruck: this.truckTunings.demolisher,
         gladiatorTruck: this.truckTunings.gladiator,
         combat: this.combatTuning,
+        traps: obstaclesData.traps,
         camera: this.cameraTuning,
         render: this.renderTuning,
         strikes: this.strikeTuning,
@@ -362,6 +370,7 @@ export class Game {
     this.strike();
     this.plowEnds();
     this.ballWarning();
+    this.barrelFuses();
     this.bladesEnd();
     if (this.endTick === 0 && winnerOf(this.sim.curr) !== 0) {
       this.endTick = tick;
@@ -403,7 +412,7 @@ export class Game {
   /** Changes the array of the map store in place, and then increases its version. */
   private writeMap(): void {
     if (!this.sim) return;
-    const { trucks } = this.sim.curr;
+    const { trucks, barrels } = this.sim.curr;
     const map = useMapStore.getState();
     map.trucks.length = trucks.length * MAP_FIELDS;
     for (let i = 0; i < trucks.length; i++) {
@@ -413,6 +422,14 @@ export class Game {
       map.trucks[o + 1] = t.pos.z;
       map.trucks[o + 2] = t.hp > 0 ? 1 : 0;
       map.trucks[o + 3] = t.id === PLAYER_ID ? 1 : 0;
+    }
+    map.barrels.length = barrels.length * BARREL_FIELDS;
+    for (let i = 0; i < barrels.length; i++) {
+      const { pos, phase } = barrels[i];
+      const o = i * BARREL_FIELDS;
+      map.barrels[o] = pos.x;
+      map.barrels[o + 1] = pos.z;
+      map.barrels[o + 2] = phase === "gone" ? 0 : 1;
     }
     useMapStore.setState({ version: map.version + 1 });
   }
@@ -471,7 +488,7 @@ export class Game {
         place: 0,
         kos: this.kos[i],
         crushes: this.crushes[i],
-        damage: this.damage[i] + truck.fireDealt,
+        damage: this.damage[i] + truck.fireDealt + truck.trapDealt,
       }))
       .sort(
         (a, b) =>
@@ -530,6 +547,32 @@ export class Game {
     this.burningSound = trucks.some((t) => this.truckTunings[t.type].ignite)
       ? new BurningSound(context, input, burningSoundData, trucks.length)
       : null;
+  }
+
+  private loadTrapSound(truckCount: number): void {
+    const { context, input } = this.bus;
+    const { pits = [], spikes = [], barrels = [] } = this.arena;
+    this.trapSound?.dispose();
+    this.trapSound =
+      pits.length + spikes.length + barrels.length > 0
+        ? new TrapSound(context, input, trapSoundData, pits, truckCount)
+        : null;
+  }
+
+  /** The fire of the pits, and of the trucks that burn from a pit. */
+  private updateTrapSound(
+    trucks: readonly Readonly<TruckState>[],
+    muted: boolean
+  ): void {
+    if (!this.trapSound) return;
+    const silent = muted || this.finished;
+    const player = trucks[PLAYER_ID - 1].pos;
+    this.trapSound.updatePits(player.x, player.z, silent);
+    for (let i = 0; i < trucks.length; i++) {
+      const { pitTicks, pos } = trucks[i];
+      const burning = !silent && pitTicks > 0;
+      this.trapSound.updateTruck(i, burning, this.playerDistance(pos));
+    }
   }
 
   /** The crackle of each burning truck, for the full time of its fire. */
@@ -614,6 +657,32 @@ export class Game {
     }
   }
 
+  /** There is no event for the start of a fuse, so the barrel state shows it. */
+  private barrelFuses(): void {
+    if (!this.sim || !this.trapSound) return;
+    const { prev, curr } = this.sim;
+    for (let i = 0; i < curr.barrels.length; i++) {
+      const { phase, pos } = curr.barrels[i];
+      if (phase !== "lit" || prev.barrels[i].phase === "lit") continue;
+      const { muted } = useSoundStore.getState();
+      this.trapSound.lit(this.playerDistance(pos), muted);
+    }
+  }
+
+  /** A barrel explodes. The picture shakes more when the player is nearer. */
+  private explosion(
+    { pos }: Readonly<Extract<SimEvent, { t: "explosion" }>>,
+    muted: boolean,
+    tick: number
+  ): void {
+    const distance = this.playerDistance(pos);
+    this.renderer.explosion(pos, tick);
+    this.truckSounds.destroyed(distance, muted);
+    this.music.hit(distance);
+    const near = 1 - distance / this.cameraTuning.explosionShakeMeters;
+    if (near > 0) this.renderer.impact(near);
+  }
+
   /** The ball of Demolisher hits a truck. It has the effects of a large hit. */
   private ballHit(
     { a, b, dmg, pos }: Readonly<Extract<SimEvent, { t: "powerHit" }>>,
@@ -628,6 +697,17 @@ export class Game {
     this.engineSound.duck(duck.db, duck.seconds);
     this.renderer.impact(0.5);
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
+  }
+
+  /** The push of Nomad has the shake and the hitstop of a large hit, when the player makes it or is in its radius. */
+  private spikesPush({
+    e,
+    pos,
+    radius,
+  }: Readonly<Extract<SimEvent, { t: "power" }>>): void {
+    if (e !== PLAYER_ID && this.playerDistance(pos) > radius) return;
+    this.renderer.impact(1);
+    this.hitstopUntilMs = this.nowMs + this.cameraTuning.hitstopSeconds * 1000;
   }
 
   /** A hit on the spikes of Nomad has a crunch over the crash. */
@@ -667,6 +747,7 @@ export class Game {
       const { e, power, pos, radius } = event;
       this.renderer.power(e, power, pos, radius, tick);
       this.powerStrike(event, muted);
+      if (power === "spikes") this.spikesPush(event);
     }
     if (event.t === "eliminated") {
       const pos = this.sim?.curr.trucks.find((t) => t.id === event.e)?.pos;
@@ -678,6 +759,17 @@ export class Game {
       this.impactSound.wallHit(-1 - event.e, event.impulse, distance, muted);
       // Only the crusher gives a truck this much damage without another truck.
       if (event.dmg >= this.cameraTuning.largeHitDamage) {
+        this.renderer.hit(event.pos, event.dmg, tick);
+        if (event.e === PLAYER_ID) this.renderer.impact(1);
+      }
+    }
+    if (event.t === "explosion") this.explosion(event, muted, tick);
+    // The `explosion` event has the effects of the barrels.
+    if (event.t === "trapHit" && event.trap !== "barrel") {
+      // The crash sound of the spikes comes from the `wallHit` event of the same contact.
+      const distance = this.playerDistance(event.pos);
+      this.trapSound?.hit(event.trap, distance, muted);
+      if (event.trap === "spikes") {
         this.renderer.hit(event.pos, event.dmg, tick);
         if (event.e === PLAYER_ID) this.renderer.impact(1);
       }
@@ -773,6 +865,7 @@ export class Game {
     this.wasLooping = looping;
     this.wasCooling = cooling;
     this.updateBurning(this.sim.curr.trucks, muted);
+    this.updateTrapSound(this.sim.curr.trucks, muted);
     // AIDEV-NOTE: The hitstop stops only the picture. The sim continues, and the next picture jumps to it.
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();

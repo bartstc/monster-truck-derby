@@ -57,6 +57,7 @@ export const collectPowerups = (
       if (pad.kind === "boost") truck.boostMeter = 1;
       if (pad.kind === "repair") {
         truck.fireTicks = 0;
+        truck.pitTicks = 0;
         truck.hp = Math.min(truck.maxHp, truck.hp + tuning.repairHp);
       }
       if (pad.kind === "shield")

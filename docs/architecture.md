@@ -142,7 +142,7 @@ scratch objects.
 
 ## Performance Budget
 
-The target is 60 fps on a laptop with an integrated GPU at 1080p, with 8 trucks, 40 debris bodies and 300 particles.
+The target is 60 fps on a laptop with an integrated GPU at 1080p, with 8 trucks, 160 debris bodies and 300 particles.
 
 | Part           | Limit                                     |
 | -------------- | ----------------------------------------- |

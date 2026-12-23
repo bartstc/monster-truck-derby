@@ -47,6 +47,9 @@ export interface InputCommand {
   flip: boolean;
 }
 
+/** The traps of an arena that need a push. */
+export type TrapKind = "pit" | "spikes" | "barrel";
+
 export type SimEvent =
   | {
       t: "hit";
@@ -74,7 +77,21 @@ export type SimEvent =
       power: PowerId;
       dmg: number;
       pos: Vec3;
-    };
+    }
+  /**
+   * A truck hits the spikes, starts to burn in a pit, or is near an exploding barrel. `by` is the truck that pushed it. `dmg` is the HP that it lost
+   * in this tick. The damage of the burn after it has no event.
+   */
+  | {
+      t: "trapHit";
+      trap: TrapKind;
+      e: EntityId;
+      dmg: number;
+      pos: Vec3;
+      by?: EntityId;
+    }
+  /** A barrel explodes. `by` is the truck that gets the credit for the chain. */
+  | { t: "explosion"; by: EntityId; pos: Vec3 };
 
 export interface WheelState {
   contact: boolean;
@@ -164,6 +181,18 @@ export interface TruckState {
   fireOwner: EntityId;
   /** The fire damage that this truck gave to other trucks in the match. */
   fireDealt: number;
+  /** The last truck that rammed this one. It has no meaning when `rammedTicks` is 0. */
+  rammedBy: EntityId;
+  /** Ticks until the trap damage of this truck no longer counts for `rammedBy`. */
+  rammedTicks: number;
+  /** Ticks until the burn of a fire pit ends. 0 when the truck does not burn. */
+  pitTicks: number;
+  /** The truck that gets the damage of the pit, or 0. It has no meaning when `pitTicks` is 0. */
+  pitBy: EntityId;
+  /** Ticks until spikes can hit the truck again. */
+  spikesTicks: number;
+  /** The trap damage of the trucks that this truck pushed, in the match. */
+  trapDealt: number;
 }
 
 /** A segment of a frost trail on the floor. `ticks` is 0 for a free slot. */
@@ -195,6 +224,22 @@ export interface MovableState {
   crushed: boolean;
 }
 
+/** An explosive barrel. A truck pushes it away, and it explodes at the place where it is at the end of the fuse. */
+export interface BarrelState {
+  /** The center of the barrel. */
+  pos: Vec3;
+  rot: Quat;
+  phase: "idle" | "lit" | "gone";
+  /** Ticks until the explosion. It has no meaning when the barrel is not lit. */
+  fuseTicks: number;
+  /** The truck that gets the credit. 0 before the barrel is lit. */
+  by: EntityId;
+  /** The index of the first barrel of the chain. */
+  root: number;
+  /** Only for the first barrel of a chain: the share of max HP that the chain took, with the index of `SimState.trucks`. */
+  chainShares: number[];
+}
+
 export interface SimState {
   tick: number;
   rng: RngState;
@@ -206,4 +251,6 @@ export interface SimState {
   trails: TrailState[];
   /** The same order as `ArenaData.movables`. */
   movables: MovableState[];
+  /** The same order as `ArenaData.barrels`. */
+  barrels: BarrelState[];
 }

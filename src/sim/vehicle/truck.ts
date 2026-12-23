@@ -429,6 +429,12 @@ export const createTruckState = (
     fireTicks: 0,
     fireOwner: 0,
     fireDealt: 0,
+    rammedBy: 0,
+    rammedTicks: 0,
+    pitTicks: 0,
+    pitBy: 0,
+    spikesTicks: 0,
+    trapDealt: 0,
   };
 };
 
@@ -581,4 +587,10 @@ export const copyTruckState = (
   out.fireTicks = from.fireTicks;
   out.fireOwner = from.fireOwner;
   out.fireDealt = from.fireDealt;
+  out.rammedBy = from.rammedBy;
+  out.rammedTicks = from.rammedTicks;
+  out.pitTicks = from.pitTicks;
+  out.pitBy = from.pitBy;
+  out.spikesTicks = from.spikesTicks;
+  out.trapDealt = from.trapDealt;
 };
