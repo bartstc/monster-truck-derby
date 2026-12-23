@@ -121,20 +121,6 @@ void main() {
   } else if (uSymbol == 5) {
     // Junkburner has no symbol and no glow, only the beams.
     magenta = 0.0;
-  } else if (uSymbol == 6) {
-    // Bunker: a gear that turns as a vault dial, in four brackets that do not turn. In Brace the brackets move in,
-    // become heavy, and a square closes between them.
-    bool locked = uLoad > 0.0;
-    float teeth = step(0.0, cos(angle * 10.0));
-    float gear = line(radius - uRadius * (0.8 + 0.09 * teeth));
-    vec2 q = abs(vLocal);
-    float side = max(q.x, q.y);
-    float reach = uRadius * (locked ? 0.92 : 1.02);
-    float corner = step(reach - 0.9, min(q.x, q.y))
-      * step(reach - (locked ? 0.4 : 0.16), side) * step(side, reach);
-    // Weaker brackets in idle, because the full light becomes pink in the palette.
-    magenta = max(gear * 0.7, corner * (locked ? 1.0 : 0.65));
-    if (locked) magenta = max(magenta, line(side - reach));
   } else if (uSymbol == 7) {
     // Hornet: three arcs that turn fast, each with a thick head and a tail that becomes thin.
     float part = fract((angle + uTurnRad * 5.0) / (PI * 2.0 / 3.0));
@@ -146,9 +132,9 @@ void main() {
   }
   float wave = line(radius - uRadius - uWave * GLOW_WIDTH) * (1.0 - uWave);
   float cyan = line(radius - inner);
-  // Mammoth: the full circle shows only during the power. Bunker and Hornet: the symbol is weaker without the power.
-  bool dim = (uSymbol == 4 || uSymbol >= 6) && uLoad == 0.0;
-  if (uSymbol >= 6) {
+  // Mammoth: the full circle shows only during the power. Hornet: the symbol is weaker without the power.
+  bool dim = (uSymbol == 4 || uSymbol == 7) && uLoad == 0.0;
+  if (uSymbol == 7) {
     cyan = 0.0;
     if (dim) magenta *= IDLE_SYMBOL;
   } else if (dim) {

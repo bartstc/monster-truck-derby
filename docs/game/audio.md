@@ -99,7 +99,7 @@ The randomness here uses `Math.random`, never the generator of the sim.
   [power-sound.ts](../../src/audio/power-sound.ts) plays the `PowerRecipe` of a power: a loop while the power is
   loaded, charged or active, and a strike layer on top of the normal crash. Each power has a recipe file
   (`thunder-sound.ts`, `full-send-sound.ts`, `cryo-sound.ts`, `stampede-sound.ts`,
-  `ignite-sound.ts`, `brace-sound.ts`, `sting-sound.ts`).
+  `ignite-sound.ts`, `spikes-sound.ts`, `plow-sound.ts`, `sting-sound.ts`).
   The values are in `thunder-sound.json` and `power-sounds.json`.
   - **Loops:** each loop starts loud and grows only some 3 dB, so the engine does not hide it. The last 1 s has more
     events. The time of the loop is the load, charge or active time of the power.
@@ -110,7 +110,9 @@ The randomness here uses `Math.random`, never the generator of the sim.
     crackle bed). The bolts play for each `power` event of Thunder, quieter with the distance (`hearingMeters`,
     `farLoudness`). The engine ducks 5 dB for 0.5 s when the player strikes or is in the radius.
   - **The other powers (D071):** they play in the match with the same rules as Thunder. Cryo
-    has no strike layer, so its `power` event plays no layer and does not duck the engine. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
+    has no strike layer, so its `power` event plays no layer and does not duck the engine. Its second layer is the ice
+    crack of Shatter (D090): a thump, low ice resonances and a snap. It plays on top of the crash, and the engine ducks
+    when the player gives or takes the hit. The level is `strikeDb` of `cryo`. Nobody confirmed this sound. The Cryo loop is quiet on purpose, and it stops at the first punch, but Cryo stays active in the sim. The
     Stampede layer has `strikeDb` +6 dB, so it is louder than the other layers.
   - **Ignite (Hades, D075):** the loop is a burner: a roar, a jet, a crackle and a hiss. It plays only in the active
     time, so the telegraph is silent, and a punch does not stop it. The strike layer is a whoomph, a thump and a
@@ -120,8 +122,10 @@ The randomness here uses `Math.random`, never the generator of the sim.
     loop is a burner that opens for the 0.3 s of the charge, and only the player hears it. The strike layer is the launch:
     a kick, a thick roar and a tail, about 10 dB louder than the nitro. It has no crash. The player also hears a cough when
     the power is ready, and a burner that goes out when a stun or a freeze stops the charge.
-  - **Brace (Bunker, D080):** the loop has a steel slide in the telegraph, two lock clanks, a low hum and a clank at the end. The
-    strike layer is a deep bell of thick steel at a blocked hit. It does not stop the loop. All parts are synthetic.
+  - **Hidden Spikes (Nomad, D088):** it has no loop. The one sound plays at the press: a heavy steel hit, a thump from 130 to 42 Hz
+    and a low blast of air. The second layer is a crunch at each hit on the spikes. The engine ducks 6 dB.
+  - **Plow (Bully, D089):** the loop is a V8 roar with a quiet blower. The strike layer has a bark, a thump and a tire screech
+    at the start of the active time. The second layer is a backfire at the end of Plow. The engine ducks 6 dB.
   - **Sting (Hornet, D087):** it has no loop. The one sound of 0.35 s plays at the press: an air whip from 800 to 4000 to
     1200 Hz, a short tire chirp at 1.5–3 kHz and a low layer below them. The engine ducks 3 dB for 0.15 s. All parts are
     synthetic.

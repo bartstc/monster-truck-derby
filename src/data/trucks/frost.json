@@ -110,6 +110,7 @@
     "chillSeconds": 4,
     "minDamage": 20,
     "freezeSeconds": 1.5,
-    "freezeImmuneSeconds": 4
+    "freezeImmuneSeconds": 4,
+    "shatterBonus": 0.4
   }
 }

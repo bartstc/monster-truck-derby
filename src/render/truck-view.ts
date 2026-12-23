@@ -15,7 +15,6 @@ import { DT } from "@/sim/constants";
 import { type TruckState } from "@/sim/types";
 import { type TruckTuning } from "@/sim/vehicle/truck";
 
-import { BunkerRig } from "./bunker-rig";
 import { FIN_PIVOT } from "./frost-geometry";
 import { type GroundLight } from "./ground-light";
 import {
@@ -46,6 +45,8 @@ import {
   MAMMOTH_FLAME_TURN_RAD,
 } from "./mammoth-geometry";
 import { MammothRig } from "./mammoth-rig";
+import { NOMAD_FLAME_TURN_RAD, NOMAD_PIPE_ENDS } from "./nomad-geometry";
+import { NomadRig } from "./nomad-rig";
 import { type PaintAtlas, type Ramps } from "./paint-map";
 import {
   createFrostFinGlowGeometry,
@@ -64,6 +65,12 @@ import {
   exhaustY,
   exhaustZ,
 } from "./truck-geometry";
+import {
+  createV8FlameGeometry,
+  V8_FLAME_TURN_RAD,
+  V8_PIPE_ENDS,
+} from "./v8-truck-geometry";
+import { V8TruckRig } from "./v8-truck-rig";
 
 const UP = new Vector3(0, 1, 0);
 const AXLE_THICKNESS = 0.2;
@@ -73,6 +80,9 @@ const FLAME_LENGTHS = [1.3, 0.9, 1.6, 1.1];
 const TICKS_PER_FLAME = 5;
 /** Two axles, and one shock absorber for each wheel. */
 const STRUT_COUNT = 6;
+/** Nomad has a second shock and a long arm on each rear wheel. */
+const NOMAD_STRUT_COUNT = 10;
+const NOMAD_SHOCK_THICKNESS = 0.2;
 /** Thunder: the share of the frames in which the cells and the coil tips are on while idle. */
 const IDLE_GLOW_SHARE = 0.85;
 /** Frost: the pulse of the glow while the power is loaded. */
@@ -92,6 +102,8 @@ const FLASH_TICKS = 6;
 const FLASH_FLAME_LENGTH = 0.8;
 const IGNITE_FLAME_LENGTHS = [0.5, 0.4, 0.6, 0.45];
 /** Hades, Ignite: in the last second, the heat goes off and on again after this many ticks (6 Hz). */
+/** The white flash after a hit on spikes. */
+const FLASH_WHITE_TICKS = 4;
 const IGNITE_END_TICKS = 60;
 const TICKS_PER_FLICKER = 5;
 
@@ -141,9 +153,12 @@ export class TruckView {
   /** The parts that move or glow in the power, and the body parts that move with them. */
   readonly mammoth?: MammothRig;
   readonly junkburner?: JunkburnerRig;
-  readonly bunker?: BunkerRig;
+  readonly nomad?: NomadRig;
+  readonly v8Truck?: V8TruckRig;
   readonly hornet?: HornetRig;
   private readonly dipped: Object3D[] = [];
+  /** The truck is white until this tick. */
+  private flashUntil = -Infinity;
 
   /** The light of the flames and the brake lamps. The light budget selects which trucks get a real light. */
   readonly rearGlow = { position: new Vector3(), intensity: 0 };
@@ -171,7 +186,7 @@ export class TruckView {
     type: string,
     /**
      * Hades: the active time of Ignite. `powerTicks` above it is the telegraph. Mammoth: the load time of Stampede. Junkburner: the launch time.
-     * Bunker: the active time of Brace. Hornet: the time of the damage bonus of Sting.
+     * Nomad: the active time of Hidden Spikes. Bully: the active time of Plow. Hornet: the time of the damage bonus of Sting.
      */
     private readonly activeTicks: number
   ) {
@@ -180,16 +195,24 @@ export class TruckView {
     for (let i = 0; i < wheelCount(type); i++) {
       wheels.push(createWheelGeometry(size, ramps, atlas, type, i));
     }
-    const strut = createStrutGeometry(ramps, atlas);
+    const strut = createStrutGeometry(ramps, atlas, type);
     const hades = type === "hades";
     const mammoth = type === "mammoth";
+    const v8 = type === "v8-truck";
+    const pipeEnds = v8
+      ? V8_PIPE_ENDS
+      : type === "nomad"
+        ? NOMAD_PIPE_ENDS
+        : null;
     const flame = hades
       ? createHadesFlameGeometry(size, ramps, atlas)
       : mammoth
         ? createMammothFlameGeometry(ramps, atlas)
         : type === "hornet"
           ? createHornetFlameGeometry(ramps, atlas)
-          : createFlameGeometry(size, ramps, atlas, type);
+          : pipeEnds
+            ? createV8FlameGeometry(ramps, atlas)
+            : createFlameGeometry(size, ramps, atlas, type);
     const lamps = createBrakeLampGeometry(size, ramps, atlas, type);
     this.geometries = [body, ...wheels, strut, flame, lamps];
 
@@ -199,7 +222,9 @@ export class TruckView {
         ? MAMMOTH_EXHAUST
         : type === "hornet"
           ? HORNET_EXHAUST
-          : null;
+          : pipeEnds
+            ? pipeEnds[0]
+            : null;
     this.exhaust = pipeEnd
       ? new Vector3(
           (pipeEnd[0] * size.halfWidth) / MODEL_HALF_SIZE.x,
@@ -220,7 +245,11 @@ export class TruckView {
       this.painted.push(mesh);
       this.object.add(mesh);
     }
-    this.struts = new InstancedMesh(strut, material, STRUT_COUNT);
+    this.struts = new InstancedMesh(
+      strut,
+      material,
+      type === "nomad" ? NOMAD_STRUT_COUNT : STRUT_COUNT
+    );
     this.struts.frustumCulled = false;
     this.painted.push(this.struts);
     this.object.add(this.struts);
@@ -256,6 +285,24 @@ export class TruckView {
       jet.rotation.x = HORNET_FLAME_TURN_RAD;
       this.jets.push(jet);
       this.flames.add(jet);
+    } else if (pipeEnds) {
+      // Each pipe has its own flame. The pipes of Bully go out to the sides, and the pipes of Nomad go up.
+      this.flames = new Object3D();
+      for (const [x, y, z] of pipeEnds) {
+        for (const side of [1, -1]) {
+          const jet = new Mesh(flame, glowMaterial);
+          jet.layers.set(EFFECT_LAYER);
+          jet.position.set(
+            (side * x * size.halfWidth) / MODEL_HALF_SIZE.x,
+            (y * size.halfHeight) / MODEL_HALF_SIZE.y,
+            (z * size.halfLength) / MODEL_HALF_SIZE.z
+          );
+          if (v8) jet.rotation.y = -side * V8_FLAME_TURN_RAD;
+          else jet.rotation.x = NOMAD_FLAME_TURN_RAD;
+          this.jets.push(jet);
+          this.flames.add(jet);
+        }
+      }
     } else {
       this.flames = new Mesh(flame, glowMaterial);
       this.flames.position.z = this.exhaust.z;
@@ -333,8 +380,8 @@ export class TruckView {
       this.object.add(rig.object);
       this.dipped.push(bodyMesh, hiddenBody, this.brakeLamps, rig.object);
     }
-    if (type === "bunker") {
-      const rig = new BunkerRig(
+    if (type === "nomad") {
+      const rig = new NomadRig(
         size,
         ramps,
         atlas,
@@ -342,7 +389,25 @@ export class TruckView {
         glowMaterial,
         activeTicks
       );
-      this.bunker = rig;
+      this.nomad = rig;
+      for (const mesh of rig.painted) {
+        this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
+      }
+      this.painted.push(...rig.painted);
+      this.object.add(rig.object);
+    }
+    if (v8) {
+      const rig = new V8TruckRig(
+        size,
+        ramps,
+        atlas,
+        material,
+        glowMaterial,
+        this.flames,
+        this.jets,
+        activeTicks
+      );
+      this.v8Truck = rig;
       for (const mesh of rig.painted) {
         this.addHiddenCopy(mesh, mesh.geometry, hiddenMaterial);
       }
@@ -393,6 +458,11 @@ export class TruckView {
     return out.set(x, y, z).applyQuaternion(this.object.quaternion);
   }
 
+  /** The truck is white for a moment. */
+  flash(tick: number): void {
+    this.flashUntil = tick + FLASH_WHITE_TICKS;
+  }
+
   /** The body and the wheels, for flat copies of the truck. */
   get shape(): readonly Mesh[] {
     return this.painted.filter((mesh) => mesh !== this.struts);
@@ -437,7 +507,7 @@ export class TruckView {
     const wreck = curr.hp === 0;
     const paint = wreck
       ? this.wreckMaterial
-      : curr.frozenTicks > 0
+      : curr.frozenTicks > 0 || tick < this.flashUntil
         ? this.frozenMaterial
         : curr.chillTicks > 0 || curr.slowTicks > 0
           ? this.chilledMaterial
@@ -452,7 +522,8 @@ export class TruckView {
     this.updateFin(loaded, wreck, tick);
     this.updateHades(curr, loaded, wreck, tick);
     this.updateMammoth(curr.powerTicks, wreck, tick);
-    this.updateBunker(curr, wreck, tick);
+    this.nomad?.update(curr, wreck, tick);
+    this.updateV8Truck(curr.powerTicks, wreck, tick);
     this.updateHornet(curr.powerTicks, wreck, tick);
   }
 
@@ -471,16 +542,19 @@ export class TruckView {
     }
   }
 
-  /** The body goes down on its springs while the plates are closed. */
-  private updateBunker(
-    { powerTicks, powerCooldownTicks }: Readonly<TruckState>,
+  /** The rear goes down in Plow, and the engine rocks the body. The wheels stay on the floor. */
+  private updateV8Truck(
+    powerTicks: number,
     wreck: boolean,
     tick: number
   ): void {
-    const { bunker, dipped } = this;
-    if (!bunker) return;
-    bunker.update(powerTicks, powerCooldownTicks, wreck, tick);
-    for (const part of dipped) part.position.y = bunker.dip;
+    const { v8Truck, dipped } = this;
+    if (!v8Truck) return;
+    v8Truck.update(powerTicks, wreck, tick);
+    for (const part of dipped) {
+      part.rotation.x = v8Truck.pitch;
+      part.rotation.z = v8Truck.roll;
+    }
   }
 
   /** The front goes up at the dash. The wheels stay on the floor. */
@@ -567,7 +641,8 @@ export class TruckView {
     for (const geometry of this.geometries) geometry.dispose();
     this.mammoth?.dispose();
     this.junkburner?.dispose();
-    this.bunker?.dispose();
+    this.nomad?.dispose();
+    this.v8Truck?.dispose();
     this.struts.dispose();
     this.groundLight.dispose();
     this.arcs?.dispose();
@@ -637,6 +712,14 @@ export class TruckView {
       from.set(x * 0.45, size.halfHeight * 0.5, z * 0.8);
       to.set(x * 0.62, y, z);
       this.setStrut(2 + i, SHOCK_THICKNESS);
+    }
+    for (let i = 2; this.nomad && i < wheels.length; i++) {
+      const { x, y, z } = wheels[i].position;
+      from.set(x * 0.5, size.halfHeight * 1.2, -size.halfLength - 0.14);
+      to.set(x * 0.5, y, z - 0.1);
+      this.setStrut(2 + i * 2, NOMAD_SHOCK_THICKNESS);
+      from.set(x * 0.5, -size.halfHeight * 0.6, -size.halfLength * 0.1);
+      this.setStrut(3 + i * 2, NOMAD_SHOCK_THICKNESS);
     }
     this.struts.instanceMatrix.needsUpdate = true;
   }

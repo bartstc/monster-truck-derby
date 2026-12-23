@@ -70,5 +70,10 @@
   "power": {
     "maxDistance": 15,
     "minCos": 0.9
+  },
+  "guard": {
+    "types": ["nomad"],
+    "maxDistance": 7,
+    "minClosingSpeed": 3
   }
 }

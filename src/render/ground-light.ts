@@ -39,7 +39,6 @@ const SYMBOLS: Record<string, number> = {
   frost: 2,
   hades: 3,
   mammoth: 4,
-  bunker: 6,
   hornet: 7,
 };
 
@@ -82,7 +81,6 @@ export class GroundLight {
     const frost = type === "frost";
     const mammoth = type === "mammoth";
     const hades = type === "hades";
-    const bunker = type === "bunker";
     const hornet = type === "hornet";
     const radius = halfLength * FOOTPRINT_FACTOR;
     const back = radius + GLOW_REACH;
@@ -105,9 +103,7 @@ export class GroundLight {
                 ? ramps.hazard[1]
                 : hornet
                   ? ramps.volt[1]
-                  : bunker
-                    ? ramps.volt[0]
-                    : ramps.hazard[0]
+                  : ramps.hazard[0]
         ),
       },
       uRingColor: {
@@ -125,9 +121,7 @@ export class GroundLight {
                 ? ramps.hazard[0]
                 : hornet
                   ? ramps.volt[0]
-                  : bunker
-                    ? ramps.brown[2]
-                    : ramps.blood[0]
+                  : ramps.blood[0]
         ),
       },
       uOuterColor: {
@@ -145,16 +139,14 @@ export class GroundLight {
       },
       // 0: the rune circle. 1: the Thunder hex ring with a bolt. 2: the Frost crystal hexagon with a snowflake.
       // 3: the Hades ring, broken by eight cracks. 4: the rune circle, but one dim ring while Mammoth is idle.
-      // 5: only the beams (Junkburner). 6: the gear and brackets of Bunker. 7: the arcs of Hornet.
+      // 5: only the beams (Junkburner). 7: the arcs of Hornet.
       uSymbol: {
         value: SHOW_SYMBOLS ? (SYMBOLS[type] ?? BEAMS_ONLY) : BEAMS_ONLY,
       },
       uLoad: { value: 0 },
       uBeamColor: {
         value: new Color(
-          type === "junkburner" || bunker || hornet
-            ? ramps.volt[0]
-            : ramps.cyan[1]
+          type === "junkburner" || hornet ? ramps.volt[0] : ramps.cyan[1]
         ),
       },
       uLineStrength: { value: 0 },

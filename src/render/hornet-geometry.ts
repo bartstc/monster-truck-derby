@@ -26,20 +26,62 @@ const FLAME = [
   { from: 0.86, to: 1, x: 0.14, y: 0.08 },
 ] as const;
 
-/** The engine cover, from the roof to the tail: z, half width and height. */
+/** The narrow engine cover, from the roof to the tail: z, half width and height. */
 const COVER = [
-  [-0.5, 0.83, 1.3],
-  [-0.95, 0.84, 1.22],
-  [-1.4, 0.86, 1.1],
-  [-1.85, 0.89, 0.97],
-  [-2.33, 0.92, 0.86],
+  [-0.5, 0.62, 1.2],
+  [-0.95, 0.6, 1.13],
+  [-1.4, 0.58, 1.02],
+  [-1.85, 0.6, 0.91],
+  [-2.33, 0.66, 0.82],
 ] as const;
 /** The dark slats on the engine cover: z and height. */
 const SLATS = [
-  [-1.1, 1.18],
-  [-1.42, 1.09],
-  [-1.74, 1],
+  [-1.1, 1.08],
+  [-1.42, 1.01],
+  [-1.74, 0.93],
 ] as const;
+/** The round fenders over the wheels: z, half width and height. They stand higher than the hood and the engine cover. */
+const FENDER_X = 0.98;
+const FRONT_FENDER = [
+  [2.36, 0.12, 0.42],
+  [2.15, 0.24, 0.6],
+  [1.85, 0.31, 0.77],
+  [1.5, 0.31, 0.86],
+  [1.1, 0.24, 0.86],
+  [0.7, 0.12, 0.8],
+] as const;
+const REAR_FENDER = [
+  [-0.72, 0.16, 0.94],
+  [-1.05, 0.26, 1.02],
+  [-1.45, 0.32, 1.03],
+  [-1.85, 0.31, 0.98],
+  [-2.2, 0.24, 0.88],
+  [-2.36, 0.18, 0.8],
+] as const;
+
+const addFenders = (
+  mesh: MeshBuilder,
+  profile: readonly (readonly [number, number, number])[],
+  [side, top]: readonly [string, string],
+  front: string
+): void => {
+  const sections = profile.map(([z, width, y]): Section => ({
+    z,
+    outline: [
+      [width * 1.45, 0.36],
+      [width * 1.06, y - 0.16],
+      [width * 0.72, y - 0.03],
+      [width * 0.2, y],
+    ],
+  }));
+  for (const sign of [1, -1]) {
+    turned(mesh, [sign * FENDER_X, 0, 0], new Matrix4(), () => {
+      mesh.shell({ sections, strips: [side, side, top], top });
+      mesh.cap(sections[0], front, 1);
+      mesh.cap(sections[sections.length - 1], side, -1);
+    });
+  }
+};
 
 /** The static parts: the splitter, the side intakes, the engine cover, the wing, the diffuser and the pipe. */
 export const addHornetBody = (mesh: MeshBuilder, ramps: Ramps): void => {
@@ -59,6 +101,21 @@ export const addHornetBody = (mesh: MeshBuilder, ramps: Ramps): void => {
     topX: [-1.02, 1.02],
     topZ: [2, 2.74],
     tones: black,
+  });
+  // The front edge is wider than the body, and turns up at its ends.
+  mesh.block({
+    x: [-1.3, 1.3],
+    y: [-0.28, -0.18],
+    z: [2.58, 2.92],
+    topZ: [2.58, 2.84],
+    tones: black,
+  });
+  mesh.mirrored({
+    x: [1.24, 1.32],
+    y: [-0.28, 0.06],
+    z: [2.58, 2.92],
+    topZ: [2.52, 2.74],
+    tones: paint,
   });
   mesh.block({
     x: [-0.8, 0.8],
@@ -88,7 +145,7 @@ export const addHornetBody = (mesh: MeshBuilder, ramps: Ramps): void => {
   const sections = COVER.map(([z, width, y]): Section => ({
     z,
     outline: [
-      [0.95, 0.74],
+      [width + 0.16, 0.74],
       [width, y - 0.08],
       [width - 0.14, y],
     ],
@@ -99,35 +156,29 @@ export const addHornetBody = (mesh: MeshBuilder, ramps: Ramps): void => {
     top: {
       map: "roof",
       z: [COVER[0][0], COVER[4][0]],
-      across: [0.7, -0.7],
+      across: [0.52, -0.52],
     },
   });
   mesh.cap(sections[0], yellow, 1);
   mesh.cap(sections[4], violet[0], -1);
   for (const [z, y] of SLATS) {
     mesh.block({
-      x: [-0.46, 0.46],
+      x: [-0.38, 0.38],
       y: [y - 0.1, y + 0.05],
       z: [z - 0.1, z + 0.1],
-      topX: [-0.42, 0.42],
+      topX: [-0.34, 0.34],
       topZ: [z - 0.1, z + 0.02],
       tones: black,
     });
   }
 
-  // The air intakes between the door and the rear wheel
-  mesh.mirrored({
-    x: [0.8, 0.99],
-    y: [0.8, 1.08],
-    z: [-1.2, -0.62],
-    topX: [0.76, 0.9],
-    topZ: [-1.1, -0.72],
-    tones: black,
-  });
+  addFenders(mesh, FRONT_FENDER, [yellow, light], yellow);
+  // The front of a rear fender is the dark air intake.
+  addFenders(mesh, REAR_FENDER, [yellow, light], ink[0]);
 
   // The rear wing: a low plank on two struts, between two end plates
   mesh.block({
-    x: [-0.94, 0.94],
+    x: [-1.14, 1.14],
     y: [1.28, 1.36],
     z: [-2.72, -2.26],
     topFrontY: 1.31,
@@ -141,7 +192,7 @@ export const addHornetBody = (mesh: MeshBuilder, ramps: Ramps): void => {
     tones: dark,
   });
   mesh.mirrored({
-    x: [0.94, 1.03],
+    x: [1.14, 1.23],
     y: [1.02, 1.46],
     z: [-2.66, -2.36],
     topZ: [-2.86, -2.2],
@@ -209,7 +260,7 @@ export const createHornetFlameGeometry = (
   return mesh.build();
 };
 
-/** Two wide lamps that become thin to the center. The paint of the side continues them around the corner. */
+/** Two wide lamps that become thin to the center. */
 export const addHornetTail = (
   mesh: MeshBuilder,
   tones: Tones,

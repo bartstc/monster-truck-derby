@@ -279,7 +279,8 @@ export class PowerView {
         cryo: frostRing,
         stampede: stampedeRing,
         ignite: igniteRing,
-        brace: basic(ramps.bone[0]),
+        spikes: basic(ramps.bone[0]),
+        plow: basic(ramps.hazard[0]),
         sting: basic(ramps.violet[1]),
       },
     };

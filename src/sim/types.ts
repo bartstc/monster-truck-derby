@@ -19,7 +19,14 @@ export type PowerupKind = "boost" | "repair" | "shield";
 
 /** The active power of a truck type. */
 export type PowerId =
-  "thunder" | "fullSend" | "cryo" | "stampede" | "ignite" | "brace" | "sting";
+  | "thunder"
+  | "fullSend"
+  | "cryo"
+  | "stampede"
+  | "ignite"
+  | "sting"
+  | "spikes"
+  | "plow";
 
 /** The only input of the sim. The keyboard and the bots make the same command. */
 export interface InputCommand {
@@ -130,6 +137,8 @@ export interface TruckState {
   chillTicks: number;
   /** Ticks until the freeze ends. A frozen truck gets neutral commands, like a stunned truck. */
   frozenTicks: number;
+  /** The truck that made the freeze. It has no meaning when `frozenTicks` is 0. */
+  frozenBy: EntityId;
   /** Ticks until a new freeze can start. It includes the current freeze. */
   freezeImmuneTicks: number;
   /** Ticks until the fire of Ignite ends. 0 when the truck does not burn. */

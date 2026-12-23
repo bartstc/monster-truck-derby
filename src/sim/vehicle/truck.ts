@@ -125,22 +125,42 @@ export interface TruckTuning {
   cryo?: CryoTuning;
   stampede?: StampedeTuning;
   ignite?: IgniteTuning;
-  brace?: BraceTuning;
   sting?: StingTuning;
+  spikes?: SpikesTuning;
+  plow?: PlowTuning;
 }
 
-/** Brace: after a telegraph, the armor blocks a part of each ram and gives a part of it back to the attacker. */
-export interface BraceTuning {
-  /** The time from the press to the active time. The armor does not block in this time. */
+/** The times of a power that waits for a short warning and then works for a fixed time. */
+export interface WarnedPowerTuning {
+  /** The time from the press to the active time. The power has no effect in this time. */
   telegraphSeconds: number;
   activeSeconds: number;
+  /** From the end of the active time. */
   cooldownSeconds: number;
-  /** The share of the ram damage that the truck gets. */
-  damageShare: number;
-  /** The share of the blocked damage that the attacker gets. */
-  reflectShare: number;
-  /** A hit with less damage is also blocked, but it sends no event. */
-  minDamage: number;
+  /** After a stun or a freeze in the warning. */
+  stopCooldownSeconds: number;
+}
+
+/** Hidden Spikes: the start pushes the near trucks away. Then the attacker takes the damage of its own hit. */
+export interface SpikesTuning extends WarnedPowerTuning {
+  /** One hit returns at most this share of the maximum HP of the attacker. */
+  maxReturnShare: number;
+  /** In m, from the center of the truck. */
+  pushRadius: number;
+  /** In m/s. A pushed truck gets this speed away from the spikes, and `pushUpShare` of it up. */
+  pushSpeed: number;
+  pushUpShare: number;
+}
+
+/** Plow: for a short time the truck is heavier, stronger and faster, but it steers less. */
+export interface PlowTuning extends WarnedPowerTuning {
+  /** The physics and the damage rule use the mass multiplied by it. */
+  massFactor: number;
+  forceFactor: number;
+  /** In m/s. */
+  topSpeed: number;
+  /** The share of the steer command that stays. */
+  steerShare: number;
 }
 
 /** Sting: a small dash in the direction of the nose, and more damage for the first punch after it. */
@@ -197,6 +217,8 @@ export interface CryoTuning {
   minDamage: number;
   freezeSeconds: number;
   freezeImmuneSeconds: number;
+  /** Shatter: the added share of the damage for the first ram on a truck that this truck froze. */
+  shatterBonus: number;
 }
 
 /** Stampede: the next hit in the load time pushes the target away, and the trucks near it a little. */
@@ -369,6 +391,7 @@ export const createTruckState = (
     slowShare: 0,
     chillTicks: 0,
     frozenTicks: 0,
+    frozenBy: 0,
     freezeImmuneTicks: 0,
     fireTicks: 0,
     fireOwner: 0,
@@ -440,6 +463,18 @@ export const createTruck = (
   return { tuning, body, vehicle, state };
 };
 
+/** Changes the mass of the truck to `massKg` multiplied by `factor`. The center of mass stays. */
+export const setMassFactor = (
+  { body, tuning }: Truck,
+  factor: number
+): void => {
+  const { massKg, lowMassShare } = tuning.body;
+  // The first two colliders of `createTruck`. The others have no mass.
+  body.collider(0).setMass(massKg * (1 - lowMassShare) * factor);
+  body.collider(1).setMass(massKg * lowMassShare * factor);
+  body.recomputeMassPropertiesFromColliders();
+};
+
 /** Copies the result of the physics step to the state. */
 export const readTruck = ({ body, vehicle, state }: Truck): void => {
   body.translation(state.pos);
@@ -505,6 +540,7 @@ export const copyTruckState = (
   out.slowShare = from.slowShare;
   out.chillTicks = from.chillTicks;
   out.frozenTicks = from.frozenTicks;
+  out.frozenBy = from.frozenBy;
   out.freezeImmuneTicks = from.freezeImmuneTicks;
   out.fireTicks = from.fireTicks;
   out.fireOwner = from.fireOwner;

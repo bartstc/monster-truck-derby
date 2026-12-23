@@ -34,6 +34,8 @@ export interface AiTuning {
   boost: { maxCosAngle: number; maxDistance: number };
   /** A bot uses its power when a target is nearer than `maxDistance` m and the angle to it is small. */
   power: { maxDistance: number; minCos: number };
+  /** These types use their power when any enemy is near and comes nearer, on each side. */
+  guard: { types: string[]; maxDistance: number; minClosingSpeed: number };
   /** A bot drives to a near powerup that it needs, before it attacks again. */
   pickup: {
     /** In m. */
@@ -180,6 +182,10 @@ export class Bots {
       const command = this.commands[i];
       command.tick = state.tick;
       this.drive(this.memories[i], state, command);
+      const self = state.trucks[this.memories[i].id - 1];
+      if (this.tuning.guard.types.includes(self.type)) {
+        command.power = self.hp > 0 && this.threatened(state, self);
+      }
     }
   }
 
@@ -200,6 +206,26 @@ export class Bots {
   private seen(tick: number, index: number): number {
     const old = tick - this.delay < 0 ? 0 : tick - this.delay;
     return (old % this.ringSize) * this.frame + index * FIELDS;
+  }
+
+  /** An enemy is nearer than `guard.maxDistance` m and comes nearer. */
+  private threatened(
+    state: Readonly<SimState>,
+    self: Readonly<TruckState>
+  ): boolean {
+    const { maxDistance, minClosingSpeed } = this.tuning.guard;
+    for (let i = 0; i < state.trucks.length; i++) {
+      const o = this.seen(state.tick, i);
+      if (i === self.id - 1 || this.ring[o + 4] <= 0) continue;
+      const dx = this.ring[o] - self.pos.x;
+      const dz = this.ring[o + 1] - self.pos.z;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+      if (dist === 0 || dist > maxDistance) continue;
+      const vx = self.vel.x - this.ring[o + 2];
+      const vz = self.vel.z - this.ring[o + 3];
+      if ((dx * vx + dz * vz) / dist > minClosingSpeed) return true;
+    }
+    return false;
   }
 
   private remember(event: Readonly<SimEvent>, tick: number): void {

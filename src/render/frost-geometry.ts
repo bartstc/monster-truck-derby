@@ -201,7 +201,55 @@ export const addFrostCrystals = (
     });
   }
   addFrostTailFin(mesh, light, dark, white);
+  addFrostSideFins(mesh, light, dark, white);
   addFrostGills(mesh, tones.mouth);
+};
+
+/** The outer edge of a side fin, from the front to the rear: z and x. The step in the rear part is a chip in the ice. */
+const SIDE_FIN_FRONT = [
+  [0.72, 0.96],
+  [0.33, 1.35],
+  [-0.1, 1.62],
+] as const;
+const SIDE_FIN_REAR = [
+  [-0.1, 1.62],
+  [-0.32, 1.75],
+  [-0.37, 1.65],
+  [-0.68, 1.86],
+] as const;
+
+/**
+ * The two side fins of Frost, below the gills and between the wheels: flat, swept back, and lower at the tip. The two
+ * sides are one shell, and its middle is inside the body.
+ * AIDEV-NOTE: The tips are wider than the wheels, so the collision `shell` in the truck data does not include them.
+ */
+const addFrostSideFins = (
+  mesh: MeshBuilder,
+  front: string,
+  rear: string,
+  edge: string
+): void => {
+  const inner = 0.9;
+  const section = ([z, x]: readonly [number, number]): Section => {
+    const drop = (at: number): number => 0.04 - (at - 0.9) * 0.22;
+    return {
+      z,
+      outline: [
+        [inner, drop(inner) - 0.14],
+        [x, drop(x) - 0.08],
+        [x, drop(x) + 0.08],
+        [inner, drop(inner) + 0.14],
+      ],
+    };
+  };
+  mesh.shell({
+    sections: SIDE_FIN_FRONT.map(section),
+    strips: [rear, edge, front],
+    top: front,
+  });
+  const sections = SIDE_FIN_REAR.map(section);
+  mesh.shell({ sections, strips: [rear, edge, rear], top: rear });
+  mesh.cap(sections[sections.length - 1], edge, -1);
 };
 
 /** A small upright tail fin of ice at the rear end of the box, with one hard edge between its two faces. */

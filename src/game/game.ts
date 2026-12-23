@@ -21,9 +21,11 @@ import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { winnerOf } from "@/sim/match/winner-of";
+import { breaksIce } from "@/sim/powers/shatter";
 import { cooldownOf, powerOf } from "@/sim/powers/update-powers";
 import { Sim } from "@/sim/sim";
 import {
+  type EntityId,
   type InputCommand,
   type PowerId,
   type SimEvent,
@@ -80,7 +82,7 @@ export class Game {
   private readonly truckSounds: TruckSounds;
   /** The loop of the power of the player truck type. */
   private playerLoop: { type: string; sound: PowerSound } | null = null;
-  /** The strike layer of each power in the match. Cryo has none. */
+  /** The strike layer and the extra layer of each power in the match. Cryo has only the extra layer. */
   private readonly strikeSounds: Partial<Record<PowerId, PowerSound>> = {};
   /** The crackle of the burning trucks. Null in a match without Ignite. */
   private burningSound: BurningSound | null = null;
@@ -210,13 +212,13 @@ export class Game {
     // The bots first, because the last spawn moves the camera.
     for (const id of [...botIds, PLAYER_ID]) {
       const type = typeOf(id - 1);
-      const { body, ignite, stampede, fullSend, brace, sting } =
+      const { body, ignite, stampede, fullSend, spikes, plow, sting } =
         this.truckTunings[type];
       const activeTicks = ticks(
         ignite?.activeSeconds ??
           stampede?.loadSeconds ??
           fullSend?.launchSeconds ??
-          brace?.activeSeconds ??
+          (spikes ?? plow)?.activeSeconds ??
           sting?.bonusSeconds ??
           0
       );
@@ -236,7 +238,8 @@ export class Game {
         frostTruck: this.truckTunings.frost,
         mammothTruck: this.truckTunings.mammoth,
         hadesTruck: this.truckTunings.hades,
-        bunkerTruck: this.truckTunings.bunker,
+        nomadTruck: this.truckTunings.nomad,
+        bullyTruck: this.truckTunings["v8-truck"],
         hornetTruck: this.truckTunings.hornet,
         combat: this.combatTuning,
         camera: this.cameraTuning,
@@ -270,6 +273,7 @@ export class Game {
       this.count(event, tick);
       this.react(event, tick);
     }
+    this.plowEnds();
     if (this.endTick === 0 && winnerOf(this.sim.curr) !== 0) {
       this.endTick = tick;
     }
@@ -410,7 +414,7 @@ export class Game {
         this.playerLoop = { type: truck.type, sound };
       }
       if (
-        (recipe.renderStrike ?? recipe.samples) &&
+        (recipe.renderStrike ?? recipe.renderExtra ?? recipe.samples) &&
         !this.strikeSounds[power]
       ) {
         const takes = { ...recipe.takes, loop: 0 };
@@ -445,7 +449,8 @@ export class Game {
     event: Readonly<Extract<SimEvent, { t: "power" }>>,
     muted: boolean
   ): void {
-    // The power event of Cryo comes at the start. Cryo has no layer.
+    // The power event of Cryo comes at the start, and it has no layer.
+    if (event.power === "cryo") return;
     const sound = this.strikeSounds[event.power];
     const spec = POWER_SOUNDS[event.power];
     if (!sound) return;
@@ -463,6 +468,48 @@ export class Game {
     if (!this.playerLoop) return;
     const { cryo } = this.truckTunings[this.playerLoop.type];
     if (cryo && dmg >= cryo.minDamage) this.playerLoop.sound.stop();
+  }
+
+  /** Bully: a backfire when the active time of Plow ends. There is no event for it, so the power state shows it. */
+  private plowEnds(): void {
+    if (!this.sim || !this.strikeSounds.plow) return;
+    const { prev, curr } = this.sim;
+    for (let i = 0; i < curr.trucks.length; i++) {
+      const { type, powerTicks, hp, pos } = curr.trucks[i];
+      const plow = this.truckTunings[type].plow;
+      const before = prev.trucks[i].powerTicks;
+      if (!plow || hp === 0 || powerTicks > 0 || before === 0) continue;
+      // A stop in the warning has no backfire.
+      if (before > ticks(plow.activeSeconds)) continue;
+      const { muted } = useSoundStore.getState();
+      this.strikeSounds.plow.extra(this.playerDistance(pos), muted);
+    }
+  }
+
+  /** A hit on the spikes of Nomad has a crunch over the crash. */
+  private spikesHit(target: EntityId, distance: number, muted: boolean): void {
+    const truck = this.sim?.curr.trucks.find((t) => t.id === target);
+    if (!truck || truck.powerTicks === 0) return;
+    const { spikes } = this.truckTunings[truck.type];
+    if (!spikes || truck.powerTicks > ticks(spikes.activeSeconds)) return;
+    this.strikeSounds.spikes?.extra(distance, muted);
+  }
+
+  /** Frost: the first ram on a truck that it froze breaks the ice. There is no event for it, so the state before the tick shows it. */
+  private shatter(
+    { a, b, dmg, pos }: Readonly<Extract<SimEvent, { t: "hit" }>>,
+    distance: number,
+    muted: boolean,
+    tick: number
+  ): void {
+    if (!this.sim) return;
+    const { cryo } = this.truckTunings[this.sim.curr.trucks[a - 1].type];
+    if (!breaksIce(cryo, a, this.sim.prev.trucks[b - 1], dmg)) return;
+    this.renderer.shatter(a, pos, tick);
+    this.strikeSounds.cryo?.extra(distance, muted);
+    if (a !== PLAYER_ID && b !== PLAYER_ID) return;
+    const { duck } = POWER_SOUNDS.cryo;
+    this.engineSound.duck(duck.db, duck.seconds);
   }
 
   /** Effects and sounds. Only presentation: nothing here changes the sim. */
@@ -493,10 +540,13 @@ export class Game {
     }
     if (event.t !== "hit") return;
     this.renderer.hit(event.pos, event.dmg, tick);
+    this.renderer.truckHit(event.a, event.b, event.pos, tick);
     // AIDEV-NOTE: The sim can send one hit for each truck of a pair, so the key is the same for both orders.
     const pair = Math.min(event.a, event.b) * 1024 + Math.max(event.a, event.b);
     const distance = this.playerDistance(event.pos);
     this.impactSound.hit(pair, event.impulse, distance, muted);
+    this.spikesHit(event.b, distance, muted);
+    if (!event.crush) this.shatter(event, distance, muted, tick);
     if (event.a === PLAYER_ID) this.cryoPunch(event.dmg);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     const player = event.a === PLAYER_ID || event.b === PLAYER_ID;

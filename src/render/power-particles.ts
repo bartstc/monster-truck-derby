@@ -10,6 +10,7 @@ import {
 import { type JunkburnerRig } from "./junkburner-rig";
 import { type Ramps } from "./paint-map";
 import { type TruckView } from "./truck-view";
+import { V8_BLOWER, V8_PIPE_ENDS } from "./v8-truck-geometry";
 import { WreckFire, type WreckFireTuning } from "./wreck-fire";
 
 /** One kind of power particle. Speeds in m/s, sizes in m. */
@@ -46,6 +47,16 @@ export interface PowerParticlesTuning {
   steam: ParticleTuning;
   /** Hornet: the dust behind the rear tires at the dash of Sting. */
   dash: ParticleTuning;
+  /** Nomad: the burst of sand that shows the push when the spikes come out. */
+  sand: ParticleTuning;
+  /** Nomad: the splinters that fly at an attacker. */
+  splinter: ParticleTuning;
+  /** Frost: the ice that flies off a frozen truck at Shatter. */
+  ice: ParticleTuning;
+  /** Bully: the spark fan at a hit in Plow. `releaseCount` is for both sides. */
+  bow: ParticleTuning;
+  /** Bully: the smoke of the rear tires in the warning of Plow. */
+  tireSmoke: ParticleTuning;
 }
 
 /** The first ids of the trail emitters, so that they do not share a timer with a truck. */
@@ -56,8 +67,18 @@ const JET_ID = 2000;
 const SMOKE_ID = 2500;
 /** The embers of a burning truck. */
 const FIRE_ID = 3000;
-/** Bunker: the ends of the closed plates (x and z). */
-const PLATE_END = [2, 1.75] as const;
+/** Bully: the ends of the bumper (x, y and z), and the smoke of the tires in the warning. */
+const BOW = [0.9, 0, 2.7] as const;
+const TIRE_ID = 3500;
+/** Bully: the bow wave leaves in this angle from the heading, on each side. In rad. */
+const BOW_ANGLE = 0.95;
+/** Nomad: the splinters fly in this angle on each side of the attacker, in rad. */
+const SPLINTER_SPREAD = 0.6;
+/** Frost: the ice flies in this angle on each side of the hit direction, in rad. It starts in this distance from the contact, in m. */
+const ICE_SPREAD = 0.45;
+const ICE_REACH = 1.1;
+const BLACK_PUFFS = 5;
+const SIDES = [1, -1] as const;
 /** The size of the puff at the end of a fire, in m. */
 const PUFF_SIZE = 0.6;
 /** Model points, in meters before the scale. Junkburner nozzle and intake (y and z), Frost fin top
@@ -116,6 +137,9 @@ export class PowerParticles {
   private readonly heat: WreckFire;
   private readonly fire: WreckFire;
   private readonly steam: WreckFire;
+  private readonly splinter: WreckFire;
+  private readonly ice: WreckFire;
+  private readonly bowSparks: WreckFire;
   /** The trucks that burned in the last frame. */
   private readonly burning = new Set<number>();
   /** The Hades trucks that erupted in the last frame. */
@@ -158,7 +182,28 @@ export class PowerParticles {
       fireTuning(tuning.steam),
       false
     );
+    this.splinter = new WreckFire(
+      [ramps.bone[0], ramps.bone[0], ramps.brown[3]],
+      fireTuning(tuning.splinter),
+      false,
+      "plate"
+    );
+    this.ice = new WreckFire(
+      [ramps.chrome[1], ramps.cyan[2], ramps.chrome[0]],
+      fireTuning(tuning.ice),
+      false,
+      "plate"
+    );
+    this.bowSparks = new WreckFire(
+      [ramps.volt[1], ramps.hazard[1], ramps.hazard[0]],
+      fireTuning(tuning.bow),
+      true,
+      "spark"
+    );
     this.object.add(
+      this.splinter.object,
+      this.ice.object,
+      this.bowSparks.object,
       this.steam.object,
       this.fire.object,
       this.soot.object,
@@ -197,7 +242,9 @@ export class PowerParticles {
       if (stomped) this.stomp(view, seconds);
       if (missed) this.burst(view, 0, seconds);
     }
-    if (view.bunker?.locked) this.lock(view, seconds);
+    if (view.nomad?.launched) this.sandBurst(view, seconds);
+    if (view.v8Truck?.charging) this.tireSmoke(truck.id, view, seconds);
+    if (view.v8Truck?.ended) this.backfire(view, seconds);
     if (view.hornet?.launched) this.dashDust(view, seconds);
     if (view.junkburner) this.jet(truck.id, view.junkburner, view, seconds);
     if (truck.powerTicks === 0) return;
@@ -229,8 +276,6 @@ export class PowerParticles {
   ): void {
     if (power === "ignite")
       this.ring(this.fire, this.tuning.fire, pos, 0.8, 3, true, seconds);
-    if (power === "brace")
-      this.ring(this.fire, this.tuning.fire, pos, 0.9, 4, true, seconds);
     if (power === "stampede") this.pushRing(pos, radius, seconds);
     if (power === "cryo")
       this.ring(this.vapor, this.tuning.vapor, pos, 0.3, 0.2, false, seconds);
@@ -243,6 +288,9 @@ export class PowerParticles {
     this.heat.update(seconds);
     this.fire.update(seconds);
     this.steam.update(seconds);
+    this.splinter.update(seconds);
+    this.ice.update(seconds);
+    this.bowSparks.update(seconds);
   }
 
   clear(): void {
@@ -253,6 +301,9 @@ export class PowerParticles {
     this.heat.clear();
     this.fire.clear();
     this.steam.clear();
+    this.splinter.clear();
+    this.ice.clear();
+    this.bowSparks.clear();
     this.burning.clear();
     this.erupting.clear();
   }
@@ -264,6 +315,9 @@ export class PowerParticles {
     this.heat.dispose();
     this.fire.dispose();
     this.steam.dispose();
+    this.splinter.dispose();
+    this.ice.dispose();
+    this.bowSparks.dispose();
   }
 
   /** True when the emitter `id` may add a block now. */
@@ -638,25 +692,177 @@ export class PowerParticles {
     }
   }
 
-  /** Bunker: dust from the ends of the plates in the moment where they lock. */
-  private lock(view: Readonly<TruckView>, seconds: number): void {
-    const t = this.tuning.stomp;
-    for (let i = 0; i < t.releaseCount * 2; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      const end = i % 4 < 2 ? 1 : -1;
-      view.toWorld(side * PLATE_END[0], -0.6, end * PLATE_END[1], this.point);
-      const speed = t.speed * (0.4 + Math.random() * 0.6);
-      view.toWorldDirection(
-        side * speed,
-        0.8,
-        end * speed * Math.random(),
-        this.velocity
-      );
+  /** Nomad: a low burst of sand to all sides. The blocks have different speeds, so it is a cloud and not a ring. */
+  private sandBurst(view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.sand;
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = ((i + Math.random()) / t.releaseCount) * Math.PI * 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      view.toWorld(cos * 1.5, -0.4, sin * 2.6, this.point);
+      const speed = t.speed * (0.3 + Math.random() * 0.7);
+      view.toWorldDirection(cos * speed, 1.5, sin * speed, this.velocity);
       this.dust.spawn(
         this.point,
         this.velocity,
         t.lifeSeconds,
+        t.blockSize * (0.4 + Math.random() * 0.6),
+        false,
+        seconds
+      );
+    }
+  }
+
+  /** Nomad: broken spikes that fly from the contact at the attacker. */
+  splinters(
+    attacker: Readonly<TruckView>,
+    pos: Readonly<Vec3>,
+    seconds: number
+  ): void {
+    const t = this.tuning.splinter;
+    const { x, z } = attacker.object.position;
+    const heading = Math.atan2(z - pos.z, x - pos.x);
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = heading + (Math.random() * 2 - 1) * SPLINTER_SPREAD;
+      const speed = t.speed * (0.6 + Math.random() * 0.4);
+      this.point.set(pos.x, pos.y + 0.5, pos.z);
+      this.velocity.set(
+        Math.cos(angle) * speed,
+        speed * (0.3 + Math.random() * 0.4),
+        Math.sin(angle) * speed
+      );
+      this.splinter.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize * (0.8 + Math.random() * 0.4),
+        true,
+        seconds
+      );
+    }
+  }
+
+  /** Frost: the ice of a frozen truck breaks at `pos`, and its pieces fly away from the attacker. */
+  shatter(
+    attacker: Readonly<TruckView>,
+    pos: Readonly<Vec3>,
+    seconds: number
+  ): void {
+    const t = this.tuning.ice;
+    const { x, z } = attacker.object.position;
+    const heading = Math.atan2(pos.z - z, pos.x - x);
+    for (let i = 0; i < t.releaseCount; i++) {
+      const angle = heading + (Math.random() * 2 - 1) * ICE_SPREAD;
+      const speed = t.speed * (0.5 + Math.random() * 0.5);
+      this.point.set(
+        pos.x + (Math.random() * 2 - 1) * ICE_REACH,
+        pos.y + Math.random() * 0.8,
+        pos.z + (Math.random() * 2 - 1) * ICE_REACH
+      );
+      this.velocity.set(
+        Math.cos(angle) * speed,
+        speed * (0.25 + Math.random() * 0.4),
+        Math.sin(angle) * speed
+      );
+      this.ice.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize * (0.6 + Math.random() * 0.6),
+        true,
+        seconds
+      );
+    }
+  }
+
+  /** Bully: sparks to both sides of the bumper, as water at the bow of a ship. */
+  bow(view: Readonly<TruckView>, seconds: number): void {
+    const t = this.tuning.bow;
+    for (let i = 0; i < t.releaseCount; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      const angle = BOW_ANGLE + (Math.random() - 0.5) * 0.7;
+      const speed = t.speed * (0.5 + Math.random() * 0.5);
+      view.toWorld(side * BOW[0], BOW[1], BOW[2], this.point);
+      view.toWorldDirection(
+        side * Math.sin(angle) * speed,
+        speed * (0.15 + Math.random() * 0.35),
+        Math.cos(angle) * speed,
+        this.velocity
+      );
+      this.bowSparks.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds * (0.7 + Math.random() * 0.3),
         t.blockSize,
+        true,
+        seconds
+      );
+    }
+  }
+
+  /** Bully: thick smoke from the rear tires. */
+  private tireSmoke(
+    id: number,
+    view: Readonly<TruckView>,
+    seconds: number
+  ): void {
+    const t = this.tuning.tireSmoke;
+    if (!this.ready(TIRE_ID + id, t.intervalSeconds, seconds)) return;
+    for (const side of SIDES) {
+      view.toWorld(side * WHEEL[0], 0, -WHEEL[1] - 0.5, this.point);
+      this.point.y = t.blockSize * 0.5;
+      view.toWorldDirection(
+        side * t.speed * Math.random(),
+        0.8 + Math.random(),
+        -t.speed * (0.5 + Math.random() * 0.5),
+        this.velocity
+      );
+      this.steam.spawn(
+        this.point,
+        this.velocity,
+        t.lifeSeconds,
+        t.blockSize * (0.6 + Math.random() * 0.4),
+        false,
+        seconds
+      );
+    }
+  }
+
+  /** Bully: one bang from the pipes and black smoke from the engine at the end of Plow. */
+  private backfire(view: Readonly<TruckView>, seconds: number): void {
+    const { fire, soot } = this.tuning;
+    const [x, y, z] = V8_PIPE_ENDS[1];
+    for (let i = 0; i < fire.releaseCount; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      view.toWorld(side * x, y, z, this.point);
+      const speed = fire.speed * (1 + Math.random());
+      view.toWorldDirection(
+        side * speed,
+        1 + Math.random(),
+        -speed,
+        this.velocity
+      );
+      this.fire.spawn(
+        this.point,
+        this.velocity,
+        fire.lifeSeconds,
+        fire.blockSize * 1.5,
+        true,
+        seconds
+      );
+    }
+    for (let i = 0; i < BLACK_PUFFS; i++) {
+      view.toWorld(...V8_BLOWER, this.point);
+      this.velocity.set(
+        Math.random() * 2 - 1,
+        2 + Math.random() * 1.5,
+        Math.random() * 2 - 1
+      );
+      this.soot.spawn(
+        this.point,
+        this.velocity,
+        soot.lifeSeconds * (0.8 + Math.random() * 0.4),
+        soot.blockSize * 1.5,
         false,
         seconds
       );

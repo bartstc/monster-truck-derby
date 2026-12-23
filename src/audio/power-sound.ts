@@ -20,6 +20,8 @@ export interface PowerRecipe {
   renderLoop?: (sampleRate: number) => Samples;
   /** Without it and without `samples`, a strike plays only the normal crash. */
   renderStrike?: (sampleRate: number) => Samples;
+  /** A second layer with the distance, at the same gain: a hit on the spikes of Nomad, the backfire of Bully, and the crack of Shatter. */
+  renderExtra?: (sampleRate: number) => Samples;
   /** Full Send: files in place of the two renders, one for each take. `loopDb` is the gain of the loop. */
   samples?: { loop: string[]; strike: string[]; loopDb: number };
   /** Full Send: the power of the player is ready again, and a stun or a freeze stopped the charge. */
@@ -52,6 +54,7 @@ export class PowerSound {
   private readonly output: GainNode;
   private readonly loops: AudioBuffer[];
   private readonly strikes: AudioBuffer[];
+  private readonly extras: AudioBuffer[];
   private readonly ready: AudioBuffer | null;
   private readonly stopped: AudioBuffer | null;
   private take = 0;
@@ -63,7 +66,8 @@ export class PowerSound {
     private readonly recipe: PowerRecipe
   ) {
     const rate = context.sampleRate;
-    const { renderLoop, renderStrike, renderReady, renderStopped } = recipe;
+    const { renderLoop, renderStrike, renderExtra } = recipe;
+    const { renderReady, renderStopped } = recipe;
     this.loops = renderLoop
       ? Array.from({ length: recipe.takes.loop }, () =>
           this.buffer(renderLoop(rate))
@@ -74,6 +78,11 @@ export class PowerSound {
     this.strikes = renderStrike
       ? Array.from({ length: recipe.takes.strike }, () =>
           this.buffer(renderStrike(rate))
+        )
+      : [];
+    this.extras = renderExtra
+      ? Array.from({ length: recipe.takes.strike }, () =>
+          this.buffer(renderExtra(rate))
         )
       : [];
     if (recipe.samples) {
@@ -104,14 +113,27 @@ export class PowerSound {
 
   /** A strike `distance` m from the player: the strike layer, quieter with the distance. */
   strike(distance: number, muted: boolean): void {
-    if (muted || this.strikes.length === 0) return;
+    this.playFar(this.strikes, distance, muted);
+  }
+
+  /** The second layer, `distance` m from the player. */
+  extra(distance: number, muted: boolean): void {
+    this.playFar(this.extras, distance, muted);
+  }
+
+  private playFar(
+    takes: readonly AudioBuffer[],
+    distance: number,
+    muted: boolean
+  ): void {
+    if (muted || takes.length === 0) return;
     const { hearingMeters, farLoudness, strikeDb } = this.recipe;
     const near = 1 - Math.min(1, distance / hearingMeters);
     const gain = new GainNode(this.context, {
       gain: dbGain(strikeDb) * (farLoudness + (1 - farLoudness) * near),
     });
     gain.connect(this.output);
-    this.play(this.next(this.strikes), gain);
+    this.play(this.next(takes), gain);
   }
 
   /** One short sound of the player, if the power has it. */

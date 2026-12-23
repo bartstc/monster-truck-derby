@@ -772,7 +772,8 @@ renders the takes when the match starts, because a render takes up to 50 ms.
 
 **Why:** the dev asked for the same simple set as Thunder (D070) for the other 5 powers. Each power has one loop while
 it is loaded, charged or active. Most powers also have one layer on top of the normal crash of a strike. `PowerSound`
-plays any `PowerRecipe`, and Thunder is now one recipe too. The recipes come from `specs/sound-research.md`:
+plays any `PowerRecipe`, and Thunder is now one recipe too. A recipe can have a second layer with the
+distance: the crunch of Nomad and the backfire of Bully (D088, D089). The recipes come from `specs/sound-research.md`:
 
 - EMP (Default): a 0.4 s digital charge (stepped blips, a rising sine), then a clean thump, an outward noise sweep and
   power-down blips. The pulse is not a hit, so it has no crash.
@@ -941,7 +942,7 @@ truck.
 
 ## D080 — Bunker with Brace is the defense type
 
-2026-12-22 · Proposed
+2026-12-22 · Replaced by D088
 
 **Why:** the dev gave the brief for "Bastion". No type had a defense, and a reward for a good reaction is new in the game.
 
@@ -1064,8 +1065,96 @@ to land a stronger one.
 - The front goes up 8° (render only), and the camera of the player makes the same short zoom kick as for Full Send.
 - Hornet looks like a sports car now: a teardrop roof, an engine cover with slats, a wide grille, a tall diffuser and one flat
   exhaust pipe in the center. The roof lamps, the tube frame and the air tanks are removed. It has no headlights.
+- Later the dev asked for a leaner form with wider sides, and gave a picture of a sports car. The cabin and the engine cover are
+  lower and narrower, and round fenders stand over the wheels.
 
 **Rejected:** headlights on the hood. The dev tried four versions, and they were too long or looked like eyes.
 
 **Look at it again when:** the bots get their rules for Sting and 300 bot matches show the wins, or Junkburner feels weak
 next to Hornet.
+
+## D088 — Nomad with Hidden Spikes replaces Bunker
+
+2026-12-23 · Accepted
+
+**Why:** the dev found Bunker boring. Nomad keeps the role of defense, but the effect is clear: the attacker takes the damage.
+
+- At the press, the spikes come out and push all trucks within 7 m away at 8 m/s, without damage. There is no warning. The dev
+  asked for the instant push, because the start of the power had no visible effect on the other trucks.
+- Then the spikes are out for 3 s. A ram or a crush gives its full damage to the attacker, and Nomad takes
+  nothing. The limit is 25% of the maximum HP of the attacker for each hit.
+- The returned damage can destroy a truck, and Nomad gets the credit. This is different from Brace, which left 1 HP.
+- Nomad also takes no damage from its own hits with the spikes out. With two Nomad trucks, nothing goes back.
+- The knockback and the status of a punch stay, so Thunder, Frost, Mammoth and Hades still work. Walls and fire are not returned.
+- The truck was a green cactus with the name "Cactus" and the power name "Spikes Out". The dev replaced this look with a desert
+  raider. The id `spikes` of the power did not change.
+- The dev gave pictures for the new parts: a front bumper with four blades, two flags, double rear tires and side pipes that
+  go up over the rear wheels. The dev also asked for larger spikes at the front and on the sides.
+- The sand is a dark share of `bone` (D082), because the full color is almost white at night. We did not add a ramp.
+- A bot uses the spikes when a truck is within 7 m and comes nearer with 3 m/s or more (`guard` in `ai.json`).
+- `PowerId` gets `spikes` instead of `brace`. All code of Bunker is removed.
+- 300 bot matches with one truck of each type (280 decided): Nomad won 41 (15%). It gave back 158 HP in each match on
+  average, and 34 of these hits destroyed the attacker. This was before the push.
+- With the push, Nomad won 74 of 283 decided matches (26%). This is above the goal of 24%, so the dev must look at it again.
+
+**Look at it again when:** Nomad wins more than 24% of the bot matches, or players only wait near it.
+
+## D089 — Bully with Plow drives through the other trucks
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the spec. No other power keeps the speed after a hit.
+
+- After a warning of 0.3 s, Plow is on for 3 s: the mass is 60% higher, the engine force is 2.5 times as high, the top speed is
+  38 m/s, and the steering is 50% weaker. A hit does not end it, but a stun or a freeze does.
+- The name "Bully" is a working name. The id is `v8-truck`, so a new name changes only `match.json`.
+- The boost does not work in Plow and uses no nitro, because the top speed is fixed.
+- The chassis has `restitution` 0. With the usual 0.2, Bully kept 58.8% of its speed after a side hit, and the spec asks for 60%.
+- The look is an old muscle coupe in black and red. The dev gave pictures of such a car, and this replaces the rule "no black
+  paint" and "no Dodge Charger shape" of the spec. We still use no brand and no logo.
+- The chrome engine, the red tail band and the low roof separate it from Hades, which is also dark and red.
+- `PowerId` gets `plow`. `BOT_MATCH_HASH` changed one time for D088 to D091. `GOLDEN_HASH` did not change.
+- The same 300 bot matches: Hornet won 50 (18%), Nomad 41, Mammoth 38, Hades 35, Bully 32 (11%), Thunder 30, Frost 29 and
+  Junkburner 25 (9%). No type is above 24%. One use of Plow hit 0.8 trucks on average, and 34% of the uses hit nothing.
+
+**Look at it again when:** one Plow hit feels unfair (the largest one in the matches had 1300 damage), or the name changes.
+
+## D090 — Shatter: Frost breaks the ice of its own freeze
+
+2026-12-23 · Accepted
+
+**Why:** the dev gave the brief. A freeze had no clear reward, and now the next ram of Frost is the reward.
+
+- The first ram by Frost on a truck that it froze does 40% more damage and ends the freeze at once. The value is
+  `cryo.shatterBonus` in `frost.json`, and the debug panel shows it.
+- Only the Frost that made the freeze gets the bonus. The new state `frozenBy` keeps its id.
+- The ram must do at least `cryo.minDamage` (20), the same limit as for a Cryo punch. A light contact does not end the freeze.
+- The punch that freezes a truck gets no bonus. A crush (Frost lands on the roof) does not break the ice.
+- The immunity to a new freeze (4 s) stays. In Cryo Mode, the ram also chills the target again.
+- Look: 14 flat pieces of ice fly in the direction of the hit (`powerParticles.ice` in `render.json`). They have no glow.
+- Sound: a low, loud ice crack on top of the crash. `SimEvent` has no change: the game finds a Shatter from the `hit` event
+  and the state of the target before the tick.
+- Frost also gets a side fin between the wheels on each side, because the dev asked for side fins.
+- 300 bot matches before and after (283 and 284 decided), as wins: Nomad 74 and 74, Hades 38 and 37, Bully 34 and 36,
+  Mammoth 33 and 32, Thunder 28 and 28, Hornet 26 and 27, Frost 26 and 25, Junkburner 24 and 25.
+- These differences are noise. Bots freeze a truck only 0.5 times in each match, and they hit a frozen truck only 15 times
+  in 300 matches.
+- `GOLDEN_HASH` did not change. `BOT_MATCH_HASH` changed, and the dev approved the new value.
+
+**Look at it again when:** the bots learn to ram a frozen truck, or the bonus feels too strong for a player.
+
+## D091 — Nomad gets a longer cooldown
+
+2026-12-23 · Accepted
+
+**Why:** Nomad won 26% of the bot matches after it got the push (D088), and the goal is 24% or less. The dev asked for a small
+nerf.
+
+- The cooldown of Hidden Spikes is 17 s (was 14 s), and it starts when the spikes go in. The shortest time
+  between two uses goes from 17 s to 20 s, so Nomad has the push and the protection up to 15% less often.
+- The push (7 m, 8 m/s), the 3 s of protection and the return limit of 25% stay, because the dev asked for this effect.
+- No bot matches ran after this change, so the new share is not known. The numbers are in `specs/win-rate.md`.
+
+**Rejected:** a weaker push, because the dev asked for a clear one. Less HP or mass, because the power is the cause.
+
+**Look at it again when:** the next batch of bot matches shows the new share of Nomad.

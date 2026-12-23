@@ -16,14 +16,15 @@ import {
   WebGLRenderer,
 } from "three";
 
-import bunkerPaint from "@/data/truck-paint/bunker.json";
 import truckPaint from "@/data/truck-paint/default.json";
 import frostPaint from "@/data/truck-paint/frost.json";
 import hadesPaint from "@/data/truck-paint/hades.json";
 import hornetPaint from "@/data/truck-paint/hornet.json";
 import junkburnerPaint from "@/data/truck-paint/junkburner.json";
 import mammothPaint from "@/data/truck-paint/mammoth.json";
+import nomadPaint from "@/data/truck-paint/nomad.json";
 import thunderPaint from "@/data/truck-paint/thunder.json";
+import v8TruckPaint from "@/data/truck-paint/v8-truck.json";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import {
@@ -404,21 +405,26 @@ export class Renderer {
       legend: { ...truckPaint.legend, ...junkburnerPaint.legend },
       maps: { ...truckPaint.maps, ...junkburnerPaint.maps },
     };
-    const bunker = {
-      legend: { ...truckPaint.legend, ...bunkerPaint.legend },
-      maps: { ...truckPaint.maps, ...bunkerPaint.maps },
+    const nomad = {
+      legend: { ...truckPaint.legend, ...nomadPaint.legend },
+      maps: { ...truckPaint.maps, ...nomadPaint.maps },
     };
     const hornet = {
       legend: { ...truckPaint.legend, ...hornetPaint.legend },
       maps: { ...truckPaint.maps, ...hornetPaint.maps },
     };
+    const v8Truck = {
+      legend: { ...truckPaint.legend, ...v8TruckPaint.legend },
+      maps: { ...truckPaint.maps, ...v8TruckPaint.maps },
+    };
     this.paints = {
+      "v8-truck": this.createPaint(composePaintAtlas(v8Truck, ramps)),
       junkburner: this.createPaint(composePaintAtlas(junkburner, ramps)),
       thunder: this.createPaint(composePaintAtlas(thunder, ramps)),
       frost: this.createPaint(composePaintAtlas(frost, ramps)),
       mammoth: this.createPaint(composePaintAtlas(mammoth, ramps)),
       hades: this.createPaint(composePaintAtlas(hades, ramps)),
-      bunker: this.createPaint(composePaintAtlas(bunker, ramps)),
+      nomad: this.createPaint(composePaintAtlas(nomad, ramps)),
       hornet: this.createPaint(composePaintAtlas(hornet, ramps)),
     };
     this.hiddenMaterial = new HiddenMaterial(ramps.violet[3], gridCell);
@@ -501,7 +507,7 @@ export class Renderer {
 
   /**
    * Replaces the view of a truck, removes the tracks and the smoke, and moves the camera to the truck without a
-   * transition. `activeTicks` is the active time of Ignite or Brace, the load time of Stampede, the time of the damage
+   * transition. `activeTicks` is the active time of Ignite, Hidden Spikes or Plow, the load time of Stampede, the time of the damage
    * bonus of Sting, or 0.
    */
   spawnTruck(
@@ -582,7 +588,7 @@ export class Renderer {
       copies?.update(view.hornet?.dashing ?? false, curr.tick);
       this.tracks.update(truck, size, curr.tick);
       if (view.junkburner?.kicking) this.scorch.update(truck, size, curr.tick);
-      else if (view.hornet?.dashing)
+      else if (view.hornet?.dashing || view.v8Truck?.active)
         this.scorch.update(truck, size, curr.tick, REAR_WHEEL);
       else this.scorch.stop(truck.id);
       if (truck.hp > 0) this.smoke.emit(truck, view.exhaust, curr.tick);
@@ -755,10 +761,32 @@ export class Renderer {
     }
     const view = this.trucks.get(owner)?.view;
     if (!view) return;
-    view.bunker?.hit(tick);
     if (power !== "stampede") return;
     view.mammoth?.hit(tick);
     this.powerParticles.chunks(view, pos, tick * DT);
+  }
+
+  /** Extra parts of a truck hit: splinters from the spikes of Nomad, and the bow wave of Bully. */
+  truckHit(
+    attacker: EntityId,
+    target: EntityId,
+    pos: Readonly<Vec3>,
+    tick: number
+  ): void {
+    const from = this.trucks.get(attacker)?.view;
+    const to = this.trucks.get(target)?.view;
+    if (!from || !to) return;
+    if (to.nomad?.out) {
+      this.powerParticles.splinters(from, pos, tick * DT);
+      from.flash(tick);
+    }
+    if (from.v8Truck?.active) this.powerParticles.bow(from, tick * DT);
+  }
+
+  /** The ice of a frozen truck breaks at `pos`. */
+  shatter(attacker: EntityId, pos: Readonly<Vec3>, tick: number): void {
+    const view = this.trucks.get(attacker)?.view;
+    if (view) this.powerParticles.shatter(view, pos, tick * DT);
   }
 
   /** Sparks at the contact. A strong hit also throws panels. */

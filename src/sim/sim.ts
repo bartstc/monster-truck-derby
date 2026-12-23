@@ -16,6 +16,8 @@ import {
   updateMovables,
 } from "./obstacles/movables";
 import { driveFullSend } from "./powers/full-send";
+import { activePlow, drivePlow } from "./powers/plow";
+import { driveSpikes } from "./powers/spikes";
 import { driveSting } from "./powers/sting";
 import {
   copyTrails,
@@ -34,12 +36,7 @@ import {
   serializeGameState,
 } from "./serialize/game-state";
 import { fromInt8, toInt8 } from "./serialize/quantize";
-import {
-  type EntityId,
-  type InputCommand,
-  type SimEvent,
-  type SimState,
-} from "./types";
+import { type InputCommand, type SimEvent, type SimState } from "./types";
 import { applyAssists } from "./vehicle/assists";
 import { driveTruck } from "./vehicle/drive";
 import {
@@ -160,10 +157,12 @@ export class Sim {
         started &&
         state.stunTicks === 0 &&
         state.frozenTicks === 0;
-      const command = active ? this.commandOf(state.id, commands) : NEUTRAL;
+      const command = active ? this.commandOf(truck, commands) : NEUTRAL;
       startPower(truck, command, this.events);
       driveFullSend(truck, this.events);
       driveSting(truck, this.events);
+      driveSpikes(truck, this.trucks, this.events);
+      drivePlow(truck, this.events);
       // A wreck gets no help, so it also stays on its roof.
       if (state.hp > 0) applyAssists(truck, command, tuning);
       const righting = state.selfRightPhase === "righting";
@@ -246,14 +245,20 @@ export class Sim {
    * The axes go through int8 first, so that a replay and a server see the same values (multiplayer.md, rule 4).
    */
   private commandOf(
-    id: EntityId,
+    truck: Truck,
     commands: readonly InputCommand[]
   ): Readonly<InputCommand> {
     for (const command of commands) {
-      if (command.entity !== id) continue;
+      if (command.entity !== truck.state.id) continue;
       Object.assign(this.scratch, command);
       this.scratch.throttle = fromInt8(toInt8(command.throttle));
       this.scratch.steer = fromInt8(toInt8(command.steer));
+      const plow = activePlow(truck);
+      if (plow) {
+        // Plow has its own force and top speed, so a boost in this time would only waste the meter.
+        this.scratch.steer *= plow.steerShare;
+        this.scratch.boost = false;
+      }
       return this.scratch;
     }
     return NEUTRAL;
