@@ -15,6 +15,7 @@ import matchData from "@/data/match.json";
 import obstaclesData from "@/data/obstacles.json";
 import renderData from "@/data/render.json";
 import strikeData from "@/data/strikes.json";
+import touchData from "@/data/touch.json";
 import trapSoundData from "@/data/trap-sound.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { GamepadInput } from "@/input/gamepad-input";
@@ -120,6 +121,7 @@ export class Game {
   private readonly keyboard = new Keyboard(window, keyBindings);
   private readonly gamepadTuning = structuredClone(gamepadData);
   private readonly gamepad = new GamepadInput(this.gamepadTuning);
+  private readonly touchTuning = structuredClone(touchData);
   private readonly command: InputCommand = {
     tick: 0,
     entity: PLAYER_ID,
@@ -357,6 +359,7 @@ export class Game {
         traps: obstaclesData.traps,
         camera: this.cameraTuning,
         gamepad: this.gamepadTuning,
+        touch: this.touchTuning,
         render: this.renderTuning,
         strikes: this.strikeTuning,
         floor: this.scene.props.floor,
@@ -385,7 +388,7 @@ export class Game {
     if (!this.sim || this.finished) return;
     this.keyboard.read(this.command);
     this.gamepad.addTo(this.command);
-    readTouch(this.command);
+    readTouch(this.command, this.touchTuning);
     this.command.tick = this.sim.curr.tick;
     if (!this.params.dummies) this.bots?.think(this.sim.curr, this.sim.events);
     this.sim.step(this.commands);

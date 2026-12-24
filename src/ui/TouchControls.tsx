@@ -1,5 +1,6 @@
-import { type PointerEvent, type ReactNode, useEffect } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef } from "react";
 
+import { PixelText } from "./PixelText";
 import { useHudStore } from "./stores/hud-store";
 import { useTouchStore } from "./stores/touch-store";
 import styles from "./TouchControls.module.css";
@@ -29,9 +30,54 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
   </svg>
 );
 
+/** Two arrows on one control. A touch farther from the middle steers more, and the thumb can slide to the other side. */
+const SteerArrows = () => {
+  const pointerId = useRef<number | null>(null);
+
+  // AIDEV-NOTE: This writes no React state, because the pointer can move in each frame.
+  const steer = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerId !== pointerId.current) return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const place = ((event.clientX - left) / width) * 2 - 1;
+    event.currentTarget.dataset.side = place < 0 ? "left" : "right";
+    useTouchStore.setState({ steerPlace: Math.max(-1, Math.min(1, place)) });
+  };
+
+  const end = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerId !== pointerId.current) return;
+    pointerId.current = null;
+    delete event.currentTarget.dataset.side;
+    useTouchStore.setState({ steerPlace: 0 });
+  };
+
+  return (
+    <div
+      className={styles.steer}
+      role="group"
+      aria-label="Steer"
+      onPointerDown={(event) => {
+        if (pointerId.current !== null) return;
+        pointerId.current = event.pointerId;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        steer(event);
+      }}
+      onPointerMove={steer}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      <div className={styles.arrow} data-arrow="left">
+        <Icon name="left" />
+      </div>
+      <div className={styles.arrow} data-arrow="right">
+        <Icon name="right" />
+      </div>
+    </div>
+  );
+};
+
 interface HoldButtonProps {
   label: string;
-  action: "left" | "right" | "gas" | "brake" | "boost";
+  action: "gas" | "brake" | "boost";
   className: string;
   children?: ReactNode;
 }
@@ -108,9 +154,24 @@ export const TouchControls = ({
   testing = false,
   onExit,
 }: TouchControlsProps) => {
+  const layerRef = useRef<HTMLDivElement>(null);
+  const exitRef = useRef<HTMLButtonElement>(null);
   const portrait = useMediaQuery(PORTRAIT_QUERY);
   const powerReady = useHudStore((state) => state.powerMeter >= 1);
   const flipped = useHudStore((state) => state.flipped);
+
+  // AIDEV-NOTE: iOS can zoom or show its text magnifier after two fast taps, also with `touch-action: none`. React adds
+  // passive touch listeners, which cannot prevent it. The exit button needs its click, so it keeps the default.
+  useEffect(function preventZoom() {
+    const layer = layerRef.current;
+    const prevent = (event: TouchEvent) => {
+      const { target } = event;
+      if (target instanceof Node && exitRef.current?.contains(target)) return;
+      if (event.cancelable) event.preventDefault();
+    };
+    layer?.addEventListener("touchstart", prevent, { passive: false });
+    return () => layer?.removeEventListener("touchstart", prevent);
+  }, []);
 
   // A finger can still hold a button when the controls go away.
   useEffect(function releaseAtEnd() {
@@ -126,10 +187,12 @@ export const TouchControls = ({
 
   return (
     <div
+      ref={layerRef}
       className={styles.layer}
       onContextMenu={(event) => event.preventDefault()}
     >
       <button
+        ref={exitRef}
         type="button"
         className={styles.exit}
         aria-label={testing ? "End test" : "Pause"}
@@ -137,14 +200,14 @@ export const TouchControls = ({
       >
         <Icon name={testing ? "close" : "pause"} />
       </button>
-      <div className={styles.left}>
-        <HoldButton label="Left" action="left" className={styles.arrow}>
-          <Icon name="left" />
-        </HoldButton>
-        <HoldButton label="Right" action="right" className={styles.arrow}>
-          <Icon name="right" />
-        </HoldButton>
-      </div>
+      {testing && (
+        <PixelText
+          className={styles.hint}
+          text="Drag with two fingers to turn"
+          scale={2}
+        />
+      )}
+      <SteerArrows />
       <div className={styles.right}>
         <div className={styles.row}>
           {!testing && flipped && <PressButton label="Flip" action="flip" />}

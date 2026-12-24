@@ -1,5 +1,6 @@
 {
   "viewHeight": 9,
+  "truckLeftPixels": 80,
   "turnRadPerSecond": 0.6,
   "dragRadPerPixel": 0.01,
   "demo": {

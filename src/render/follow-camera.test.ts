@@ -112,4 +112,14 @@ describe("FollowCamera", () => {
     expect(drive(19.8, 60)).toBeCloseTo(30, 10);
     expect(drive(0, 600)).toBeCloseTo(27, 10);
   });
+
+  it("puts the truck left of the center by whole art pixels", () => {
+    const [centered, moved] = [0, 80].map((truckLeftPixels) => {
+      const camera = new FollowCamera({ ...TUNING, truckLeftPixels });
+      camera.update(STILL, STILL, 0, true);
+      return landmarkPixel(camera);
+    });
+    expect(centered.x - moved.x).toBeCloseTo(80);
+    expect(moved.y).toBeCloseTo(centered.y);
+  });
 });

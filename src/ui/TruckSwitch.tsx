@@ -20,12 +20,22 @@ export const TruckSwitch = () => {
 
   return (
     <div className={styles.switch} role="group" aria-label="Truck">
-      <Button label="<" aria-label="Previous truck" onClick={() => move(-1)} />
+      <Button
+        label="<"
+        scale={3}
+        aria-label="Previous truck"
+        onClick={() => move(-1)}
+      />
       <div className={styles.truck} aria-live="polite">
         <PixelText className={styles.name} text={name} scale={2} />
         <span>{power}</span>
       </div>
-      <Button label=">" aria-label="Next truck" onClick={() => move(1)} />
+      <Button
+        label=">"
+        scale={3}
+        aria-label="Next truck"
+        onClick={() => move(1)}
+      />
     </div>
   );
 };

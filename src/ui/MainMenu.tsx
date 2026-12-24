@@ -17,10 +17,14 @@ export const MainMenu = ({ onStart, children }: MainMenuProps) => {
     <main className={styles.menu} data-page-open={pageOpen}>
       <h1 className={styles.title}>{"Monster Truck Derby"}</h1>
       {!pageOpen && (
-        <div className={styles.start}>
-          <TruckSwitch />
-          <Button label="Start" scale={3} onClick={onStart} />
-        </div>
+        <>
+          <div className={styles.truck}>
+            <TruckSwitch />
+          </div>
+          <div className={styles.start}>
+            <Button label="Start" scale={3} onClick={onStart} />
+          </div>
+        </>
       )}
       {children}
     </main>

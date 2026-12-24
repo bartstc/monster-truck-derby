@@ -45,6 +45,8 @@ export interface CameraTuning {
   hitstopSeconds: number;
   /** The explosion of a barrel shakes the picture when the player is nearer than this. In m. */
   explosionShakeMeters: number;
+  /** The truck stands this far to the left of the center, in art pixels. The garage uses it. */
+  truckLeftPixels?: number;
 }
 
 /** Space in front of and behind the visible floor, in meters. */
@@ -153,6 +155,7 @@ export class FollowCamera {
     camera.far = tuning.distance + reach;
     camera.updateProjectionMatrix();
 
+    camera.translateX((tuning.truckLeftPixels ?? 0) * texel);
     this.snapError.set(0, 0);
     if (pixelated) this.snap(texel);
     this.shake(texel);

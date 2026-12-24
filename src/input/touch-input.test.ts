@@ -5,8 +5,7 @@ import { createCommand } from "@/test-lib/run-sim";
 import { addTouch, type TouchState } from "./touch-input";
 
 const IDLE: TouchState = {
-  left: false,
-  right: false,
+  steerPlace: 0,
   gas: false,
   brake: false,
   boost: false,
@@ -14,9 +13,11 @@ const IDLE: TouchState = {
   power: false,
 };
 
+const TUNING = { steerMin: 0.2, steerFullAt: 0.5 };
+
 const read = (touch: Partial<TouchState>, keys = {}) => {
   const command = { ...createCommand(), throttle: 0, ...keys };
-  addTouch(command, { ...IDLE, ...touch });
+  addTouch(command, { ...IDLE, ...touch }, TUNING);
   return command;
 };
 
@@ -32,11 +33,17 @@ describe("addTouch", () => {
   });
 
   it.each([
-    ["the left arrow steers left", { left: true }, {}, -1],
-    ["the right arrow steers right", { right: true }, {}, 1],
-    ["both arrows cancel", { left: true, right: true }, {}, 0],
-    ["no arrow keeps the steer of a key", {}, { steer: 1 }, 1],
+    ["the left end steers fully left", { steerPlace: -1 }, {}, -1],
+    ["the right end steers fully right", { steerPlace: 1 }, {}, 1],
+    ["a touch near the middle steers a little", { steerPlace: 0.25 }, {}, 0.6],
+    [
+      "a touch overrides the steer of a key",
+      { steerPlace: -1 },
+      { steer: 1 },
+      -1,
+    ],
+    ["no touch keeps the steer of a key", {}, { steer: 1 }, 1],
   ])("%s", (_, touch, keys, steer) => {
-    expect(read(touch, { steer: 0, ...keys }).steer).toBe(steer);
+    expect(read(touch, { steer: 0, ...keys }).steer).toBeCloseTo(steer);
   });
 });
