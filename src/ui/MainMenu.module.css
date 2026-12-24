@@ -1,10 +1,10 @@
 /*
- * Three columns: the truck of the garage has two, and the setup has the third. Start has the row below them. The camera
- * puts the truck in the center of its columns (`truckLeftPixels` in `garage.json`).
+ * Three columns: the truck of the garage has two, and the setup has the third. The camera puts the truck in the center
+ * of its columns (`truckLeftPixels` in `garage.json`).
  */
 .menu {
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto 1fr auto;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   row-gap: 12px;
   justify-items: center;
@@ -26,10 +26,6 @@
 
 .truck {
   grid-area: 3 / 1 / auto / span 2;
-}
-
-.start {
-  grid-area: 4 / 1 / auto / -1;
 }
 
 @media (max-height: 500px) {

@@ -1568,7 +1568,10 @@ a Brake pedal, and found the setup panel too rectangular.
 - The driving controls prevent the default action of each touch, because iOS zoomed after fast taps.
 - The setup is a list with the current values. A click on a row opens its page. A choice closes the page, but the page of the
   trucks stays open, because it shows the power and the stats of each truck.
-- The menu has three columns. The truck, its name and the title have two, the list has the third, and Start has its own row below.
+- The menu has three columns. The truck, its name and the title have two, the list has the third, with Start below it. Only the two arrows are
+  below the truck.
+- The title screen has the truck in the center. After the first input, the truck goes to its place in the menu.
+- On a touch screen, the strike callouts are above the steer arrows, because the map and the gauges are at the top.
 - The garage test shows a hint that a drag turns the truck.
 - Two arrows below the truck select the previous or the next truck without a page.
 - Two fingers turn the truck of the garage: by their angle, or when both move to the side. A finger on a button does not count.

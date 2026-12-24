@@ -35,8 +35,8 @@ export const App = () => {
   const testing = useGarageStore((state) => state.testing);
   const setTesting = useGarageStore((state) => state.setTesting);
   const endTest = useCallback(() => setTesting(false), [setTesting]);
-  /** The first input of the page. The title screen shows only before it. */
-  const [entered, setEntered] = useState(false);
+  const entered = useGarageStore((state) => state.entered);
+  const enter = useGarageStore((state) => state.enter);
   /** A new number makes a new `GameCanvas`, and thus a new match. */
   const [match, setMatch] = useState(0);
 
@@ -79,7 +79,7 @@ export const App = () => {
             <TitleScreen
               onEnter={() => {
                 fillScreen();
-                setEntered(true);
+                enter();
               }}
             />
           )}
@@ -88,13 +88,13 @@ export const App = () => {
             <TouchControls testing onExit={endTest} />
           )}
           {entered && !(touch && testing) && (
-            <MainMenu
-              onStart={() => {
-                fillScreen();
-                goTo("match");
-              }}
-            >
-              <MatchSetup>
+            <MainMenu>
+              <MatchSetup
+                onStart={() => {
+                  fillScreen();
+                  goTo("match");
+                }}
+              >
                 <SoundSettings />
               </MatchSetup>
             </MainMenu>

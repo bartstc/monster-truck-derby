@@ -52,6 +52,11 @@ const MARGIN_LEFT = 20;
  * AIDEV-NOTE: In CSS pixels, because the HUD does not scale with the canvas. Refer to `Minimap.module.css`.
  */
 const HUD_HEIGHT = 160;
+/** On a touch screen, the HUD is at the top. The callout stays above the steer arrows. Refer to `TouchControls.module.css`. */
+const TOUCH_QUERY = "(pointer: coarse)";
+const ARROWS_HEIGHT = 92;
+/** The game does not wait longer for the fonts of the callouts. */
+const FONT_WAIT_MS = 5000;
 
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 
@@ -123,6 +128,8 @@ export class StrikePaint {
     canvas.setAttribute("aria-hidden", "true");
     canvas.style.imageRendering = "pixelated";
     canvas.style.pointerEvents = "none";
+    // A layer of its own, so that a browser cannot draw it below the WebGL canvas.
+    canvas.style.willChange = "transform";
     const context = canvas.getContext("2d");
     if (!context) throw new Error("The browser has no 2D canvas");
     context.imageSmoothingEnabled = false;
@@ -210,10 +217,20 @@ export class StrikePaint {
   }
 
   private async loadFonts(): Promise<void> {
-    await Promise.all(this.fonts.map((font) => font.load()));
+    // AIDEV-NOTE: A font that fails or never loads must not hide the callouts. Its letters then use the fallback font.
+    const loads = this.fonts.map(async (font) => {
+      await font.load();
+      if (!this.disposed) document.fonts.add(font);
+    });
+    const results = await Promise.race([
+      Promise.allSettled(loads),
+      new Promise<[]>((resolve) => setTimeout(resolve, FONT_WAIT_MS, [])),
+    ]);
     if (this.disposed) return;
-    for (const font of this.fonts) document.fonts.add(font);
     this.fontsReady = true;
+    for (const result of results) {
+      if (result.status === "rejected") console.error(result.reason);
+    }
   }
 
   private pictureOf(rule: StrikeLabel, stars: Stars): StrikePicture {
@@ -388,6 +405,11 @@ export class StrikePaint {
     const scale = integerScale(clientWidth * dpr, clientHeight * dpr);
     this.canvas.style.width = `${(ART_W * scale) / dpr}px`;
     this.canvas.style.height = `${(ART_H * scale) / dpr}px`;
-    this.floorY = ART_H - (HUD_HEIGHT * dpr) / scale;
+    // The arrows are at the bottom of the screen, and the canvas has a border below it.
+    const below = (clientHeight - (ART_H * scale) / dpr) / 2;
+    const covered = window.matchMedia(TOUCH_QUERY).matches
+      ? Math.max(0, ARROWS_HEIGHT - below)
+      : HUD_HEIGHT;
+    this.floorY = ART_H - (covered * dpr) / scale;
   };
 }

@@ -151,7 +151,8 @@
   }
 
   .row {
-    min-height: min(34px, calc((100dvh - 40px) / 7));
+    /* 88px: Start, the gaps and the margins. */
+    min-height: min(34px, calc((100dvh - 88px) / 7));
     padding: 0 10px;
     font-size: 10px;
   }
