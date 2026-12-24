@@ -1563,13 +1563,18 @@ the browser bars used much of the screen, and the music did not start.
 **Why:** the dev played D110 on a phone. The dev prefers two arrows to the stick, does not need the Drift button because there is
 a Brake pedal, and found the setup panel too rectangular.
 
-- The arrows give the full steer, as the keys do. The thumb can slide from one arrow to the other.
+- The two arrows are one control. A touch next to the middle steers a little (`steerMin` in `touch.json`), and a touch farther out
+  steers fully (`steerFullAt`). The thumb can slide from one side to the other. The dev selected this mix of the stick and the arrows.
+- The driving controls prevent the default action of each touch, because iOS zoomed after fast taps.
 - The setup is a list with the current values. A click on a row opens its page. A choice closes the page, but the page of the
   trucks stays open, because it shows the power and the stats of each truck.
+- The menu has three columns. The truck, its name and the title have two, the list has the third, and Start has its own row below.
+- The garage test shows a hint that a drag turns the truck.
 - Two arrows below the truck select the previous or the next truck without a page.
 - Two fingers turn the truck of the garage: by their angle, or when both move to the side. A finger on a button does not count.
 - All buttons and panels use one shape with round pixel corners (`shape` in `src/ui/Button.module.css`).
 
-**Rejected:** an analog steer with the arrows, because a thumb cannot feel its position on glass.
+**Rejected:** arrows that always give the full steer (the first version of this decision), because small corrections are difficult,
+and a setting with both controls, because we must maintain two.
 
 **Look at it again when:** the dev plays it on a phone.

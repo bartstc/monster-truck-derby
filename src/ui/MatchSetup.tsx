@@ -186,7 +186,9 @@ export const MatchSetup = ({ children }: MatchSetupProps) => {
         </button>
         {testing && (
           <p className={styles.testKeys}>
-            {"W/S drive · Shift nitro · E power · Esc end"}
+            {
+              "W/S drive · Shift nitro · E power · Right mouse drag turn · Esc end"
+            }
           </p>
         )}
       </aside>

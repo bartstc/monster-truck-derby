@@ -80,13 +80,18 @@ export class Garage {
   private disposed = false;
 
   constructor(container: HTMLElement, arenaId: string) {
-    const { viewHeight } = garageData;
+    const { viewHeight, truckLeftPixels } = garageData;
     const scene = createArenaScene(arenaId);
     this.arena = scene.arena;
     this.renderer = new Renderer(
       container,
       scene,
-      { ...cameraData, viewHeight, fastViewHeight: viewHeight },
+      {
+        ...cameraData,
+        viewHeight,
+        fastViewHeight: viewHeight,
+        truckLeftPixels,
+      },
       {
         ...structuredClone(renderData),
         ...createWeather(DEFAULT_WEATHER, arenaId),

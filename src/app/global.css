@@ -25,6 +25,9 @@ body {
   height: 100%;
   /* Two fingers turn the truck of the garage, and must not zoom the page. */
   touch-action: none;
+  /* No text magnifier from fast taps on a phone. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .game-canvas > * {
