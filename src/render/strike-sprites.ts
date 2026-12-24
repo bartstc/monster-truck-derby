@@ -13,6 +13,9 @@ export const STRIKE_FONTS: Record<Stars, { family: string; url: string }> = {
   3: { family: "Strike Piece", url: "/assets/fonts/bangers/bangers.woff2" },
 };
 
+/** The letters when a font file does not load. */
+const FALLBACK_FONT = "Impact, sans-serif";
+
 /** The colors of the paint. All come from the ramps of the arena palette. */
 export interface PaintColors {
   ink: string;
@@ -322,7 +325,7 @@ export const bakeStrike = (
 
   const ruler = createContext(1, 1);
   const widthsOf = (line: string, fontSize: number): number[] => {
-    ruler.font = `${fontSize}px "${family}"`;
+    ruler.font = `${fontSize}px "${family}", ${FALLBACK_FONT}`;
     return [...line].map((char) =>
       char === " " ? fontSize * 0.3 : ruler.measureText(char).width * widthScale
     );
@@ -356,7 +359,7 @@ export const bakeStrike = (
       const angle = stars === 1 ? -0.05 : (Math.random() - 0.5) * tilt;
       const big = stars === 3 && line.length > 3 && (i === 0 || i === last);
       const mask = maskOf(box, box, (context) => {
-        context.font = `${Math.round(size * (big ? 1.12 : 1))}px "${family}"`;
+        context.font = `${Math.round(size * (big ? 1.12 : 1))}px "${family}", ${FALLBACK_FONT}`;
         context.textAlign = "center";
         context.textBaseline = "middle";
         context.translate(box / 2, box / 2);

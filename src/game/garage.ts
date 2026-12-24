@@ -2,6 +2,7 @@ import cameraData from "@/data/camera.json";
 import garageData from "@/data/garage.json";
 import keyBindings from "@/data/key-bindings.json";
 import renderData from "@/data/render.json";
+import { type CameraTuning } from "@/render/follow-camera";
 import { Renderer } from "@/render/renderer";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
@@ -44,6 +45,11 @@ const restY = ({ body, suspension }: TruckTuning): number =>
 export class Garage {
   private readonly arena: ArenaData;
   private readonly renderer: Renderer;
+  private readonly camera: CameraTuning = {
+    ...cameraData,
+    viewHeight: garageData.viewHeight,
+    fastViewHeight: garageData.viewHeight,
+  };
   private readonly prev: SimState;
   private readonly curr: SimState;
   private type = "";
@@ -80,23 +86,12 @@ export class Garage {
   private disposed = false;
 
   constructor(container: HTMLElement, arenaId: string) {
-    const { viewHeight, truckLeftPixels } = garageData;
     const scene = createArenaScene(arenaId);
     this.arena = scene.arena;
-    this.renderer = new Renderer(
-      container,
-      scene,
-      {
-        ...cameraData,
-        viewHeight,
-        fastViewHeight: viewHeight,
-        truckLeftPixels,
-      },
-      {
-        ...structuredClone(renderData),
-        ...createWeather(DEFAULT_WEATHER, arenaId),
-      }
-    );
+    this.renderer = new Renderer(container, scene, this.camera, {
+      ...structuredClone(renderData),
+      ...createWeather(DEFAULT_WEATHER, arenaId),
+    });
     // The pads are empty, so the garage shows no powerup.
     const pads: PadState[] = this.arena.pads.map(() => ({
       kind: "boost",
@@ -117,9 +112,11 @@ export class Garage {
     this.unsubscribe = useSetupStore.subscribe((setup) =>
       this.show(setup.truckType)
     );
-    this.unsubscribeTest = useGarageStore.subscribe(({ testing }) =>
-      this.setTesting(testing)
-    );
+    this.placeTruck(useGarageStore.getState().entered);
+    this.unsubscribeTest = useGarageStore.subscribe(({ testing, entered }) => {
+      this.setTesting(testing);
+      this.placeTruck(entered);
+    });
     // The capture phase, because lil-gui stops the key events when its panel has the focus.
     window.addEventListener("keydown", this.onKeyDown, true);
     window.addEventListener("pointerdown", this.onPointerDown);
@@ -169,6 +166,13 @@ export class Garage {
     if (this.testDrive) setTesting(false);
     else setPage(null);
   };
+
+  /** The title screen has the truck in the center. The menu needs the right side and the bottom. */
+  private placeTruck(entered: boolean): void {
+    const { truckLeftPixels, truckUpPixels } = garageData;
+    this.camera.truckLeftPixels = entered ? truckLeftPixels : 0;
+    this.camera.truckUpPixels = entered ? truckUpPixels : 0;
+  }
 
   private setTesting(testing: boolean): void {
     if (testing === (this.testDrive !== null)) return;
