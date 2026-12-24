@@ -135,13 +135,12 @@ const labelOf = <T,>(options: readonly Option<T>[], value: T): string =>
   options.find((option) => option.value === value)?.label ?? "";
 
 interface MatchSetupProps {
-  onStart: () => void;
   /** The page of the sound. */
   children?: ReactNode;
 }
 
-/** The choices for the next match, on the right side of the menu: a list with Start, and one page for each choice. */
-export const MatchSetup = ({ onStart, children }: MatchSetupProps) => {
+/** The choices for the next match, on the right side of the menu: a list, and one page for each choice. */
+export const MatchSetup = ({ children }: MatchSetupProps) => {
   const setup = useSetupStore();
   const { page, setPage, testing, setTesting } = useGarageStore();
   /** The row of the last page gets the focus again. */
@@ -192,7 +191,6 @@ export const MatchSetup = ({ onStart, children }: MatchSetupProps) => {
             }
           </p>
         )}
-        <Button label="Start" scale={3} onClick={onStart} />
       </aside>
     );
   }

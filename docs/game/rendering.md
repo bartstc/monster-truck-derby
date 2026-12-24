@@ -38,7 +38,7 @@ The graffiti callouts of the strikes are not in the pipeline (D095). `StrikePain
 scene, with the same integer scale. Its colors come from the ramps of the arena palette, and no pixel is half transparent. It
 bakes the pictures during the countdown, one in each tick. The callout is in the bottom left corner, above the map and the
 speedometer, at 70% of the size in the spec (`CALLOUT_SIZE`). On a touch screen it is above the steer arrows. If a font does not
-load, the callout uses a fallback font.
+load, the callout uses a fallback font. The arrows to the nearest trucks (`TruckPointers`, D112) use the same kind of canvas.
 
 The art resolution is 480×270 (`ART_W`×`ART_H`). 480×270 multiplied by 4 is 1920×1080. F3 turns the pipeline off or on.
 

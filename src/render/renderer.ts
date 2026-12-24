@@ -42,7 +42,7 @@ import {
 } from "@/sim/vehicle/truck";
 
 import { ArenaView, type StructureColors } from "./arena-view";
-import { ART_H, ART_W, integerScale } from "./art-resolution";
+import { ART_BORDER, ART_H, ART_W, integerScale } from "./art-resolution";
 import { BarrelsView } from "./barrels-view";
 import { DashCopies } from "./dash-copies";
 import { ExhaustSmoke, type SmokeTuning } from "./exhaust-smoke";
@@ -205,6 +205,7 @@ export class Renderer {
   }
   private readonly webgl = new WebGLRenderer({ antialias: false });
   private readonly followCamera: FollowCamera;
+  private readonly projected = new Vector3();
   private readonly surfaces: SurfaceMaterials;
   private readonly arenaView: ArenaView;
   private readonly propsView: PropsView;
@@ -625,6 +626,18 @@ export class Renderer {
     this.followedId = id;
     this.followCamera.cut();
   }
+
+  /** Writes the place of a truck in the last picture, in art pixels from the top left corner. */
+  readonly placeOf = (id: EntityId, out: { x: number; y: number }): void => {
+    const entry = this.trucks.get(id);
+    if (!entry) return;
+    const { x, y } = this.projected
+      .copy(entry.view.object.position)
+      .project(this.followCamera.camera);
+    const border = this.pixelPipeline ? ART_BORDER : 0;
+    out.x = ART_W / 2 + x * (ART_W / 2 + border);
+    out.y = ART_H / 2 - y * (ART_H / 2 + border);
+  };
 
   /** Draws the state between `prev` and `curr`. Never changes the sim state. */
   draw(

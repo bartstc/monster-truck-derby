@@ -149,7 +149,7 @@ interface TouchControlsProps {
   testing?: boolean;
 }
 
-/** The controls of a phone: two arrows for the left thumb, and two pedals with small buttons above for the right thumb. */
+/** The controls of a phone: the power and two arrows for the left thumb, and the nitro and two pedals for the right thumb. */
 export const TouchControls = ({
   testing = false,
   onExit,
@@ -207,15 +207,17 @@ export const TouchControls = ({
           scale={2}
         />
       )}
-      <SteerArrows />
+      <div className={styles.left}>
+        <PressButton
+          label="Power"
+          action="power"
+          ready={testing || powerReady}
+        />
+        <SteerArrows />
+      </div>
       <div className={styles.right}>
         <div className={styles.row}>
           {!testing && flipped && <PressButton label="Flip" action="flip" />}
-          <PressButton
-            label="Power"
-            action="power"
-            ready={testing || powerReady}
-          />
           <HoldButton label="Nitro" action="boost" className={styles.round}>
             <Icon name="boost" />
           </HoldButton>

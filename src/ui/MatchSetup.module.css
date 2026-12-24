@@ -151,8 +151,8 @@
   }
 
   .row {
-    /* 88px: Start, the gaps and the margins. */
-    min-height: min(34px, calc((100dvh - 88px) / 7));
+    /* The list ends above Start, also when the canvas has its smallest height (270px). */
+    min-height: min(34px, calc((50dvh + 50px) / 7));
     padding: 0 10px;
     font-size: 10px;
   }
