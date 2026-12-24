@@ -32,9 +32,12 @@ export class Mixer {
     this.music.connect(this.master);
     this.sfx.connect(this.master);
     this.master.connect(this.context.destination);
-    // AIDEV-NOTE: The click in the menu usually permits the sound. If the browser blocked it, the next input starts it.
+    // AIDEV-NOTE: A browser permits sound only after an input, and the title screen gets the first one. For a finger, the
+    // permission comes when it goes up, so `pointerdown` alone is not sufficient on a phone.
     window.addEventListener("keydown", this.resume, true);
     window.addEventListener("pointerdown", this.resume, true);
+    window.addEventListener("pointerup", this.resume, true);
+    window.addEventListener("click", this.resume, true);
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 

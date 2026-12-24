@@ -4,17 +4,23 @@
   right: 8px;
   /* Above the menu of the garage. */
   z-index: 2;
-  width: 32px;
-  height: 32px;
-  padding: 2px;
-  border: 2px solid var(--cyan-1);
-  background: var(--violet-0);
+  display: grid;
+  place-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 3px solid var(--cyan-1);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--violet-1);
   color: var(--cyan-2);
   cursor: pointer;
 }
 
 .button svg {
   display: block;
+  width: 20px;
+  height: 20px;
   fill: currentcolor;
 }
 

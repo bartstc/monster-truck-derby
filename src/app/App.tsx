@@ -11,9 +11,11 @@ import { PauseMenu } from "@/ui/PauseMenu";
 import { Results } from "@/ui/Results";
 import { RotateMessage } from "@/ui/RotateMessage";
 import { SoundSettings } from "@/ui/SoundSettings";
+import { useGarageStore } from "@/ui/stores/garage-store";
 import { usePauseStore } from "@/ui/stores/pause-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
+import { TitleScreen } from "@/ui/TitleScreen";
 import { TouchControls } from "@/ui/TouchControls";
 import { TOUCH_QUERY, useMediaQuery } from "@/ui/use-media-query";
 
@@ -30,6 +32,11 @@ export const App = () => {
   const setPaused = usePauseStore((state) => state.setPaused);
   const touch = useMediaQuery(TOUCH_QUERY);
   const pause = useCallback(() => setPaused(true), [setPaused]);
+  const testing = useGarageStore((state) => state.testing);
+  const setTesting = useGarageStore((state) => state.setTesting);
+  const endTest = useCallback(() => setTesting(false), [setTesting]);
+  /** The first input of the page. The title screen shows only before it. */
+  const [entered, setEntered] = useState(false);
   /** A new number makes a new `GameCanvas`, and thus a new match. */
   const [match, setMatch] = useState(0);
 
@@ -37,6 +44,10 @@ export const App = () => {
     const menuGamepad = new MenuGamepad();
     return () => menuGamepad.dispose();
   }, []);
+
+  const fillScreen = () => {
+    if (touch) enterFullscreen().catch(console.error);
+  };
 
   return (
     <ErrorBoundary
@@ -47,7 +58,7 @@ export const App = () => {
           <GameCanvas key={match}>
             <Hud />
           </GameCanvas>
-          {touch && !paused && <TouchControls onPause={pause} />}
+          {touch && !paused && <TouchControls onExit={pause} />}
           {paused && (
             <PauseMenu
               onResume={() => setPaused(false)}
@@ -64,17 +75,31 @@ export const App = () => {
       )}
       {screen === "menu" && (
         <GarageCanvas>
-          <MainMenu
-            onStart={() => {
-              if (touch) enterFullscreen().catch(console.error);
-              goTo("match");
-            }}
-          >
-            <MatchSetup />
-            <div className="garage-sound">
-              <SoundSettings />
-            </div>
-          </MainMenu>
+          {!entered && (
+            <TitleScreen
+              onEnter={() => {
+                fillScreen();
+                setEntered(true);
+              }}
+            />
+          )}
+          {/* On a phone, the menu uses the place of the controls. */}
+          {entered && touch && testing && (
+            <TouchControls testing onExit={endTest} />
+          )}
+          {entered && !(touch && testing) && (
+            <MainMenu
+              onStart={() => {
+                fillScreen();
+                goTo("match");
+              }}
+            >
+              <MatchSetup />
+              <div className="garage-sound">
+                <SoundSettings />
+              </div>
+            </MainMenu>
+          )}
         </GarageCanvas>
       )}
       <RotateMessage />

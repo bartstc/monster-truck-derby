@@ -34,22 +34,6 @@
   gap: 16px;
 }
 
-.button {
-  padding: 8px 24px;
-  border: 4px solid var(--cyan-1);
-  background: var(--violet-1);
-  color: var(--cyan-2);
-  font: inherit;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.button:hover,
-.button:focus-visible {
-  border-color: var(--magenta-1);
-  outline: none;
-}
-
 @media (max-height: 500px) {
   .results {
     place-content: safe center;
@@ -64,9 +48,5 @@
   .table th,
   .table td {
     padding: 2px 12px;
-  }
-
-  .button {
-    padding: 4px 24px;
   }
 }

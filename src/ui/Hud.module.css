@@ -49,12 +49,24 @@
   fill: var(--volt-1);
 }
 
-/* The thumbs cover the bottom of a touch screen, so the gauges go to the top. */
+/* The thumbs cover the bottom of a touch screen, so the gauges go to the top center, and the texts go below the bars. */
 @media (pointer: coarse) {
   .gauges {
-    top: 80px;
+    top: 16px;
+    right: auto;
     bottom: auto;
-    zoom: 0.7;
+    left: 50%;
+    transform: translateX(-50%);
+    zoom: 0.45;
+  }
+
+  .shield,
+  .power {
+    order: 1;
+  }
+
+  .watching {
+    top: 130px;
   }
 
   /* The text names the keys. */

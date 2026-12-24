@@ -20,7 +20,6 @@ import trapSoundData from "@/data/trap-sound.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { GamepadInput } from "@/input/gamepad-input";
 import { Keyboard } from "@/input/keyboard";
-import { addTouch } from "@/input/touch-input";
 import { type ArenaScene, Renderer } from "@/render/renderer";
 import { StrikePaint } from "@/render/strike-paint";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
@@ -47,12 +46,12 @@ import { type ResultRow, useResultsStore } from "@/ui/stores/results-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
-import { useTouchStore } from "@/ui/stores/touch-store";
 
 import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
 import { isLooping, loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
+import { readTouch } from "./read-touch";
 import { getMixer } from "./session-mixer";
 import { getMusic, musicTuning } from "./session-music";
 import { Spectator } from "./spectator";
@@ -385,21 +384,11 @@ export class Game {
     });
   }
 
-  private addTouch(): void {
-    // The throttle of the touch controls is always on, so it must not work against a gamepad.
-    if (this.gamepad.inUse) return;
-    const touch = useTouchStore.getState();
-    addTouch(this.command, touch, this.touchTuning.steerDeadZone);
-    if (touch.flip || touch.power) {
-      useTouchStore.setState({ flip: false, power: false });
-    }
-  }
-
   private readonly step = (): void => {
     if (!this.sim || this.finished) return;
     this.keyboard.read(this.command);
     this.gamepad.addTo(this.command);
-    this.addTouch();
+    readTouch(this.command, this.touchTuning.steerDeadZone);
     this.command.tick = this.sim.curr.tick;
     if (!this.params.dummies) this.bots?.think(this.sim.curr, this.sim.events);
     this.sim.step(this.commands);
@@ -441,6 +430,7 @@ export class Game {
         speed: Math.abs(watched.speed),
         power: this.powerText(watched),
         powerMeter: this.powerMeter(watched),
+        flipped: watched.selfRightPhase === "lying",
         watching: watchedId === PLAYER_ID ? "" : nameOf(watchedId),
       });
       this.writeMap();

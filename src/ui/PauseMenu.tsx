@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { Button } from "./Button";
 import styles from "./PauseMenu.module.css";
 
 interface PauseMenuProps {
@@ -32,16 +33,10 @@ export const PauseMenu = ({
       className={styles.menu}
     >
       <h2 className={styles.title}>{"Pause"}</h2>
-      <button type="button" className={styles.button} onClick={onResume}>
-        {"Resume"}
-      </button>
-      <button type="button" className={styles.button} onClick={onRestart}>
-        {"Restart"}
-      </button>
+      <Button label="Resume" onClick={onResume} />
+      <Button label="Restart" onClick={onRestart} />
       {children}
-      <button type="button" className={styles.button} onClick={onQuit}>
-        {"Quit to garage"}
-      </button>
+      <Button label="Quit to garage" onClick={onQuit} />
     </div>
   );
 };

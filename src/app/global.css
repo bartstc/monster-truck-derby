@@ -8,6 +8,8 @@ body,
 html {
   /* No zoom from a double tap. */
   touch-action: manipulation;
+  /* No reload when the finger moves down in Chrome. */
+  overscroll-behavior: none;
 }
 
 body {

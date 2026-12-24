@@ -5,8 +5,8 @@ import { createCommand } from "@/test-lib/run-sim";
 import { addTouch, type TouchState } from "./touch-input";
 
 const IDLE: TouchState = {
-  active: true,
   steer: 0,
+  gas: false,
   brake: false,
   handbrake: false,
   boost: false,
@@ -22,10 +22,12 @@ const read = (touch: Partial<TouchState>, keys = {}) => {
 
 describe("addTouch", () => {
   it.each([
-    ["the throttle is on without a touch", {}, {}, 1],
-    ["the brake overrides the throttle", { brake: true }, {}, -1],
-    ["a brake key overrides the throttle", {}, { throttle: -1 }, -1],
-    ["no controls change nothing", { active: false, brake: true }, {}, 0],
+    ["the truck stays without a touch", {}, {}, 0],
+    ["the gas drives forward", { gas: true }, {}, 1],
+    ["the nitro holds the gas", { boost: true }, {}, 1],
+    ["the drift holds the gas", { handbrake: true }, {}, 1],
+    ["the brake overrides the gas", { gas: true, brake: true }, {}, -1],
+    ["no touch keeps the throttle of a key", {}, { throttle: -1 }, -1],
   ])("%s", (_, touch, keys, throttle) => {
     expect(read(touch, keys).throttle).toBe(throttle);
   });

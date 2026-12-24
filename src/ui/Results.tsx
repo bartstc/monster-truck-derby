@@ -1,3 +1,4 @@
+import { Button } from "./Button";
 import styles from "./Results.module.css";
 import { useResultsStore } from "./stores/results-store";
 
@@ -36,12 +37,8 @@ export const Results = ({ onRematch, onMenu }: ResultsProps) => {
         </tbody>
       </table>
       <div className={styles.buttons}>
-        <button type="button" className={styles.button} onClick={onRematch}>
-          {"Rematch"}
-        </button>
-        <button type="button" className={styles.button} onClick={onMenu}>
-          {"Menu"}
-        </button>
+        <Button label="Rematch" onClick={onRematch} />
+        <Button label="Menu" onClick={onMenu} />
       </div>
     </main>
   );

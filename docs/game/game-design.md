@@ -75,20 +75,20 @@ pause (D097).
 | Switch the watched truck | Left stick                 |
 | Menus                    | D-pad, A selects, B closes |
 
-**Touch (D109).** The controls show in a match when the main input of the device is a finger. The game runs only in
-landscape. In portrait, a message covers the page and the match pauses.
+**Touch (D110).** The controls show in a match and in the garage test when the main input of the device is a finger. The game
+runs only in landscape. In portrait, a message covers the page and the match pauses.
 
-| Action                   | Touch                                                |
-| ------------------------ | ---------------------------------------------------- |
-| Throttle                 | Always on                                            |
-| Brake, reverse           | Brake                                                |
-| Steer                    | Left thumb: touch the lower left area and move aside |
-| Brake (slides in a turn) | Drift                                                |
-| Boost                    | Nitro                                                |
-| Power                    | Power                                                |
-| Flip                     | Flip                                                 |
-| Pause                    | II, at the top                                       |
-| Switch the watched truck | Left thumb                                           |
+| Action                   | Touch                                       |
+| ------------------------ | ------------------------------------------- |
+| Throttle                 | Green pedal                                 |
+| Brake, reverse           | Red pedal                                   |
+| Steer                    | Left thumb: round stick, left and right     |
+| Brake (slides in a turn) | Drift button, also holds the throttle       |
+| Boost                    | Nitro button, also holds the throttle       |
+| Power                    | Power button                                |
+| Flip                     | Flip button, shows only when the truck lies |
+| Pause, end of the test   | Button at the top right                     |
+| Switch the watched truck | Left thumb                                  |
 
 Use `KeyboardEvent.code`, so that the keys do not depend on the language of the keyboard. The bindings are data.
 

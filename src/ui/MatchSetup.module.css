@@ -22,43 +22,38 @@
 }
 
 .option {
-  min-width: 32px;
-  padding: 4px 8px;
-  border: 2px solid var(--violet-1);
-  background: var(--ink-0);
+  composes: button from "./Button.module.css";
+  --edge: var(--violet-1);
+  --face: var(--ink-0);
+  --light: var(--violet-0);
+  --step: 2px;
+
+  min-width: 34px;
+  padding: 6px 10px;
   color: var(--chrome-0);
-  font: inherit;
-  text-transform: uppercase;
-  cursor: pointer;
 }
 
 .option[aria-pressed="true"] {
-  border-color: var(--magenta-1);
-  background: var(--violet-1);
+  --edge: var(--magenta-1);
+  --face: var(--violet-1);
+  --light: var(--violet-2);
+
   color: var(--cyan-2);
 }
 
 .option:hover,
 .option:focus-visible {
-  border-color: var(--magenta-1);
-  outline: none;
+  --edge: var(--magenta-2);
 }
 
 .toggle {
-  justify-self: end;
-  padding: 4px 8px;
-  border: 2px solid var(--cyan-1);
-  background: var(--ink-0);
-  color: var(--cyan-2);
-  font: inherit;
-  text-transform: uppercase;
-  cursor: pointer;
-}
+  composes: button from "./Button.module.css";
+  --step: 2px;
 
-.toggle:hover,
-.toggle:focus-visible {
-  border-color: var(--magenta-1);
-  outline: none;
+  justify-self: end;
+  /* Free of the sound button in the corner. */
+  margin-right: 20px;
+  padding: 6px 12px;
 }
 
 .card {
@@ -125,6 +120,10 @@
     overflow-y: auto;
     transform: none;
   }
+
+  .toggle {
+    margin-right: 0;
+  }
 }
 
 @media (pointer: coarse) {
@@ -132,10 +131,5 @@
   .toggle {
     min-width: 40px;
     min-height: 36px;
-  }
-
-  /* AIDEV-NOTE: The panel covers the place of the touch controls, so a phone has no test (docs/shortcuts.md). */
-  .test {
-    display: none;
   }
 }

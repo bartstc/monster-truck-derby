@@ -1,0 +1,55 @@
+/* The full screen takes the first tap. The browser permits the sound after it. */
+.screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 32px 0;
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  color: var(--magenta-1);
+  font-size: 48px;
+  text-transform: uppercase;
+}
+
+.enter {
+  grid-row: 3;
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.6;
+  }
+}
+
+.hint {
+  grid-row: 4;
+  margin: 0;
+  padding: 4px 12px;
+  background: var(--ink-0);
+  color: var(--chrome-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}
+
+@media (max-height: 500px) {
+  .screen {
+    gap: 8px;
+    padding: 12px 0;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+}
