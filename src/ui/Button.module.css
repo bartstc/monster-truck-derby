@@ -1,80 +1,102 @@
-/*
- * A chunky pixel button: stepped corners, a light top edge and a dark bottom edge. `--edge` is the outline and `--face`
- * is the fill. The other buttons use it with `composes`.
+/* The layer lets each style that uses `composes` override this file. Without it, the order of the imports decides. */
+@layer button {
+  /*
+ * The shape of all buttons and panels: a pixel outline with round stepped corners. `--edge` is the outline and `--face`
+ * is the fill. The other styles use it with `composes`.
  */
-.button {
-  --edge: var(--cyan-1);
-  --face: var(--violet-1);
-  --light: var(--violet-2);
-  --dark: var(--violet-0);
-  /* One pixel of the corner. */
-  --step: 3px;
+  .shape {
+    --edge: var(--violet-2);
+    --face: var(--ink-0);
+    --light: var(--face);
+    --dark: var(--face);
+    /* One pixel of the corner. */
+    --step: 2px;
 
-  position: relative;
-  isolation: isolate;
-  display: inline-grid;
-  place-items: center;
-  padding: 10px 24px;
-  border: 0;
-  background: var(--edge);
-  color: var(--cyan-2);
-  font: inherit;
-  text-transform: uppercase;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    background: var(--edge);
+  }
 
-.button,
-.button::before {
-  clip-path: polygon(
-    0 calc(2 * var(--step)),
-    var(--step) calc(2 * var(--step)),
-    var(--step) var(--step),
-    calc(2 * var(--step)) var(--step),
-    calc(2 * var(--step)) 0,
-    calc(100% - 2 * var(--step)) 0,
-    calc(100% - 2 * var(--step)) var(--step),
-    calc(100% - var(--step)) var(--step),
-    calc(100% - var(--step)) calc(2 * var(--step)),
-    100% calc(2 * var(--step)),
-    100% calc(100% - 2 * var(--step)),
-    calc(100% - var(--step)) calc(100% - 2 * var(--step)),
-    calc(100% - var(--step)) calc(100% - var(--step)),
-    calc(100% - 2 * var(--step)) calc(100% - var(--step)),
-    calc(100% - 2 * var(--step)) 100%,
-    calc(2 * var(--step)) 100%,
-    calc(2 * var(--step)) calc(100% - var(--step)),
-    var(--step) calc(100% - var(--step)),
-    var(--step) calc(100% - 2 * var(--step)),
-    0 calc(100% - 2 * var(--step))
-  );
-}
+  .shape,
+  .shape::before {
+    clip-path: polygon(
+      0 calc(4 * var(--step)),
+      var(--step) calc(4 * var(--step)),
+      var(--step) calc(2 * var(--step)),
+      calc(2 * var(--step)) calc(2 * var(--step)),
+      calc(2 * var(--step)) var(--step),
+      calc(4 * var(--step)) var(--step),
+      calc(4 * var(--step)) 0,
+      calc(100% - 4 * var(--step)) 0,
+      calc(100% - 4 * var(--step)) var(--step),
+      calc(100% - 2 * var(--step)) var(--step),
+      calc(100% - 2 * var(--step)) calc(2 * var(--step)),
+      calc(100% - var(--step)) calc(2 * var(--step)),
+      calc(100% - var(--step)) calc(4 * var(--step)),
+      100% calc(4 * var(--step)),
+      100% calc(100% - 4 * var(--step)),
+      calc(100% - var(--step)) calc(100% - 4 * var(--step)),
+      calc(100% - var(--step)) calc(100% - 2 * var(--step)),
+      calc(100% - 2 * var(--step)) calc(100% - 2 * var(--step)),
+      calc(100% - 2 * var(--step)) calc(100% - var(--step)),
+      calc(100% - 4 * var(--step)) calc(100% - var(--step)),
+      calc(100% - 4 * var(--step)) 100%,
+      calc(4 * var(--step)) 100%,
+      calc(4 * var(--step)) calc(100% - var(--step)),
+      calc(2 * var(--step)) calc(100% - var(--step)),
+      calc(2 * var(--step)) calc(100% - 2 * var(--step)),
+      var(--step) calc(100% - 2 * var(--step)),
+      var(--step) calc(100% - 4 * var(--step)),
+      0 calc(100% - 4 * var(--step))
+    );
+  }
 
-.button::before {
-  position: absolute;
-  inset: var(--step);
-  z-index: -1;
-  background: var(--face);
-  box-shadow:
-    inset 0 var(--step) var(--light),
-    inset 0 calc(-1 * var(--step)) var(--dark);
-  content: "";
-}
+  .shape::before {
+    position: absolute;
+    inset: var(--step);
+    z-index: -1;
+    background: var(--face);
+    box-shadow:
+      inset 0 var(--step) var(--light),
+      inset 0 calc(-1 * var(--step)) var(--dark);
+    content: "";
+  }
 
-.button:hover,
-.button:focus-visible {
-  --edge: var(--magenta-1);
+  /* A chunky button: a light top edge and a dark bottom edge. */
+  .button {
+    composes: shape;
+    --edge: var(--cyan-1);
+    --face: var(--violet-1);
+    --light: var(--violet-2);
+    --dark: var(--violet-0);
+    --step: 3px;
 
-  outline: none;
-}
+    display: inline-grid;
+    place-items: center;
+    padding: 10px 24px;
+    color: var(--cyan-2);
+    font: inherit;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-.button:active {
-  --light: var(--violet-0);
-  --dark: var(--violet-1);
+  .button:hover,
+  .button:focus-visible {
+    --edge: var(--magenta-1);
 
-  transform: translateY(2px);
-}
+    outline: none;
+  }
 
-.text {
-  fill: var(--cyan-2);
+  .button:active {
+    --light: var(--violet-0);
+    --dark: var(--violet-1);
+
+    transform: translateY(2px);
+  }
+
+  .text {
+    fill: var(--cyan-2);
+  }
 }

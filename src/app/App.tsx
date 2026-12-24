@@ -94,10 +94,9 @@ export const App = () => {
                 goTo("match");
               }}
             >
-              <MatchSetup />
-              <div className="garage-sound">
+              <MatchSetup>
                 <SoundSettings />
-              </div>
+              </MatchSetup>
             </MainMenu>
           )}
         </GarageCanvas>

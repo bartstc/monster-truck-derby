@@ -24,6 +24,7 @@ import { getMusic } from "./session-music";
 import { TestDrive } from "./test-drive";
 import { TRUCK_TYPES } from "./truck-types";
 import type { TruckVoiceBench } from "./truck-voice-bench";
+import { TwoFingerTurn } from "./two-finger-turn";
 
 /** The demo of Full Send: the time of the overspeed, and the time in which the power is ready. */
 const OVERSPEED_SECONDS = 0.75;
@@ -58,7 +59,7 @@ export class Garage {
   private powerStart = -Infinity;
   private readonly unsubscribe: () => void;
   private readonly unsubscribeTest: () => void;
-  /** The heading of the truck in rad. It turns by itself, and a drag with the right mouse button turns it. */
+  /** The heading of the truck in rad. It turns by itself, and the right mouse button or two fingers turn it. */
   private yaw = 0;
   /** The place of the release. */
   private readonly pos = { x: 0, y: 0, z: 0 };
@@ -68,6 +69,10 @@ export class Garage {
   /** True when the pointer moved in the current drag. A right click without a move stops or starts the turn. */
   private dragMoved = false;
   private spinning = true;
+  private readonly fingers = new TwoFingerTurn(
+    garageData.dragRadPerPixel,
+    (rad) => (this.yaw += rad)
+  );
   /** The listening lab of the power sounds (dev only). */
   private bench: PowerSoundBench | null = null;
   /** The listening lab of the engine and the nitro of each truck (dev only). */
@@ -126,6 +131,7 @@ export class Garage {
     this.disposed = true;
     this.bench?.dispose();
     this.voiceBench?.dispose();
+    this.fingers.dispose();
     useGarageStore.getState().setTesting(false);
     this.unsubscribeTest();
     window.removeEventListener("keydown", this.onKeyDown, true);
@@ -153,8 +159,10 @@ export class Garage {
   }
 
   private readonly onKeyDown = ({ code }: KeyboardEvent): void => {
-    if (!this.testDrive || !keyBindings.pause.includes(code)) return;
-    useGarageStore.getState().setTesting(false);
+    if (!keyBindings.pause.includes(code)) return;
+    const { setTesting, setPage } = useGarageStore.getState();
+    if (this.testDrive) setTesting(false);
+    else setPage(null);
   };
 
   private setTesting(testing: boolean): void {
@@ -237,7 +245,8 @@ export class Garage {
     const seconds = (nowMs - this.startMs) / 1000;
     // The truck stops its own turn while the player turns it.
     const deltaSeconds = seconds - this.lastSeconds;
-    if (this.spinning && this.dragX === null && !this.testDrive) {
+    const held = this.dragX !== null || this.fingers.active;
+    if (this.spinning && !held && !this.testDrive) {
       this.yaw += deltaSeconds * garageData.turnRadPerSecond;
     }
     this.lastSeconds = seconds;

@@ -14,8 +14,8 @@ Each sound class gets the bus as its `destination`. The master has no compressor
 Browsers block audio before the first input of the user. The mixer resumes the context at each key or click. A hidden tab
 suspends it.
 
-**Settings.** The button in the top right corner of each screen mutes everything. The "Music" and "Effects" sliders are in
-the garage and in the pause menu. The gain is the square of the position. `src/ui/stores/sound-store.ts` has the values, and the
+**Settings.** The button in the top right corner of each screen mutes everything. The "Music" and "Effects" sliders are on
+the Sound page of the garage and in the pause menu. The gain is the square of the position. `src/ui/stores/sound-store.ts` has the values, and the
 browser keeps them after a reload. The full volume and no mute are the defaults.
 
 ## Engine Sound
@@ -166,7 +166,7 @@ The randomness here uses `Math.random`, never the generator of the sim.
   changes. The bench runs the files in `specs/truck-voices-lab/`, so it does not show without that folder. The match uses the
   selected versions from `src/data/truck-voices.json`, so a change in the panel does not change the match.
 
-- **Garage test:** the `Test` button below the truck card ([test-drive.ts](../../src/game/test-drive.ts)) plays the engine and
+- **Garage test:** the `Test the truck` button in the setup list ([test-drive.ts](../../src/game/test-drive.ts)) plays the engine and
   the sounds of the match for the selected truck. `W` and `S` drive, `Shift` is the nitro, `E` is the power without a
   cooldown, and `Esc` ends the test. The truck stays in its place, and the sim does not run. The values are in
   `testDrive` of `src/data/garage.json`. The truck voice bench is silent in the test.

@@ -20,6 +20,9 @@
 
 .start {
   grid-row: 3;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
 }
 
 @media (max-height: 500px) {
@@ -28,6 +31,15 @@
   }
 
   .title {
-    font-size: 24px;
+    font-size: 22px;
+  }
+
+  .start {
+    gap: 6px;
+  }
+
+  /* The page uses the place of the title. */
+  .menu[data-page-open="true"] .title {
+    visibility: hidden;
   }
 }

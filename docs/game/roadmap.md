@@ -42,7 +42,7 @@ The dev chose these items on 2026-12-23. Only a part of the arena traps is built
       nothing in the match, and `src/game/` finds them only for the player (D095). A reward must move this rule into the sim.
       Open question: do the bots also get the reward?
 - [ ] **Gamepad.** Built (D108). Open: the dev plays it with a real gamepad, and checks the vibration.
-- [ ] **Mobile.** Built (D110). Open: the dev plays it on a real phone, and checks the frame rate and the size of the controls.
+- [ ] **Mobile.** Built (D110, D111). Open: the dev plays it on a real phone, and checks the frame rate and the size of the controls.
 
 ## Phase 8 — Online (future)
 

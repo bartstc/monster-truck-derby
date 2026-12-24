@@ -2,11 +2,10 @@ import { create } from "zustand";
 
 /** The touch controls write this, and the game reads it in each tick. No component subscribes to it. */
 interface TouchStore {
-  /** -1..1, without a dead zone. */
-  steer: number;
+  left: boolean;
+  right: boolean;
   gas: boolean;
   brake: boolean;
-  handbrake: boolean;
   boost: boolean;
   /** A press. The game sets it back to false. */
   flip: boolean;
@@ -14,10 +13,10 @@ interface TouchStore {
 }
 
 export const useTouchStore = create<TouchStore>(() => ({
-  steer: 0,
+  left: false,
+  right: false,
   gas: false,
   brake: false,
-  handbrake: false,
   boost: false,
   flip: false,
   power: false,

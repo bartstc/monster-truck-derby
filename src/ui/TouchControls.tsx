@@ -1,76 +1,17 @@
-import { type PointerEvent, type ReactNode, useEffect, useRef } from "react";
-
-import touchData from "@/data/touch.json";
+import { type PointerEvent, type ReactNode, useEffect } from "react";
 
 import { useHudStore } from "./stores/hud-store";
 import { useTouchStore } from "./stores/touch-store";
 import styles from "./TouchControls.module.css";
 import { PORTRAIT_QUERY, useMediaQuery } from "./use-media-query";
 
-const TRAVEL = touchData.steerTravelPixels;
-
-/** The stick moves to the thumb, which can start anywhere in the area. Only the horizontal part steers. */
-const Stick = () => {
-  const baseRef = useRef<HTMLDivElement>(null);
-  const knobRef = useRef<HTMLDivElement>(null);
-  const pointerId = useRef<number | null>(null);
-  const start = useRef({ x: 0, y: 0 });
-
-  // AIDEV-NOTE: The stick moves without a React render, because the pointer can move in each frame.
-  const onDown = (event: PointerEvent<HTMLDivElement>) => {
-    const base = baseRef.current;
-    if (pointerId.current !== null || !base) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    pointerId.current = event.pointerId;
-    start.current = { x: event.clientX, y: event.clientY };
-    const box = base.getBoundingClientRect();
-    const x = event.clientX - (box.left + box.right) / 2;
-    const y = event.clientY - (box.top + box.bottom) / 2;
-    base.style.translate = `${x}px ${y}px`;
-  };
-
-  const onMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerId !== pointerId.current || !knobRef.current) return;
-    const x = event.clientX - start.current.x;
-    const y = event.clientY - start.current.y;
-    // The knob stays in its circle.
-    const share = TRAVEL / Math.max(TRAVEL, Math.hypot(x, y));
-    knobRef.current.style.translate = `${x * share}px ${y * share}px`;
-    useTouchStore.setState({ steer: Math.max(-1, Math.min(1, x / TRAVEL)) });
-  };
-
-  const onEnd = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerId !== pointerId.current) return;
-    pointerId.current = null;
-    useTouchStore.setState({ steer: 0 });
-    if (knobRef.current) knobRef.current.style.translate = "";
-    if (baseRef.current) baseRef.current.style.translate = "";
-  };
-
-  return (
-    <div
-      className={styles.steer}
-      role="group"
-      aria-label="Steer"
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onEnd}
-      onPointerCancel={onEnd}
-    >
-      <div ref={baseRef} className={styles.stick}>
-        <div ref={knobRef} className={styles.knob} />
-      </div>
-    </div>
-  );
-};
-
 /** Each icon is a path on a grid of 12×12 pixels. */
 const ICONS = {
   boost: "M6 0h1v2h1v1h1v2h1v4H9v2H3V9H2V6h1V4h1v1h1V2h1zM6 6H5v2H4v2h4V8H7V6z",
   power:
     "M6 0h4v1H9v1H8v1H7v1h3v1H9v1H8v1H7v1H6v1H5v1H4v2H3V9h1V7H2V6h1V4h1V2h1V1h1z",
-  handbrake:
-    "M2 1h2v3h1v3H4v3H3v1H1V9h1V6h1V4H2zM8 1h2v3h1v3h-1v3H9v1H7V9h1V6h1V4H8z",
+  left: "M8 1h1v10H8v-1H7V9H6V8H5V7H4V5h1V4h1V3h1V2h1z",
+  right: "M3 1h1v1h1v1h1v1h1v1h1v2H7v1H6v1H5v1H4v1H3z",
   flip: "M3 2h5V0h1v1h1v1h1v1h-1v1H9v1H8V4H4v1H3v3H1V4h1V3h1zM9 5h2v4h-1v1H9v1H4v1H3v-1H2v-1H1V9h1V8h1V7h1v2h4V8h1z",
   pause: "M3 2h2v8H3zM7 2h2v8H7z",
   close:
@@ -90,7 +31,7 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 
 interface HoldButtonProps {
   label: string;
-  action: "gas" | "brake" | "handbrake" | "boost";
+  action: "left" | "right" | "gas" | "brake" | "boost";
   className: string;
   children?: ReactNode;
 }
@@ -162,7 +103,7 @@ interface TouchControlsProps {
   testing?: boolean;
 }
 
-/** The controls of a phone: a stick for the left thumb, and two pedals with small buttons above for the right thumb. */
+/** The controls of a phone: two arrows for the left thumb, and two pedals with small buttons above for the right thumb. */
 export const TouchControls = ({
   testing = false,
   onExit,
@@ -196,7 +137,14 @@ export const TouchControls = ({
       >
         <Icon name={testing ? "close" : "pause"} />
       </button>
-      <Stick />
+      <div className={styles.left}>
+        <HoldButton label="Left" action="left" className={styles.arrow}>
+          <Icon name="left" />
+        </HoldButton>
+        <HoldButton label="Right" action="right" className={styles.arrow}>
+          <Icon name="right" />
+        </HoldButton>
+      </div>
       <div className={styles.right}>
         <div className={styles.row}>
           {!testing && flipped && <PressButton label="Flip" action="flip" />}
@@ -205,9 +153,6 @@ export const TouchControls = ({
             action="power"
             ready={testing || powerReady}
           />
-          <HoldButton label="Drift" action="handbrake" className={styles.round}>
-            <Icon name="handbrake" />
-          </HoldButton>
           <HoldButton label="Nitro" action="boost" className={styles.round}>
             <Icon name="boost" />
           </HoldButton>
