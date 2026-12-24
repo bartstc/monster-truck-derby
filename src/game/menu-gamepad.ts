@@ -54,7 +54,7 @@ export class MenuGamepad {
 
     const { screen, goTo } = useScreenStore.getState();
     const { paused, setPaused } = usePauseStore.getState();
-    const { testing, setTesting } = useGarageStore.getState();
+    const { testing, setTesting, setPage } = useGarageStore.getState();
     if (button === buttons.pause) {
       if (screen === "match") setPaused(!paused);
       else if (screen === "menu" && testing) setTesting(false);
@@ -68,6 +68,7 @@ export class MenuGamepad {
     else if (button === menu.back) {
       if (screen === "match") setPaused(false);
       else if (screen === "results") goTo("menu");
+      else setPage(null);
     } else {
       const direction = DIRECTIONS.find((d) => menu[d] === button);
       if (direction) moveMenuFocus(direction);

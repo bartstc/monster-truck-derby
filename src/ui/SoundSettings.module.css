@@ -4,12 +4,13 @@
 }
 
 .volume {
+  composes: shape from "./Button.module.css";
+  --edge: var(--cyan-1);
+
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px;
-  border: 2px solid var(--cyan-1);
-  background: var(--ink-0);
+  padding: 10px 14px;
   color: var(--cyan-2);
   text-transform: uppercase;
 }
@@ -41,7 +42,7 @@
 
 .volume:hover,
 .volume:focus-within {
-  border-color: var(--magenta-1);
+  --edge: var(--magenta-1);
 }
 
 .volume input:focus-visible {

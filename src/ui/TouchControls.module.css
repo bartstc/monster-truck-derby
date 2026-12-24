@@ -9,40 +9,12 @@
   -webkit-touch-callout: none;
 }
 
-.steer {
+.left {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  display: grid;
-  place-content: end start;
-  width: 45%;
-  height: 65%;
-  padding: 0 0 max(16px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
-  box-sizing: border-box;
-}
-
-.stick {
-  display: grid;
-  place-content: center;
-  width: 112px;
-  height: 112px;
-  border: 3px solid var(--chrome-1);
-  border-radius: 50%;
-  box-sizing: border-box;
-  background: color-mix(in srgb, var(--ink-0) 50%, transparent);
-  box-shadow: inset 0 0 0 3px var(--violet-1);
-}
-
-/* It moves 40 px (`steerTravelPixels`) to each side. */
-.knob {
-  width: 48px;
-  height: 48px;
-  border: 3px solid var(--cyan-2);
-  border-radius: 50%;
-  box-sizing: border-box;
-  background: var(--cyan-1);
-  box-shadow: inset 0 -6px var(--cyan-0);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  gap: 8px;
 }
 
 .right {
@@ -63,6 +35,7 @@
 
 .round,
 .exit,
+.arrow,
 .pedal {
   --edge: var(--cyan-1);
   --face: var(--violet-1);
@@ -82,6 +55,28 @@
   height: 46px;
   border-radius: 50%;
   box-shadow: inset 0 -4px var(--violet-0);
+}
+
+.icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+  pointer-events: none;
+}
+
+.arrow {
+  display: grid;
+  place-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  box-shadow: inset 0 -5px var(--violet-0);
+}
+
+.arrow .icon {
+  width: 36px;
+  height: 36px;
 }
 
 .round[data-action="boost"] {
@@ -125,6 +120,7 @@
 }
 
 .pedal[data-held="true"],
+.arrow[data-held="true"],
 .round[data-held="true"],
 .round:active,
 .exit:active {
@@ -141,12 +137,4 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-}
-
-.icon {
-  display: block;
-  width: 24px;
-  height: 24px;
-  fill: currentcolor;
-  pointer-events: none;
 }

@@ -1,15 +1,14 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import matchData from "@/data/match.json";
 
+import { Button } from "./Button";
 import styles from "./MatchSetup.module.css";
-import { useGarageStore } from "./stores/garage-store";
+import { PixelText } from "./PixelText";
+import { type SetupPage, useGarageStore } from "./stores/garage-store";
 import { type Difficulty, useSetupStore } from "./stores/setup-store";
 
 const MAX_BOTS = 7;
-const TRUCK_NAMES = matchData.trucks.map((t) => t.name);
-const ARENA_NAMES = matchData.arenas.map((a) => a.name);
-const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
 
 interface TruckFile {
   engine: { topSpeed: number };
@@ -48,7 +47,7 @@ const STATS: Record<
   ])
 );
 
-/** The power and the stats of the selected truck, under the setup. */
+/** The power and the stats of the selected truck, on its page. */
 const TruckCard = ({ type }: { type: string }) => {
   const truck = matchData.trucks.find((t) => t.type === type);
   const values = STATS[type];
@@ -78,129 +77,182 @@ const TruckCard = ({ type }: { type: string }) => {
   );
 };
 
-interface ChoiceProps<T> {
+interface Option<T> {
+  value: T;
   label: string;
-  values: readonly T[];
+}
+
+interface OptionsProps<T> {
+  options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
 }
 
-const Choice = <T extends string | number>({
-  label,
-  values,
+const Options = <T extends string | number>({
+  options,
   value,
   onChange,
-}: ChoiceProps<T>) => (
-  <fieldset className={styles.choice}>
-    <legend>{label}</legend>
-    {values.map((v) => (
+}: OptionsProps<T>) => (
+  <div className={styles.options}>
+    {options.map((option) => (
       <button
-        key={v}
+        key={option.value}
         type="button"
-        aria-pressed={v === value}
+        autoFocus={option.value === value}
+        aria-pressed={option.value === value}
         className={styles.option}
-        onClick={() => onChange(v)}
+        onClick={() => onChange(option.value)}
       >
-        {String(v)}
+        <PixelText className={styles.value} text={option.label} scale={2} />
       </button>
     ))}
-  </fieldset>
+  </div>
 );
 
-/** Starts and stops the test of the truck in the garage. */
-const TestButton = () => {
-  const { testing, setTesting } = useGarageStore();
-  return (
-    <div className={styles.test}>
-      <button
-        type="button"
-        aria-pressed={testing}
-        className={styles.option}
-        onClick={() => setTesting(!testing)}
-      >
-        {"Test"}
-      </button>
-      {testing && (
-        <p className={styles.testKeys}>
-          {"W/S drive · Shift nitro · E power · Esc end"}
-        </p>
-      )}
-    </div>
-  );
-};
+const TRUCKS = matchData.trucks.map((t) => ({ value: t.type, label: t.name }));
+const ARENAS = matchData.arenas.map((a) => ({ value: a.id, label: a.name }));
+const BOTS = Array.from({ length: MAX_BOTS }, (_, i) => ({
+  value: i + 1,
+  label: String(i + 1),
+}));
+const DIFFICULTIES: Option<Difficulty>[] = [
+  { value: "easy", label: "Easy" },
+  { value: "normal", label: "Normal" },
+  { value: "hard", label: "Hard" },
+];
+const HP = matchData.hpChoices.map((hp) => ({ value: hp, label: String(hp) }));
 
-/** The choices for the next match, on the right side of the menu. */
-export const MatchSetup = () => {
-  const {
-    bots,
-    truckType,
-    difficulty,
-    arenaId,
-    maxHp,
-    setBots,
-    setTruckType,
-    setDifficulty,
-    setArenaId,
-    setMaxHp,
-  } = useSetupStore();
-  const truckName =
-    matchData.trucks.find((t) => t.type === truckType)?.name ?? TRUCK_NAMES[0];
-  const arenaName =
-    matchData.arenas.find((a) => a.id === arenaId)?.name ?? ARENA_NAMES[0];
-  const [open, setOpen] = useState(true);
+const PAGES: { page: SetupPage; title: string }[] = [
+  { page: "truck", title: "Truck" },
+  { page: "arena", title: "Arena" },
+  { page: "bots", title: "Bots" },
+  { page: "difficulty", title: "Difficulty" },
+  { page: "hp", title: "HP" },
+  { page: "sound", title: "Sound" },
+];
+
+const labelOf = <T,>(options: readonly Option<T>[], value: T): string =>
+  options.find((option) => option.value === value)?.label ?? "";
+
+interface MatchSetupProps {
+  /** The page of the sound. */
+  children?: ReactNode;
+}
+
+/** The choices for the next match, on the right side of the menu: a list, and one page for each choice. */
+export const MatchSetup = ({ children }: MatchSetupProps) => {
+  const setup = useSetupStore();
+  const { page, setPage, testing, setTesting } = useGarageStore();
+  /** The row of the last page gets the focus again. */
+  const [lastPage, setLastPage] = useState<SetupPage | null>(null);
+
+  if (page === null) {
+    const values: Record<SetupPage, string> = {
+      truck: labelOf(TRUCKS, setup.truckType),
+      arena: labelOf(ARENAS, setup.arenaId),
+      bots: String(setup.bots),
+      difficulty: labelOf(DIFFICULTIES, setup.difficulty),
+      hp: String(setup.maxHp),
+      sound: "",
+    };
+    return (
+      <aside className={styles.list} aria-label="Match setup">
+        {PAGES.map((row) => (
+          <button
+            key={row.page}
+            type="button"
+            autoFocus={row.page === lastPage}
+            className={styles.row}
+            onClick={() => {
+              setLastPage(row.page);
+              setPage(row.page);
+            }}
+          >
+            <span>{row.title}</span>
+            <PixelText
+              className={styles.value}
+              text={values[row.page] || ">"}
+              scale={2}
+            />
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={testing}
+          className={styles.row}
+          onClick={() => setTesting(!testing)}
+        >
+          <span>{testing ? "End test" : "Test the truck"}</span>
+        </button>
+        {testing && (
+          <p className={styles.testKeys}>
+            {"W/S drive · Shift nitro · E power · Esc end"}
+          </p>
+        )}
+      </aside>
+    );
+  }
+
+  /** One choice is sufficient, so the page closes after it. */
+  const close =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(null);
+    };
+  const pages: Record<SetupPage, ReactNode> = {
+    // This page stays open, because it shows the power and the stats of each truck.
+    truck: (
+      <>
+        <Options
+          options={TRUCKS}
+          value={setup.truckType}
+          onChange={setup.setTruckType}
+        />
+        <TruckCard type={setup.truckType} />
+      </>
+    ),
+    arena: (
+      <Options
+        options={ARENAS}
+        value={setup.arenaId}
+        onChange={close(setup.setArenaId)}
+      />
+    ),
+    bots: (
+      <Options
+        options={BOTS}
+        value={setup.bots}
+        onChange={close(setup.setBots)}
+      />
+    ),
+    difficulty: (
+      <Options
+        options={DIFFICULTIES}
+        value={setup.difficulty}
+        onChange={close(setup.setDifficulty)}
+      />
+    ),
+    hp: (
+      <Options
+        options={HP}
+        value={setup.maxHp}
+        onChange={close(setup.setMaxHp)}
+      />
+    ),
+    sound: children,
+  };
+  const title = PAGES.find((row) => row.page === page)?.title ?? "";
 
   return (
-    <aside className={styles.setup} aria-label="Match setup">
-      <button
-        type="button"
-        className={styles.toggle}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {open ? "Setup ×" : "Setup"}
-      </button>
-      {open && (
-        <>
-          <Choice
-            label="Truck"
-            values={TRUCK_NAMES}
-            value={truckName}
-            onChange={(name) => {
-              const truck = matchData.trucks.find((t) => t.name === name);
-              if (truck) setTruckType(truck.type);
-            }}
-          />
-          <TruckCard type={truckType} />
-          <TestButton />
-          <Choice
-            label="Arena"
-            values={ARENA_NAMES}
-            value={arenaName}
-            onChange={(name) => {
-              const arena = matchData.arenas.find((a) => a.name === name);
-              if (arena) setArenaId(arena.id);
-            }}
-          />
-          <Choice
-            label="Bots"
-            values={Array.from({ length: MAX_BOTS }, (_, i) => i + 1)}
-            value={bots}
-            onChange={setBots}
-          />
-          <Choice
-            label="Difficulty"
-            values={DIFFICULTIES}
-            value={difficulty}
-            onChange={setDifficulty}
-          />
-          <Choice
-            label="HP"
-            values={matchData.hpChoices}
-            value={maxHp}
-            onChange={setMaxHp}
-          />
-        </>
-      )}
+    <aside className={styles.page} aria-label="Match setup">
+      <header className={styles.header}>
+        <Button label="< Back" onClick={() => setPage(null)} />
+        <h2 className={styles.title}>
+          <PixelText className={styles.value} text={title} scale={2} />
+        </h2>
+      </header>
+      <div className={styles.body}>{pages[page]}</div>
     </aside>
   );
 };

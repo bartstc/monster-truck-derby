@@ -1533,7 +1533,7 @@ because GitHub Pages is then free.
 
 ## D110 — The phone has a round stick, a Gas and a Brake pedal, and a title screen
 
-2026-12-24 · Proposed
+2026-12-24 · Proposed. D111 replaces the round stick and the Drift button
 
 **Why:** the dev played D109 on an iPhone. The automatic throttle was not intuitive, the buttons and the gauges were too large,
 the browser bars used much of the screen, and the music did not start.
@@ -1553,5 +1553,23 @@ the browser bars used much of the screen, and the music did not start.
 - All menus use one pixel button (`src/ui/Button.tsx`).
 
 **Rejected:** a joystick for throttle and steer (D109), and pedals without the slide, because the thumb cannot hold two buttons.
+
+**Look at it again when:** the dev plays it on a phone.
+
+## D111 — Two arrows steer on a phone, and the setup has one page for each choice
+
+2026-12-24 · Proposed
+
+**Why:** the dev played D110 on a phone. The dev prefers two arrows to the stick, does not need the Drift button because there is
+a Brake pedal, and found the setup panel too rectangular.
+
+- The arrows give the full steer, as the keys do. The thumb can slide from one arrow to the other.
+- The setup is a list with the current values. A click on a row opens its page. A choice closes the page, but the page of the
+  trucks stays open, because it shows the power and the stats of each truck.
+- Two arrows below the truck select the previous or the next truck without a page.
+- Two fingers turn the truck of the garage: by their angle, or when both move to the side. A finger on a button does not count.
+- All buttons and panels use one shape with round pixel corners (`shape` in `src/ui/Button.module.css`).
+
+**Rejected:** an analog steer with the arrows, because a thumb cannot feel its position on glass.
 
 **Look at it again when:** the dev plays it on a phone.

@@ -1,0 +1,20 @@
+.switch {
+  display: flex;
+  align-items: center;
+}
+
+/* The width of the longest name, so that the arrows do not move. */
+.truck {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 132px;
+  color: var(--chrome-1);
+  font-size: 12px;
+  text-shadow: 1px 1px var(--ink-0);
+}
+
+.name {
+  fill: var(--volt-1);
+  filter: drop-shadow(2px 2px 0 var(--ink-0));
+}

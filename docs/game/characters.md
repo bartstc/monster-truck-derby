@@ -363,7 +363,7 @@ Give each idea to one type at most, so that the types stay different. Ideas 2–
 - **Status look.** No truck has a status icon (D084). A frozen truck has ice-white paint. A chilled or slowed truck has
   pale paint. Small amber bolts jump around a stunned truck, and flames burn on a burning truck. These looks
   are only in `render/`.
-- **Garage.** A drag with the right mouse button turns the garage truck (`garage.json` `dragRadPerPixel`), and the
+- **Garage.** A drag with the right mouse button, or two fingers (D111), turns the garage truck (`garage.json` `dragRadPerPixel`), and the
   truck stops its own turn during the drag. A right click without a move stops or starts the turn. Each 5 s (longer for Ignite, Hidden Spikes, Plow, Wrecking Ball and Sting, because they show their real time) the garage truck shows its load ring, a trail behind it and its release (`garage.json` `demo`). The setup
   shows the power name, its text, the cooldown, the top speed and the mass.
 - **HUD.** A power bar under the nitro bar fills in the cooldown. The text shows only the states.

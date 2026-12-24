@@ -75,20 +75,20 @@ pause (D097).
 | Switch the watched truck | Left stick                 |
 | Menus                    | D-pad, A selects, B closes |
 
-**Touch (D110).** The controls show in a match and in the garage test when the main input of the device is a finger. The game
+**Touch (D110, D111).** The controls show in a match and in the garage test when the main input of the device is a finger. The game
 runs only in landscape. In portrait, a message covers the page and the match pauses.
 
 | Action                   | Touch                                       |
 | ------------------------ | ------------------------------------------- |
 | Throttle                 | Green pedal                                 |
 | Brake, reverse           | Red pedal                                   |
-| Steer                    | Left thumb: round stick, left and right     |
-| Brake (slides in a turn) | Drift button, also holds the throttle       |
+| Steer                    | Two arrows at the bottom left               |
 | Boost                    | Nitro button, also holds the throttle       |
 | Power                    | Power button                                |
 | Flip                     | Flip button, shows only when the truck lies |
 | Pause, end of the test   | Button at the top right                     |
-| Switch the watched truck | Left thumb                                  |
+| Switch the watched truck | The two arrows                              |
+| Turn the garage truck    | Two fingers                                 |
 
 Use `KeyboardEvent.code`, so that the keys do not depend on the language of the keyboard. The bindings are data.
 
