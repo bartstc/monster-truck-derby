@@ -111,14 +111,14 @@ Hitstop and slow motion are only presentation. The sim never pauses for them.
 
 The HUD uses a pixel font on the 480×270 grid.
 
-| Position         | Content                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Bottom right     | The texts of the shield and the power. Below them the HP bar with 20 steps, the nitro bar and the power bar, with icons |
-| Above a truck    | Name and small HP bar, within 40 m. Not for the watched truck                                                           |
-| In the world     | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                          |
-| Bottom left      | Round map with the arena, the traps (orange) and the trucks, then the speedometer (dial)                                |
-| Top              | After the player loses: the name of the watched truck and the keys. The bars, the dial and the map show that truck      |
-| Around the truck | Arrows to the 3 nearest trucks that are not on the screen (D112)                                                        |
+| Position         | Content                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bottom right     | The texts of the shield and the power. Below them the thick HP bar with 20 steps, and next to it the thin nitro and power bars, with icons. At the top right on touch |
+| Above a truck    | Name and small HP bar, within 40 m. Not for the watched truck                                                                                                         |
+| In the world     | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                                                                        |
+| Bottom left      | Round map with the arena, the traps (orange) and the trucks, then the speedometer (dial)                                                                              |
+| Top              | After the player loses: the name of the watched truck and the keys. The bars, the dial and the map show that truck                                                    |
+| Around the truck | Arrows to the 3 nearest trucks that are not on the screen (D112)                                                                                                      |
 
 **Nitro bar** (Phase 4, done). The player cannot use the nitro all the time. The bar empties in 3 s of use, and
 fills again in 10 s without use. The values are `boost.durationSeconds` and `boost.fillSeconds` of each truck. The sim

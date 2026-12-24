@@ -30,7 +30,7 @@ export const HealthBar = ({ hp, maxHp }: HealthBarProps) => {
       max={maxHp}
       share={filled / SEGMENTS}
       length={SEGMENTS * SEGMENT_LENGTH}
-      thickness={7}
+      thickness={13}
       icon={HEART}
       drips
       data-filled={filled}

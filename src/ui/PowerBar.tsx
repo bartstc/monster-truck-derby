@@ -24,8 +24,8 @@ export const PowerBar = ({ meter }: PowerBarProps) => (
     value={meter * 100}
     max={100}
     share={meter}
-    length={60}
-    thickness={4}
+    length={66}
+    thickness={3}
     icon={BOLT}
     data-ready={meter >= 1}
   />

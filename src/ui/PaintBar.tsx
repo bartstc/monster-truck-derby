@@ -60,6 +60,7 @@ export const PaintBar = ({
   const height =
     Math.max(ICON, thickness) + BORDER * 2 + (drips ? DRIP_ROOM : SHADOW);
   const top = BORDER + Math.floor((Math.max(ICON, thickness) - thickness) / 2);
+  const iconTop = Math.floor((Math.max(ICON, thickness) - ICON) / 2);
   const toneOf = (y: number) => {
     if (y === 0) return styles.light;
     return y === thickness - 1 ? styles.dark : styles.main;
@@ -131,7 +132,7 @@ export const PaintBar = ({
           key={`outline-${x}-${y}`}
           className={styles.ink}
           x={x}
-          y={y}
+          y={iconTop + y}
           width={3}
           height={3}
         />
@@ -141,7 +142,7 @@ export const PaintBar = ({
           key={`${x}-${y}`}
           className={y < 2 ? styles.light : styles.main}
           x={x + BORDER}
-          y={y + BORDER}
+          y={iconTop + y + BORDER}
           width={1}
           height={1}
         />

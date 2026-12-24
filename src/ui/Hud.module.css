@@ -35,6 +35,18 @@
   justify-items: start;
 }
 
+/* The HP has one column, and the nitro and the power have the other. */
+.bars {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.meters {
+  display: grid;
+  gap: 3px;
+}
+
 .shield,
 .power {
   margin: 0 0 6px 3px;
@@ -49,14 +61,11 @@
   fill: var(--volt-1);
 }
 
-/* The thumbs cover the bottom of a touch screen, so the gauges go to the top center, and the texts go below the bars. */
+/* The thumbs cover the bottom of a touch screen, so the gauges go to the top right, and the texts go below the bars. */
 @media (pointer: coarse) {
   .gauges {
     top: 16px;
-    right: auto;
     bottom: auto;
-    left: 50%;
-    transform: translateX(-50%);
     zoom: 0.45;
   }
 
