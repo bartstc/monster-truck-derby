@@ -85,6 +85,7 @@
   .speedometer {
     top: 8px;
     bottom: auto;
+    left: 224px;
     zoom: 0.5;
   }
 }

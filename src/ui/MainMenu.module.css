@@ -28,6 +28,21 @@
   grid-area: 3 / 1 / auto / span 2;
 }
 
+/*
+ * Below the list of the setup, in the row of the truck switch: `bottom` is the padding of the menu. `--side` and the width
+ * are the same as those of `.list` in `MatchSetup.module.css`. The menu is in the middle of the screen, but the list is at
+ * the side of the screen, so `right` subtracts the space next to the menu.
+ */
+.start {
+  --side: 32px;
+
+  position: absolute;
+  right: calc(var(--side) - (100vw - 100%) / 2);
+  bottom: 32px;
+  display: grid;
+  width: 230px;
+}
+
 @media (max-height: 500px) {
   .menu {
     row-gap: 6px;
@@ -36,6 +51,13 @@
 
   .title {
     font-size: 22px;
+  }
+
+  .start {
+    --side: calc(56px + env(safe-area-inset-right));
+
+    bottom: 8px;
+    width: 180px;
   }
 
   /* The page uses the place of the title. */

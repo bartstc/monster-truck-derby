@@ -1,4 +1,5 @@
-import { ART_H, ART_W, integerScale } from "./art-resolution";
+import { ART_H, ART_W } from "./art-resolution";
+import { createOverlay, fitOverlay } from "./overlay-canvas";
 import { type Ramps } from "./paint-map";
 import {
   BAYER,
@@ -98,7 +99,6 @@ const createDissolve = (context: CanvasRenderingContext2D): CanvasPattern[] =>
  * its colors come from the palette, so the palette step is not necessary.
  */
 export class StrikePaint {
-  private readonly canvas = document.createElement("canvas");
   private readonly context: CanvasRenderingContext2D;
   private readonly dissolve: CanvasPattern[];
   private readonly colors: PaintColors;
@@ -122,19 +122,8 @@ export class StrikePaint {
     ramps: Ramps,
     private readonly tuning: StrikePaintTuning
   ) {
-    const { canvas } = this;
-    canvas.width = ART_W;
-    canvas.height = ART_H;
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.style.imageRendering = "pixelated";
-    canvas.style.pointerEvents = "none";
-    // A layer of its own, so that a browser cannot draw it below the WebGL canvas.
-    canvas.style.willChange = "transform";
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("The browser has no 2D canvas");
-    context.imageSmoothingEnabled = false;
-    this.context = context;
-    this.dissolve = createDissolve(context);
+    this.context = createOverlay(container);
+    this.dissolve = createDissolve(this.context);
     this.colors = {
       ink: ramps.ink[0],
       paper: ramps.bone[0],
@@ -159,7 +148,6 @@ export class StrikePaint {
         )
     );
     this.loadFonts().catch(console.error);
-    container.append(canvas);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(container);
   }
@@ -213,7 +201,7 @@ export class StrikePaint {
     this.resizeObserver.disconnect();
     for (const font of this.fonts) document.fonts.delete(font);
     this.pictures.clear();
-    this.canvas.remove();
+    this.context.canvas.remove();
   }
 
   private async loadFonts(): Promise<void> {
@@ -400,16 +388,12 @@ export class StrikePaint {
 
   /** The same size as the canvas of the renderer. */
   private readonly resize = (): void => {
-    const dpr = window.devicePixelRatio;
-    const { clientWidth, clientHeight } = this.container;
-    const scale = integerScale(clientWidth * dpr, clientHeight * dpr);
-    this.canvas.style.width = `${(ART_W * scale) / dpr}px`;
-    this.canvas.style.height = `${(ART_H * scale) / dpr}px`;
+    const scale = fitOverlay(this.context.canvas, this.container);
     // The arrows are at the bottom of the screen, and the canvas has a border below it.
-    const below = (clientHeight - (ART_H * scale) / dpr) / 2;
+    const below = (this.container.clientHeight - ART_H * scale) / 2;
     const covered = window.matchMedia(TOUCH_QUERY).matches
       ? Math.max(0, ARROWS_HEIGHT - below)
       : HUD_HEIGHT;
-    this.floorY = ART_H - (covered * dpr) / scale;
+    this.floorY = ART_H - covered / scale;
   };
 }

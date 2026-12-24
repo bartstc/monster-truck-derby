@@ -9,10 +9,15 @@
   -webkit-touch-callout: none;
 }
 
-.steer {
+.left {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));
   left: max(16px, env(safe-area-inset-left));
+  display: grid;
+  gap: 8px;
+}
+
+.steer {
   display: flex;
   gap: 8px;
 }
@@ -79,10 +84,18 @@
   height: 36px;
 }
 
+/* The width of the gas pedal below it, because the nitro is more gas. */
 .round[data-action="boost"] {
   --edge: var(--magenta-1);
 
+  width: 60px;
+  border-radius: 12px;
   color: var(--magenta-2);
+}
+
+/* In the middle above the left arrow. */
+.round[data-action="power"] {
+  margin-left: 13px;
 }
 
 .round[data-action="power"][data-ready="true"],

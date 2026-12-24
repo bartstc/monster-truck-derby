@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { MatchSetup } from "./MatchSetup";
 import { useGarageStore } from "./stores/garage-store";
@@ -11,17 +11,8 @@ const click = (name: string | RegExp) =>
 describe("MatchSetup", () => {
   beforeEach(() => useGarageStore.setState({ page: null }));
 
-  it("starts a match from the Start button", () => {
-    const onStart = vi.fn();
-    render(<MatchSetup onStart={onStart} />);
-
-    click("Start");
-
-    expect(onStart).toHaveBeenCalledOnce();
-  });
-
   it("stores a choice, closes its page and shows it in the list", () => {
-    render(<MatchSetup onStart={vi.fn()} />);
+    render(<MatchSetup />);
 
     click(/^HP/);
     click("2000");
@@ -31,7 +22,7 @@ describe("MatchSetup", () => {
   });
 
   it("keeps the page of the trucks open and shows the stats", () => {
-    render(<MatchSetup onStart={vi.fn()} />);
+    render(<MatchSetup />);
 
     click(/^Truck/);
     click("Frost");

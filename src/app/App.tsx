@@ -88,13 +88,13 @@ export const App = () => {
             <TouchControls testing onExit={endTest} />
           )}
           {entered && !(touch && testing) && (
-            <MainMenu>
-              <MatchSetup
-                onStart={() => {
-                  fillScreen();
-                  goTo("match");
-                }}
-              >
+            <MainMenu
+              onStart={() => {
+                fillScreen();
+                goTo("match");
+              }}
+            >
+              <MatchSetup>
                 <SoundSettings />
               </MatchSetup>
             </MainMenu>

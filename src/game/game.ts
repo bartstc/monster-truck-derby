@@ -13,6 +13,7 @@ import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
 import obstaclesData from "@/data/obstacles.json";
+import pointerData from "@/data/pointers.json";
 import renderData from "@/data/render.json";
 import strikeData from "@/data/strikes.json";
 import touchData from "@/data/touch.json";
@@ -22,6 +23,7 @@ import { GamepadInput } from "@/input/gamepad-input";
 import { Keyboard } from "@/input/keyboard";
 import { type ArenaScene, Renderer } from "@/render/renderer";
 import { StrikePaint } from "@/render/strike-paint";
+import { TruckPointers } from "@/render/truck-pointers";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
@@ -84,6 +86,7 @@ export class Game {
   private readonly combatTuning = structuredClone(combatData);
   private readonly cameraTuning = structuredClone(cameraData);
   private readonly renderTuning = structuredClone(renderData);
+  private readonly pointerTuning = structuredClone(pointerData);
   private readonly strikeTuning = structuredClone(strikeData);
   private readonly weather = createWeather(
     DEFAULT_WEATHER,
@@ -99,6 +102,7 @@ export class Game {
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
+  private readonly pointers: TruckPointers;
   private readonly strikePaint: StrikePaint;
   /** All sounds of this match go here. */
   private readonly bus = getMixer().createSfxBus();
@@ -157,7 +161,12 @@ export class Game {
       ...this.renderTuning,
       ...this.weather,
     });
-    // After the renderer, because its canvas must be above the scene.
+    // After the renderer, because these two canvases must be above the scene.
+    this.pointers = new TruckPointers(
+      container,
+      this.scene.palette.ramps,
+      this.pointerTuning
+    );
     this.strikePaint = new StrikePaint(
       container,
       this.scene.palette.ramps,
@@ -217,6 +226,7 @@ export class Game {
     this.trapSound?.dispose();
     this.engineSound.dispose();
     this.bus.dispose();
+    this.pointers.dispose();
     this.strikePaint.dispose();
     this.renderer.dispose();
     this.sim?.dispose();
@@ -362,6 +372,7 @@ export class Game {
         touch: this.touchTuning,
         render: this.renderTuning,
         strikes: this.strikeTuning,
+        pointers: this.pointerTuning,
         floor: this.scene.props.floor,
         engineSound: this.soundTuning.mix,
         impactSound: this.impactTuning,
@@ -926,6 +937,11 @@ export class Game {
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
+    this.pointers.draw(
+      this.sim.curr.trucks,
+      this.spectator.watchedId,
+      this.renderer.placeOf
+    );
     this.strikePaint.draw(this.sim.curr.tick);
     this.debugTools?.endDraw();
   };

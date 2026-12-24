@@ -1568,8 +1568,10 @@ a Brake pedal, and found the setup panel too rectangular.
 - The driving controls prevent the default action of each touch, because iOS zoomed after fast taps.
 - The setup is a list with the current values. A click on a row opens its page. A choice closes the page, but the page of the
   trucks stays open, because it shows the power and the stats of each truck.
-- The menu has three columns. The truck, its name and the title have two, the list has the third, with Start below it. Only the two arrows are
-  below the truck.
+- The menu has three columns. The truck, its name and the title have two, the list has the third, with Start below it. Start is in
+  the same row as the two arrows below the truck.
+- The power button is above the steer arrows. The nitro button has the width of the gas pedal below it, because the two belong
+  together.
 - The title screen has the truck in the center. After the first input, the truck goes to its place in the menu.
 - On a touch screen, the strike callouts are above the steer arrows, because the map and the gauges are at the top.
 - The garage test shows a hint that a drag turns the truck.
@@ -1581,3 +1583,20 @@ a Brake pedal, and found the setup panel too rectangular.
 and a setting with both controls, because we must maintain two.
 
 **Look at it again when:** the dev plays it on a phone.
+
+## D112 — Arrows around the truck point to the nearest trucks
+
+2026-12-24 · Proposed
+
+**Why:** the dev could not see on a phone where to go. The map shows it, but the player must look away from the truck to read it.
+
+- An arrow shows on a ring around the watched truck for each of the 3 nearest trucks, if that truck is not on the screen. The
+  nearest one has the large arrow. A wreck has no arrow. The values are in `pointers.json`.
+- The arrows show on the phone and on the computer.
+- `TruckPointers` draws them on a canvas over the scene in each frame, as `StrikePaint` does. The React HUD has only 10 Hz.
+- The map is 40% larger on a phone.
+
+**Rejected:** arrows at the edges of the screen, which the design planned, because a phone has the map, the gauges and the thumbs
+there. Only a larger map, because it does not show the direction next to the truck.
+
+**Look at it again when:** the dev plays with the arrows.
