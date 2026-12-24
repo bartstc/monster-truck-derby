@@ -4,6 +4,7 @@ import { TruckSounds } from "@/audio/truck-sounds";
 import gamepadData from "@/data/gamepad.json";
 import garageData from "@/data/garage.json";
 import keyBindings from "@/data/key-bindings.json";
+import touchData from "@/data/touch.json";
 import { GamepadInput } from "@/input/gamepad-input";
 import { Keyboard } from "@/input/keyboard";
 import { DT } from "@/sim/constants";
@@ -18,6 +19,7 @@ import {
   POWER_SOUNDS,
   type PowerSoundSpec,
 } from "./power-sounds";
+import { readTouch } from "./read-touch";
 import { getMixer } from "./session-mixer";
 import { TRUCK_TYPES } from "./truck-types";
 import { engineTuningOf, truckSoundsTuningOf } from "./truck-voices";
@@ -81,6 +83,7 @@ export class TestDrive {
     this.keyboard.read(command);
     this.gamepad.poll();
     this.gamepad.addTo(command);
+    readTouch(command, touchData.steerDeadZone);
     this.changeSpeed(seconds);
     const { wheelRadius } = this.tuning.body;
     this.spinRad += (this.speed / wheelRadius) * seconds;

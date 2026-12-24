@@ -1513,7 +1513,7 @@ because GitHub Pages is then free.
 
 ## D109 — Touch controls for phones, with a throttle that is always on
 
-2026-12-23 · Proposed
+2026-12-23 · Replaced by D110
 
 **Why:** the dev wants the game on phones. A thumb that holds a throttle button cannot press the other buttons.
 
@@ -1528,5 +1528,30 @@ because GitHub Pages is then free.
 - `InputCommand` does not change, so the hashes do not change.
 
 **Rejected:** a throttle button, and a joystick for throttle and steer, because a small error of the thumb changes the speed.
+
+**Look at it again when:** the dev plays it on a phone.
+
+## D110 — The phone has a round stick, a Gas and a Brake pedal, and a title screen
+
+2026-12-24 · Proposed
+
+**Why:** the dev played D109 on an iPhone. The automatic throttle was not intuitive, the buttons and the gauges were too large,
+the browser bars used much of the screen, and the music did not start.
+
+- The left thumb has a round stick, which starts where the thumb touches. Only its left and right travel steers.
+- The right thumb has the Gas and Brake pedals. Brake also reverses. Nitro and Drift also hold the gas, and the thumb can slide
+  from one button to another. Thus one thumb is sufficient, which was the reason for the automatic throttle of D109.
+- Flip shows only when the truck lies.
+- `(pointer: coarse)` selects the touch controls and the smaller gauges at the top. `(max-height: 500px)` selects the small menus.
+  Start asks for the full screen and for the landscape lock.
+- The touch controls and the gamepad work at the same time, because the touch controls do nothing without a finger.
+- The game is a home screen app (`public/manifest.webmanifest`). An iPhone permits the full screen only for a video, so the home
+  screen app is the only way to remove the browser bars. The title screen gives a hint, or an Install button if the browser has one.
+- There is no service worker, so the app needs a network.
+- The title screen waits for a click, a tap or a key, because a browser permits sound only after that. The menu music then starts
+  immediately.
+- All menus use one pixel button (`src/ui/Button.tsx`).
+
+**Rejected:** a joystick for throttle and steer (D109), and pedals without the slide, because the thumb cannot hold two buttons.
 
 **Look at it again when:** the dev plays it on a phone.

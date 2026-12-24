@@ -3,6 +3,9 @@ import { useCallback, useSyncExternalStore } from "react";
 /** The main input of the device is a finger. The CSS uses the same query. */
 export const TOUCH_QUERY = "(pointer: coarse)";
 export const PORTRAIT_QUERY = "(orientation: portrait)";
+/** The page has no browser bars, because it runs from the home screen or in full screen. */
+export const STANDALONE_QUERY =
+  "(display-mode: standalone), (display-mode: fullscreen)";
 
 export const useMediaQuery = (query: string): boolean => {
   const subscribe = useCallback(

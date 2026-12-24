@@ -184,7 +184,7 @@ musical seam, and each file has 0.2 s of the loop start again at its end. Thus t
 
 **The player.** [music-director.ts](../../src/audio/music-director.ts) plays one track at a time.
 The garage starts the menu track, and a change of the arena does not start it again. The browser permits sound only after
-the first click or key. The arena track starts with the countdown, while the menu track fades out.
+the first click or key, and the title screen waits for it (D110). The arena track starts with the countdown, while the menu track fades out.
 `getMusic()` in [session-music.ts](../../src/game/session-music.ts) keeps the decoded files.
 
 **The intensity** ([music-intensity.ts](../../src/audio/music-intensity.ts)) is 0..1. It changes only the arena track. It is the sum of three parts:
