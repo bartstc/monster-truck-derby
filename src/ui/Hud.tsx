@@ -41,9 +41,13 @@ export const Hud = () => {
             scale={STATUS_SCALE}
           />
         )}
-        <HealthBar hp={hp} maxHp={maxHp} />
-        <NitroBar meter={boost} />
-        {powerMeter >= 0 && <PowerBar meter={powerMeter} />}
+        <div className={styles.bars}>
+          <HealthBar hp={hp} maxHp={maxHp} />
+          <div className={styles.meters}>
+            <NitroBar meter={boost} />
+            {powerMeter >= 0 && <PowerBar meter={powerMeter} />}
+          </div>
+        </div>
       </div>
       <Speedometer speed={speed} maxSpeed={defaultTruck.boost.topSpeed} />
       <Minimap />

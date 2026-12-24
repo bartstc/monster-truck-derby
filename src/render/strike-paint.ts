@@ -55,7 +55,7 @@ const MARGIN_LEFT = 20;
 const HUD_HEIGHT = 160;
 /** On a touch screen, the HUD is at the top. The callout stays above the steer arrows. Refer to `TouchControls.module.css`. */
 const TOUCH_QUERY = "(pointer: coarse)";
-const ARROWS_HEIGHT = 92;
+const ARROWS_HEIGHT = 96;
 /** The game does not wait longer for the fonts of the callouts. */
 const FONT_WAIT_MS = 5000;
 

@@ -1261,6 +1261,9 @@ are only presentation.
 **Why:** the dev asked for a more pixelated and artistic look of the HP, nitro and power bars, and for no KO counter.
 
 - `PaintBar` draws the three bars as slanted paint with an ink outline, a block shadow and an icon, like the callouts (D095).
+- Changed on 2026-12-24 (Proposed), because the dev asked for it: the HP has one column with a thick bar (13 cells). The nitro
+  and the power have a second column with thin bars (3 cells) that are shorter than the HP bar. On a touch screen, the bars are
+  at the top right, because the wider group covers the speedometer on a low screen if it stays in the center.
 - The bars and the texts use one grid of 3 CSS pixels. Low HP and an empty nitro bar are red, and a ready power is yellow.
 - The dev moved them from the top left to the bottom right.
 - The results still show the KOs of each truck.
@@ -1570,7 +1573,7 @@ a Brake pedal, and found the setup panel too rectangular.
   trucks stays open, because it shows the power and the stats of each truck.
 - The menu has three columns. The truck, its name and the title have two, the list has the third, with Start below it. Start is in
   the same row as the two arrows below the truck.
-- The power button is above the steer arrows. The nitro button has the width of the gas pedal below it, because the two belong
+- The power button is in the middle above the steer arrows, and it has the size of the nitro button. The nitro button has the width of the gas pedal below it, because the two belong
   together.
 - The title screen has the truck in the center. After the first input, the truck goes to its place in the menu.
 - On a touch screen, the strike callouts are above the steer arrows, because the map and the gauges are at the top.

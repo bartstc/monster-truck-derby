@@ -15,6 +15,7 @@
   left: max(16px, env(safe-area-inset-left));
   display: grid;
   gap: 8px;
+  justify-items: center;
 }
 
 .steer {
@@ -73,8 +74,8 @@
 .arrow {
   display: grid;
   place-content: center;
-  width: 72px;
-  height: 72px;
+  width: 76px;
+  height: 76px;
   border-radius: 20px;
   box-shadow: inset 0 -5px var(--violet-0);
 }
@@ -84,18 +85,17 @@
   height: 36px;
 }
 
-/* The width of the gas pedal below it, because the nitro is more gas. */
+/* The nitro has the width of the gas pedal below it, because the nitro is more gas. The power has the same size. */
+.round[data-action="boost"],
+.round[data-action="power"] {
+  width: 60px;
+  border-radius: 12px;
+}
+
 .round[data-action="boost"] {
   --edge: var(--magenta-1);
 
-  width: 60px;
-  border-radius: 12px;
   color: var(--magenta-2);
-}
-
-/* In the middle above the left arrow. */
-.round[data-action="power"] {
-  margin-left: 13px;
 }
 
 .round[data-action="power"][data-ready="true"],
