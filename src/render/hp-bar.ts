@@ -10,8 +10,8 @@ import {
 
 import { EFFECT_LAYER } from "./layers";
 
-const WIDTH = 2.4;
-const HEIGHT = 0.3;
+const WIDTH = 2;
+const HEIGHT = 0.2;
 const BORDER = 0.1;
 /** Above the center of the truck. In meters. */
 const LIFT = 2.6;

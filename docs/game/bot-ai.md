@@ -44,8 +44,8 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 - **Circle:** a bot within ram distance that does not point at its target (cosine below `ram.minCos`, 0.5) for 0.5 s
   also starts **recover**. Without this rule, the last two bots can circle each other until the end of the match.
 - **Unstick** reverses for 1 s. The second try in a row also sends `flip`.
-- **Pickup:** in **charge**, a bot drives to the nearest full pad within 20 m that has a powerup that it needs. It needs a
-  shield always, a repair below 30% HP, and a boost below 30% nitro.
+- **Pickup:** in **charge**, a bot drives to the nearest full pad on the floor within 20 m that has a powerup that it needs. It
+  needs the speed always, and a repair below 30% HP. It takes a powerup in the air only by chance (D116).
 - **Styles (D102):** `styles` in `ai.json` gives a truck type its own rules. A type without a style uses the common rules.
   - **Bully** starts Plow only on a target within 18 m, almost straight ahead, with no wall or obstacle in between.
   - **Hornet** uses Sting to escape: an enemy comes fast from the side or the rear, and 18 m in front are free. Farther than

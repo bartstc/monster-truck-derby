@@ -665,7 +665,7 @@ export class Renderer {
       this.powerups.updateTruck(
         i,
         view.object.position,
-        truck.shieldTicks,
+        truck,
         truck.id !== this.followedId && truck.hp > 0,
         seconds
       );

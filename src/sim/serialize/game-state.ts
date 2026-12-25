@@ -136,6 +136,8 @@ const truck = (c: Codec, t: TruckState): void => {
   quat(c, t.rightingFromRot);
   quat(c, t.rightingToRot);
   t.shieldTicks = c.num(t.shieldTicks);
+  t.speedTicks = c.num(t.speedTicks);
+  t.speedShare = c.num(t.speedShare);
   t.powerTicks = c.num(t.powerTicks);
   t.powerCooldownTicks = c.num(t.powerCooldownTicks);
   t.stunTicks = c.num(t.stunTicks);

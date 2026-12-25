@@ -77,8 +77,6 @@ export interface AiTuning {
     maxDistance: number;
     /** A bot below this share of its HP wants a repair. */
     hpShare: number;
-    /** A bot below this nitro wants a boost. */
-    boostShare: number;
   };
   /** A bot prefers a target that it can push into a fire pit, a spike wall or a barrel. */
   trapPush: {
@@ -579,19 +577,19 @@ export class Bots {
     return px * forward.x + pz * forward.z >= 0 ? sideDistance : -sideDistance;
   }
 
-  /** The index of the nearest full pad with a powerup that the bot needs, or -1. */
+  /** The index of the nearest full pad on the floor with a powerup that the bot needs, or -1. */
   private wantedPad(
     state: Readonly<SimState>,
     self: Readonly<TruckState>
   ): number {
-    const { maxDistance, hpShare, boostShare } = this.tuning.pickup;
+    const { maxDistance, hpShare } = this.tuning.pickup;
     let best = -1;
     let bestSq = maxDistance * maxDistance;
     for (let i = 0; i < state.pads.length; i++) {
       const { kind, respawnTicks } = state.pads[i];
-      if (respawnTicks > 0) continue;
+      // A bot does not aim its jumps, so it takes a powerup in the air only by chance.
+      if (respawnTicks > 0 || this.arena.pads[i].y !== undefined) continue;
       if (kind === "repair" && self.hp > self.maxHp * hpShare) continue;
-      if (kind === "boost" && self.boostMeter > boostShare) continue;
       const dx = this.arena.pads[i].x - self.pos.x;
       const dz = this.arena.pads[i].z - self.pos.z;
       const sq = dx * dx + dz * dz;

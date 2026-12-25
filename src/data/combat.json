@@ -32,12 +32,15 @@
     "upShare": 0.45
   },
   "powerups": {
-    "radius": 2.5,
+    "radius": 4,
     "maxHeight": 3,
+    "airReach": 2.5,
     "respawnSeconds": 12,
     "repairHp": 250,
-    "shieldSeconds": 5,
-    "shieldDamageShare": 0.5
+    "shieldSeconds": 8,
+    "shieldDamageShare": 0.5,
+    "speedSeconds": 8,
+    "speedShare": 0.25
   },
   "stun": {
     "immuneSeconds": 2

@@ -153,6 +153,9 @@ export interface TruckState {
   rightingToRot: Quat;
   /** Ticks until the shield ends. The truck gets less damage while it is above 0. */
   shieldTicks: number;
+  /** Ticks until the speed powerup ends. The engine has `1 + speedShare` of its force and forward top speed. */
+  speedTicks: number;
+  speedShare: number;
   /** Ticks until a loaded power ends. 0 when the power is not loaded. */
   powerTicks: number;
   /** Ticks until the power is ready again. */
@@ -205,7 +208,7 @@ export interface TrailState {
   ticks: number;
 }
 
-/** A pad has one powerup. When a truck takes it, the pad is empty for a time. */
+/** A pad has one powerup, always of the same type. When a truck takes it, the pad is empty for a time. */
 export interface PadState {
   kind: PowerupKind;
   /** 0 when the powerup is on the pad. */

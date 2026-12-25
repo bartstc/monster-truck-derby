@@ -72,9 +72,10 @@ export const slowDown = (
 ): void => {
   const { vel } = state;
   const speed = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
-  const top = state.boostActive
+  const usualTop = state.boostActive
     ? tuning.boost.topSpeed
     : tuning.engine.topSpeed;
+  const top = usualTop * (1 + state.speedShare);
   if (speed <= top) {
     state.launchX = 0;
     state.launchZ = 0;

@@ -32,13 +32,18 @@ export interface CombatTuning {
   powerups: {
     /** A truck takes a powerup when its center is this near to the pad, on the floor plane. In m. */
     radius: number;
-    /** A truck higher than this above the floor does not take the powerup. In m. */
+    /** A truck higher than this above the floor does not take a powerup on the floor. In m. */
     maxHeight: number;
+    /** The largest height difference between a truck and a powerup in the air. In m. */
+    airReach: number;
     respawnSeconds: number;
     repairHp: number;
     shieldSeconds: number;
     /** The share of the damage that a truck with a shield gets. */
     shieldDamageShare: number;
+    speedSeconds: number;
+    /** The top speed and the engine force increase by this share. */
+    speedShare: number;
   };
   landing: {
     /** A slower landing has no event. In m/s. */

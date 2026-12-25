@@ -1,3 +1,4 @@
+import combatData from "@/data/combat.json";
 import defaultTruck from "@/data/trucks/junkburner.json";
 
 import { HealthBar } from "./HealthBar";
@@ -12,6 +13,9 @@ import { useHudStore } from "./stores/hud-store";
 const BANNER_SCALE = 14;
 const STATUS_SCALE = 3;
 const WATCHING_SCALE = 6;
+/** With nitro and the speed powerup. */
+const DIAL_SPEED =
+  defaultTruck.boost.topSpeed * (1 + combatData.powerups.speedShare);
 
 export const Hud = () => {
   const hp = useHudStore((state) => state.hp);
@@ -20,6 +24,7 @@ export const Hud = () => {
   const boost = useHudStore((state) => state.boost);
   const speed = useHudStore((state) => state.speed);
   const shield = useHudStore((state) => state.shield);
+  const speedBonus = useHudStore((state) => state.speedBonus);
   const power = useHudStore((state) => state.power);
   const powerMeter = useHudStore((state) => state.powerMeter);
   const watching = useHudStore((state) => state.watching);
@@ -39,6 +44,13 @@ export const Hud = () => {
             scale={STATUS_SCALE}
           />
         )}
+        {speedBonus > 0 && (
+          <PixelText
+            className={styles.speedBonus}
+            text={`SPEED ${speedBonus}`}
+            scale={STATUS_SCALE}
+          />
+        )}
         <div className={styles.bars}>
           <HealthBar hp={hp} maxHp={maxHp} />
           <div className={styles.meters}>
@@ -47,7 +59,7 @@ export const Hud = () => {
           </div>
         </div>
       </div>
-      <Speedometer speed={speed} maxSpeed={defaultTruck.boost.topSpeed} />
+      <Speedometer speed={speed} maxSpeed={DIAL_SPEED} />
       <Minimap />
       {watching && (
         <div className={styles.watching}>

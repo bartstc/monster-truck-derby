@@ -7,6 +7,7 @@ import hadesTruck from "@/data/trucks/hades.json";
 import junkburnerTruck from "@/data/trucks/junkburner.json";
 import { createCommand, createFlatArena, seconds } from "@/test-lib/run-sim";
 
+import { type PadData } from "../arena";
 import { initRapier } from "../rapier";
 import { serializeGameState } from "../serialize/game-state";
 import { Sim } from "../sim";
@@ -315,10 +316,7 @@ describe("Ignite", () => {
 });
 
 describe("Ignite in the sim", () => {
-  const createSim = (
-    distance = 20,
-    pads: { x: number; z: number }[] = []
-  ): Promise<Sim> =>
+  const createSim = (distance = 20, pads: PadData[] = []): Promise<Sim> =>
     Sim.create({
       seed: 1,
       arena: createFlatArena({ pads }),
@@ -357,9 +355,9 @@ describe("Ignite in the sim", () => {
   });
 
   it("ends the fire at a repair", async () => {
-    const sim = await createSim(20, [{ x: 0, z: 20 }]);
+    const sim = await createSim(20, [{ kind: "repair", x: 0, z: 20 }]);
     const [, rival] = sim.curr.trucks;
-    sim.curr.pads[0].kind = "repair";
+    rival.hp -= 10;
     rival.fireTicks = BURN;
     rival.fireOwner = HADES;
 

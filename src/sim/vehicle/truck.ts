@@ -414,6 +414,8 @@ export const createTruckState = (
     rightingFromRot: { ...rot },
     rightingToRot: { ...rot },
     shieldTicks: 0,
+    speedTicks: 0,
+    speedShare: 0,
     powerTicks: 0,
     powerCooldownTicks: 0,
     stunTicks: 0,
@@ -572,6 +574,8 @@ export const copyTruckState = (
   copyQuat(from.rightingFromRot, out.rightingFromRot);
   copyQuat(from.rightingToRot, out.rightingToRot);
   out.shieldTicks = from.shieldTicks;
+  out.speedTicks = from.speedTicks;
+  out.speedShare = from.speedShare;
   out.powerTicks = from.powerTicks;
   out.powerCooldownTicks = from.powerCooldownTicks;
   out.stunTicks = from.stunTicks;

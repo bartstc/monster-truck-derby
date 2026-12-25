@@ -511,6 +511,8 @@ the write allocates no array.
 
 2026-12-20 · Proposed
 
+D116 replaces the random types, the nitro refill and the places of the pads.
+
 **Why:** `collectPowerups` in `src/sim/powerups/` runs after the landings in each tick. The pads are in
 `ArenaData.pads`, and their state is in `SimState.pads`. A pad gets a random type from `nextRandom(state.rng)` at the
 start and at each respawn. A truck on the floor within 2.5 m of a full pad takes the powerup, and the sim sends a
@@ -1663,3 +1665,28 @@ hid its shape. Bully had large, empty black areas.
 in pixel art.
 
 **Look at it again when:** the dev plays with the trucks.
+
+## D116 — Each powerup has a fixed place and type, and two of them need a jump
+
+2026-12-25 · Accepted
+
+**Why:** the types were random, so an arena could have no repair. Most bots took the nitro refill with almost full nitro. The dev
+wants a reason to use the ramps and to go near the traps.
+
+- Each arena has 4 pads: two repairs, one shield and one speed. The dev selected the places. All are in the air at ramps, but the speed
+  of Junkyard and Parking and one repair of Stadium are on the floor near traps. The Stadium one is between the sweeper and a fire pit. The
+  type is `kind` in `ArenaData.pads`. A pad with `y` is in the air. Each pad returns after 12 s with the same type.
+- A truck takes a powerup within 4 m on the floor plane (2.5 m before), because the dev found the pickup too difficult. For a pad in the
+  air, the height difference is 2.5 m at most (`airReach`), so a truck on the floor cannot take it.
+- The speed raises the forward top speed **and** the engine force by 25% for 8 s, also with nitro and with Plow. With the top speed
+  only, the drag keeps the truck below +25%. Measured: +24.5% to +24.8% for all 10 types.
+- The shield lasts 8 s, not 5 s. A truck with full HP leaves the repair on the pad.
+- Bots drive only to the pads on the floor, because they do not aim their jumps.
+- The hash of the 8-bot match changed with the approval of the dev. The golden hash did not change.
+
+**Cost:** at the south ramps of Stadium and on the decks of Parking, a slow truck can take the powerup from the top, without a jump.
+Bots almost never have a shield, and in Junkyard and Parking they get a repair only by chance.
+
+**Rejected:** a repair in the center of Stadium, because the sweeper pushes most trucks away from it. Random types, and a nitro refill as the speed powerup.
+
+**Look at it again when:** the dev plays the arenas, or the bots learn to aim a jump.
