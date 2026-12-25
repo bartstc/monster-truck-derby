@@ -1,6 +1,7 @@
 import junkyard from "@/data/arenas/junkyard.json";
 import parking from "@/data/arenas/parking.json";
 import stadium from "@/data/arenas/stadium.json";
+import matchData from "@/data/match.json";
 import obstacles from "@/data/obstacles.json";
 
 import styles from "./Minimap.module.css";
@@ -45,11 +46,14 @@ const COS_45 = Math.SQRT1_2;
 /** The same turn as the camera (`yawDeg` 45): the camera looks from the +X +Z corner. */
 const ARENA_TRANSFORM = `translate(${CENTER} ${CENTER}) rotate(45) scale(${SCALE})`;
 
-// AIDEV-NOTE: Change this and ARENA_TRANSFORM when `yawDeg` in camera.json changes.
+// AIDEV-NOTE: Change this, ARENA_TRANSFORM and the turn of the arrows when `yawDeg` in camera.json changes.
 const toMap = (x: number, z: number): [number, number] => [
   CENTER + (x - z) * COS_45 * SCALE,
   CENTER + (x + z) * COS_45 * SCALE,
 ];
+
+/** An arrow head that points to +X, in map pixels. */
+const ARROW = "M 7 0 L -5 -6 L -2 0 L -5 6 Z";
 
 /** The small round map with the arena and the trucks, at the bottom left. */
 export const Minimap = () => {
@@ -59,19 +63,20 @@ export const Minimap = () => {
   const arena: MapArena = ARENAS[arenaId] ?? junkyard;
   const half = arena.halfSize;
   const halfZ = arena.halfLength ?? half;
-  const dots = [];
+  const arrows = [];
   for (let i = 0; i + MAP_FIELDS <= trucks.length; i += MAP_FIELDS) {
     const [x, y] = toMap(trucks[i], trucks[i + 1]);
-    dots.push(
-      <rect
+    const alive = trucks[i + 2] === 1;
+    const { ramp, step } = matchData.trucks[trucks[i + 5]].marker;
+    arrows.push(
+      <path
         key={i}
         className={styles.truck}
-        data-alive={trucks[i + 2] === 1}
+        data-alive={alive}
         data-player={trucks[i + 3] === 1}
-        x={Math.round(x) - 3}
-        y={Math.round(y) - 3}
-        width={6}
-        height={6}
+        style={alive ? { fill: `var(--${ramp}-${step})` } : undefined}
+        d={ARROW}
+        transform={`translate(${Math.round(x)} ${Math.round(y)}) rotate(${Math.round(trucks[i + 4]) + 45})`}
       />
     );
   }
@@ -204,7 +209,7 @@ export const Minimap = () => {
         className={styles.sweep}
         d={`M ${CENTER} ${CENTER} L ${CENTER} ${CENTER - RADAR} A ${RADAR} ${RADAR} 0 0 1 ${CENTER + RADAR * Math.sin(Math.PI / 6)} ${CENTER - RADAR * Math.cos(Math.PI / 6)} Z`}
       />
-      <g shapeRendering="crispEdges">{dots}</g>
+      <g shapeRendering="crispEdges">{arrows}</g>
       <circle className={styles.glass} cx={CENTER} cy={CENTER} r={RADAR} />
     </svg>
   );

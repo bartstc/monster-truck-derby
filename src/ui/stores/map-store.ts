@@ -1,7 +1,10 @@
 import { create } from "zustand";
 
-/** The values of one truck in `trucks`: x, z, alive (0 or 1), watched (0 or 1). The player watches the own truck until it is a wreck. */
-export const MAP_FIELDS = 4;
+/**
+ * The values of one truck in `trucks`: x, z, alive (0 or 1), watched (0 or 1), the heading in degrees from +X to +Z, and
+ * the color as an index in `trucks` of `match.json`. The player watches the own truck until it is a wreck.
+ */
+export const MAP_FIELDS = 6;
 /** The values of one barrel in `barrels`: x, z, is still there (0 or 1). */
 export const BARREL_FIELDS = 3;
 

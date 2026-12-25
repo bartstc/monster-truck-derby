@@ -43,6 +43,48 @@
   width: 230px;
 }
 
+/*
+ * The large menu of a computer (`DESKTOP_QUERY`). The setup is in the menu, so it gets the same `--zoom`. The columns
+ * put the center of the first two at `desktopTruckLeftPixels` from the center of the screen.
+ */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 600px) {
+  .menu {
+    --zoom: 1.25;
+
+    grid-template-columns: 3fr 3fr 2fr;
+  }
+
+  /* `TitlePaint` draws the title. */
+  .title {
+    color: transparent;
+  }
+
+  .truck,
+  .start > * {
+    zoom: var(--zoom);
+  }
+
+  .start {
+    width: calc(230px * var(--zoom));
+  }
+}
+
+@media (pointer: fine) and (min-width: 1400px) and (min-height: 800px) {
+  .menu {
+    --zoom: 1.5;
+  }
+
+  .start {
+    --side: 48px;
+  }
+}
+
+@media (pointer: fine) and (min-width: 2000px) and (min-height: 1100px) {
+  .menu {
+    --zoom: 2;
+  }
+}
+
 @media (max-height: 500px) {
   .menu {
     row-gap: 6px;

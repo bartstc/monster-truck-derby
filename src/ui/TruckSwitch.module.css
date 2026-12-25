@@ -18,3 +18,21 @@
   fill: var(--volt-1);
   filter: drop-shadow(2px 2px 0 var(--ink-0));
 }
+
+/* On a computer (`DESKTOP_QUERY`), the name has the letter size of Start. */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 600px) {
+  .switch > button {
+    min-width: 84px;
+  }
+
+  .truck {
+    width: 196px;
+    /* The text is higher than the arrows. Without this, the arrows are not in line with Start. */
+    margin: -4px 0;
+    font-size: 16px;
+  }
+
+  .name {
+    zoom: 1.5;
+  }
+}

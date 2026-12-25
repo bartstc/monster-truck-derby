@@ -118,14 +118,16 @@ The HUD uses a pixel font on the 480×270 grid.
 | In the world     | Damage numbers that move up 12 art pixels in 0.6 s. "CRUSH!" uses a large font                                                                                        |
 | Bottom left      | Round map with the arena, the traps (orange) and the trucks, then the speedometer (dial)                                                                              |
 | Top              | After the player loses: the name of the watched truck and the keys. The bars, the dial and the map show that truck                                                    |
-| Around the truck | Arrows to the 3 nearest trucks that are not on the screen (D112)                                                                                                      |
+| Around the truck | Arrows to the 3 nearest trucks that are not on the screen, in the colors of these trucks (D112, D114)                                                                 |
 
 **Nitro bar** (Phase 4, done). The player cannot use the nitro all the time. The bar empties in 3 s of use, and
 fills again in 10 s without use. The values are `boost.durationSeconds` and `boost.fillSeconds` of each truck. The sim
 already has this meter (`boostMeter`), so the HUD only shows it. An empty bar must be easy to see.
 
-**Speedometer and map** (Phase 4, done). The dial goes to the top speed with nitro, and shows km/h. The map shows the complete arena, with the same 45° turn as the camera. The player is acid green and blinks, and a wreck is gray. Both have a retro style: a bezel with ticks, a radar sweep on the map, and a red zone and a km/h display on the dial. The dial (112 px) is smaller than the map (144 px). The speedometer is a dial with the speed of the truck, next to the nitro
+**Speedometer and map** (Phase 4, done). The dial goes to the top speed with nitro, and shows km/h. The map shows the complete arena, with the same 45° turn as the camera. Each truck is an arrow in the color of its type (`marker` in `match.json`), and it points where the nose of the truck points. The watched truck has a white outline that blinks, and a wreck is gray (D114). Both have a retro style: a bezel with ticks, a radar sweep on the map, and a red zone and a km/h display on the dial. The dial (112 px) is smaller than the map (144 px). The speedometer is a dial with the speed of the truck, next to the nitro
 bar. The map is small and round, and it shows the arena and the other trucks around the player.
+
+**Power text.** "POWER READY" pulses until the player starts the power (D114).
 
 The HUD is on the canvas, not on the window: it has the position and the size of the canvas. React draws the fixed elements. The renderer draws the elements that follow a truck, because they move in each frame.
 

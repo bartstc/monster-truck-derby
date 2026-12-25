@@ -1172,7 +1172,7 @@ nerf.
 - `wrecking-ball.ts` calculates the ball from `powerTicks`. The ball is not a physics body, so it costs almost nothing.
 - `SimEvent` gets `powerHit`, because a hit of the ball is not a ram. `PowerId` gets `wreckingBall`. The dev approved both.
 - `TruckState` gets `ballTurns`, so the version of the game state is 4.
-- The green is the light `acid` at 50%. The palette pass still shows the light `acid` on surfaces in full light.
+- (Replaced by D113.) The green is the light `acid` at 50%. The palette pass still shows the light `acid` on surfaces in full light.
 - There is no ground symbol and no red warning ring (D083). The arm that goes up is the warning.
 - The game has more types than spawn points. The types of the bots thus turn with the seed. Before this, the ninth type never was a bot.
 - The dev found the first look boring and the first sounds not realistic. The truck is now a construction pickup, and the ball has spikes.
@@ -1603,3 +1603,63 @@ and a setting with both controls, because we must maintain two.
 there. Only a larger map, because it does not show the direction next to the truck.
 
 **Look at it again when:** the dev plays with the arrows.
+
+## D113 — Demolisher is a heavy demolition pickup
+
+2026-12-25 · Proposed
+
+**Why:** the dev wanted a cooler truck that is still a construction pickup. The bright green, the white areas and the round fenders of
+D092 looked like a toy.
+
+- A dozer blade, a brow over narrow lamps, a roll cage, flat bolted fenders and two vertical exhaust pipes replace the old parts.
+- The crane arm is a lattice with a narrow boom. In the power, the boom slides 1.5 m out and holds the ball on a thin rope. The chain
+  and the wide trail are gone, because the dev found them artificial and too massive.
+- The truck shakes less in the power: a lean of 1.5° (not 5°), a small shake at the end, and a camera shake of 0.2 (not 0.5) at a hit.
+- The cones and the toolbox are gone, so the crane is easier to see.
+- The green is the light `acid` at 27%, not 50%. The amber paint is the light `hazard` at 70%, so that it does not glow.
+- Only the look changed, not the hit boxes, the handling or the hashes.
+
+**Rejected:** construction yellow, because Hornet is yellow.
+
+**Look at it again when:** the dev plays with the truck.
+
+## D114 — Each truck has a marker color, and the menu starts with the last truck
+
+2026-12-25 · Proposed
+
+**Why:** all bots had the same color on the map and on the arrows of D112, so the player could not know which truck is where. The
+menu always started with Thunder, and it was too small on a large computer screen.
+
+- Each type has a `marker` color in `match.json`. The map and the arrows around the truck use it. A bot can have the type of the
+  player. Then the bot gets a color that no truck of the match uses (`markersOf`), so two trucks never have the same color.
+- The trucks on the map are arrows that show the heading. `map-store` has two more numbers for each truck (D052).
+- "POWER READY" pulses. It does not pulse when the system asks for reduced motion.
+- The first visit starts with a random truck. After that, the browser keeps the truck of the player. The dev selected this. The E2E
+  tests save a fixed truck before the page loads.
+- On a computer (`DESKTOP_QUERY`), the menu is 1.25, 1.5 or 2 times larger, and the size of the window selects the step. The truck is
+  larger (`desktopViewHeight`), nearer to the center and lower than on a phone. The layout of the phone did not change.
+- On a computer, the title is a graffiti piece with the font of the strikes, in the center of the screen (`TitlePaint`). It is
+  hidden while a page of the setup is open, because the page uses the same place. The `h1` stays for assistive technology.
+
+**Rejected:** a different first truck, for example Bully, because it also favors one truck. A color for each spawn point, because it
+does not agree with the color of the truck.
+
+**Look at it again when:** a new truck type needs a color. The palette has few bright colors that are not in use.
+
+## D115 — Mammoth, Frost and Bully have more detail
+
+2026-12-25 · Proposed
+
+**Why:** the dev asked which trucks look less interesting. Mammoth was one flat brown box with tusks. The noise in the paint of Frost
+hid its shape. Bully had large, empty black areas.
+
+- Mammoth has the outline of a mammoth from each side: a hump, wide locks of fur and a longer trunk. A red blanket and ribs of bone
+  give it a second color.
+- Frost has two rows of ice plates, and a paint with few, large shapes.
+- Bully has two red stripes, a chrome side line, and more detail on the engine and the spare tire. Their size did not change.
+- Only the look changed, not the hit boxes, the handling or the hashes.
+
+**Rejected:** ears, small locks with light tips, straps, and patterns on the hood and the roof of Mammoth. The dev found them too much
+in pixel art.
+
+**Look at it again when:** the dev plays with the trucks.

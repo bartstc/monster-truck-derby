@@ -80,25 +80,27 @@
   }
 }
 
+/* A living truck has its own color, which comes from `Minimap.tsx`. */
 .truck {
-  fill: var(--magenta-1);
+  fill: var(--chrome-0);
   stroke: var(--ink-0);
   stroke-width: 1;
 }
 
 .truck[data-alive="false"] {
-  fill: var(--chrome-0);
   opacity: 0.4;
 }
 
 .truck[data-player="true"] {
-  fill: var(--acid-1);
+  stroke: var(--chrome-1);
+  stroke-width: 2;
+  paint-order: stroke;
   animation: blink 1s steps(2) infinite;
 }
 
 @keyframes blink {
   50% {
-    fill: var(--acid-0);
+    stroke: var(--ink-0);
   }
 }
 

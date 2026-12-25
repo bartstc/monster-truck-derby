@@ -4,6 +4,7 @@ import keyBindings from "@/data/key-bindings.json";
 import renderData from "@/data/render.json";
 import { type CameraTuning } from "@/render/follow-camera";
 import { Renderer } from "@/render/renderer";
+import { TitlePaint } from "@/render/title-paint";
 import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
@@ -18,6 +19,7 @@ import { type PadState, type SimState } from "@/sim/types";
 import { createTruckState, type TruckTuning } from "@/sim/vehicle/truck";
 import { useGarageStore } from "@/ui/stores/garage-store";
 import { useSetupStore } from "@/ui/stores/setup-store";
+import { DESKTOP_QUERY } from "@/ui/use-media-query";
 
 import { createArenaScene } from "./arenas";
 import type { PowerSoundBench } from "./power-sound-bench";
@@ -50,6 +52,7 @@ export class Garage {
     viewHeight: garageData.viewHeight,
     fastViewHeight: garageData.viewHeight,
   };
+  private readonly title: TitlePaint;
   private readonly prev: SimState;
   private readonly curr: SimState;
   private type = "";
@@ -63,6 +66,7 @@ export class Garage {
   private testDrive: TestDrive | null = null;
   /** The time of the last start of the power in the test, in s. */
   private powerStart = -Infinity;
+  private readonly desktop = window.matchMedia(DESKTOP_QUERY);
   private readonly unsubscribe: () => void;
   private readonly unsubscribeTest: () => void;
   /** The heading of the truck in rad. It turns by itself, and the right mouse button or two fingers turn it. */
@@ -92,6 +96,8 @@ export class Garage {
       ...structuredClone(renderData),
       ...createWeather(DEFAULT_WEATHER, arenaId),
     });
+    // After the renderer, because this canvas must be above the scene.
+    this.title = new TitlePaint(container, scene.palette.ramps);
     // The pads are empty, so the garage shows no powerup.
     const pads: PadState[] = this.arena.pads.map(() => ({
       kind: "boost",
@@ -112,10 +118,11 @@ export class Garage {
     this.unsubscribe = useSetupStore.subscribe((setup) =>
       this.show(setup.truckType)
     );
-    this.placeTruck(useGarageStore.getState().entered);
-    this.unsubscribeTest = useGarageStore.subscribe(({ testing, entered }) => {
+    this.placeTruck();
+    this.desktop.addEventListener("change", this.placeTruck);
+    this.unsubscribeTest = useGarageStore.subscribe(({ testing }) => {
       this.setTesting(testing);
-      this.placeTruck(entered);
+      this.placeTruck();
     });
     // The capture phase, because lil-gui stops the key events when its panel has the focus.
     window.addEventListener("keydown", this.onKeyDown, true);
@@ -136,6 +143,7 @@ export class Garage {
     this.fingers.dispose();
     useGarageStore.getState().setTesting(false);
     this.unsubscribeTest();
+    this.desktop.removeEventListener("change", this.placeTruck);
     window.removeEventListener("keydown", this.onKeyDown, true);
     cancelAnimationFrame(this.frameId);
     window.removeEventListener("pointerdown", this.onPointerDown);
@@ -143,6 +151,7 @@ export class Garage {
     window.removeEventListener("pointerup", this.onPointerUp);
     window.removeEventListener("contextmenu", this.onContextMenu);
     this.unsubscribe();
+    this.title.dispose();
     this.renderer.dispose();
   }
 
@@ -168,11 +177,25 @@ export class Garage {
   };
 
   /** The title screen has the truck in the center. The menu needs the right side and the bottom. */
-  private placeTruck(entered: boolean): void {
-    const { truckLeftPixels, truckUpPixels } = garageData;
-    this.camera.truckLeftPixels = entered ? truckLeftPixels : 0;
-    this.camera.truckUpPixels = entered ? truckUpPixels : 0;
-  }
+  private readonly placeTruck = (): void => {
+    const { entered, page, testing } = useGarageStore.getState();
+    const { matches: desktop } = this.desktop;
+    const menuLeft = desktop
+      ? garageData.desktopTruckLeftPixels
+      : garageData.truckLeftPixels;
+    const menuUp = desktop
+      ? garageData.desktopTruckUpPixels
+      : garageData.truckUpPixels;
+    const viewHeight = desktop
+      ? garageData.desktopViewHeight
+      : garageData.viewHeight;
+    this.camera.viewHeight = viewHeight;
+    this.camera.fastViewHeight = viewHeight;
+    this.camera.truckLeftPixels = entered ? menuLeft : 0;
+    this.camera.truckUpPixels = entered ? menuUp : 0;
+    // An open page uses the place of the title.
+    this.title.show(desktop && page === null && !testing);
+  };
 
   private setTesting(testing: boolean): void {
     if (testing === (this.testDrive !== null)) return;

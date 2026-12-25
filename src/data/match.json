@@ -20,60 +20,70 @@
     {
       "type": "thunder",
       "name": "Thunder",
+      "marker": { "ramp": "blue", "step": 2 },
       "power": "Thunder Punch",
       "powerText": "The next hit in 4 s stuns the target and the trucks near it."
     },
     {
       "type": "junkburner",
       "name": "Junkburner",
+      "marker": { "ramp": "teal", "step": 2 },
       "power": "Full Send",
       "powerText": "Aim, then blast forward. Hit hard, or eat the wall."
     },
     {
       "type": "frost",
       "name": "Frost",
+      "marker": { "ramp": "cyan", "step": 2 },
       "power": "Cryo Mode",
       "powerText": "For 6 s: a frost trail that slows. A punch chills, a second punch freezes."
     },
     {
       "type": "mammoth",
       "name": "Mammoth",
+      "marker": { "ramp": "brown", "step": 3 },
       "power": "Stampede",
       "powerText": "The next hit in 4 s throws the target away and pushes the trucks near it."
     },
     {
       "type": "hades",
       "name": "Hades",
+      "marker": { "ramp": "blood", "step": 2 },
       "power": "Ignite",
       "powerText": "For 5 s, your hits set trucks on fire. A burning truck passes the fire on in a crash."
     },
     {
       "type": "nomad",
       "name": "Nomad",
+      "marker": { "ramp": "bone", "step": 0 },
       "power": "Hidden Spikes",
       "powerText": "Push the near trucks away. For 3 s, anyone who rams you takes the damage instead."
     },
     {
       "type": "hornet",
       "name": "Hornet",
+      "marker": { "ramp": "volt", "step": 1 },
       "power": "Sting",
       "powerText": "Dash forward. Escape the hit, or land a stronger one."
     },
     {
       "type": "v8-truck",
       "name": "Bully",
+      "marker": { "ramp": "magenta", "step": 1 },
       "power": "Plow",
       "powerText": "For 3 s, get heavy and drive straight through them."
     },
     {
       "type": "demolisher",
       "name": "Demolisher",
+      "marker": { "ramp": "acid", "step": 1 },
       "power": "Wrecking Ball",
       "powerText": "Swing a steel ball around you and smash everyone close."
     },
     {
       "type": "gladiator",
       "name": "Gladiator",
+      "marker": { "ramp": "hazard", "step": 1 },
       "power": "Blades",
       "powerText": "For 4 s, blades cut every truck that you drive past."
     }

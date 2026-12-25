@@ -13,6 +13,12 @@ export interface PointerTuning {
   radiusY: number;
 }
 
+/** A color of the palette. */
+export interface MarkerColor {
+  ramp: string;
+  step: number;
+}
+
 /** A place on the art canvas, in art pixels. */
 export interface ArtPoint {
   x: number;
@@ -81,8 +87,11 @@ const bakeArrows = (size: number, fill: string, ink: string) => {
 export class TruckPointers {
   private readonly context: CanvasRenderingContext2D;
   private readonly resizeObserver: ResizeObserver;
-  private readonly large: ReturnType<typeof bakeArrows>;
-  private readonly small: ReturnType<typeof bakeArrows>;
+  /** One large and one small arrow for each marker color. */
+  private readonly arrows: Record<
+    "large" | "small",
+    ReturnType<typeof bakeArrows>
+  >[];
   /** The same index as the trucks. `Infinity` for a truck without an arrow. */
   private readonly distances: number[] = [];
   private readonly center: ArtPoint = { x: 0, y: 0 };
@@ -91,6 +100,7 @@ export class TruckPointers {
   constructor(
     container: HTMLElement,
     ramps: Ramps,
+    colors: readonly MarkerColor[],
     private readonly tuning: PointerTuning
   ) {
     this.context = createOverlay(container);
@@ -98,8 +108,10 @@ export class TruckPointers {
       fitOverlay(this.context.canvas, container)
     );
     this.resizeObserver.observe(container);
-    this.large = bakeArrows(LARGE, ramps.magenta[1], ramps.ink[0]);
-    this.small = bakeArrows(SMALL, ramps.magenta[1], ramps.ink[0]);
+    this.arrows = colors.map(({ ramp, step }) => ({
+      large: bakeArrows(LARGE, ramps[ramp][step], ramps.ink[0]),
+      small: bakeArrows(SMALL, ramps[ramp][step], ramps.ink[0]),
+    }));
   }
 
   dispose(): void {
@@ -111,9 +123,13 @@ export class TruckPointers {
     this.context.clearRect(0, 0, ART_W, ART_H);
   }
 
-  /** Run it in each frame, after the scene. `place` writes the place of a truck on the art canvas. */
+  /**
+   * Run it in each frame, after the scene. `markers` has the index of the color of each truck. `place` writes the place of
+   * a truck on the art canvas.
+   */
   draw(
     trucks: readonly Readonly<TruckState>[],
+    markers: readonly number[],
     fromId: EntityId,
     place: (id: EntityId, out: ArtPoint) => void
   ): void {
@@ -136,13 +152,17 @@ export class TruckPointers {
       place(trucks[index].id, target);
       const { x, y } = target;
       if (x >= 0 && y >= 0 && x < ART_W && y < ART_H) continue;
-      this.drawArrow(x - center.x, y - center.y, rank === 0);
+      const { large, small } = this.arrows[markers[index]];
+      this.drawArrow(x - center.x, y - center.y, rank === 0 ? large : small);
     }
   }
 
-  private drawArrow(dx: number, dy: number, nearest: boolean): void {
+  private drawArrow(
+    dx: number,
+    dy: number,
+    { canvas, box }: ReturnType<typeof bakeArrows>
+  ): void {
     const { context, center, tuning } = this;
-    const { canvas, box } = nearest ? this.large : this.small;
     const length = Math.hypot(dx, dy);
     const x = center.x + (dx / length) * tuning.radiusX - box / 2;
     const y = center.y + (dy / length) * tuning.radiusY - box / 2;
