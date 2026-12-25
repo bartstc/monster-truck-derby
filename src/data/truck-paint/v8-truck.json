@@ -29,7 +29,7 @@
     "side": [
       "GGGGGGGGGGGGGGGGGGGGGkGGGGGGGGGGGGGGGGGGGGGkGGGGGGGGGGGGGGRRRRRRRG",
       "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggRRRRRRRg",
-      "kkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkrrrrrrrk",
+      "CCCCCCCCCCCCCCCCCCCCCgCCCCCCCCCCCCCCCCCCCCCgCCCCCCCCCCCCCCrrrrrrrC",
       "kkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkrrrrrrrk",
       "kkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkrrrrrrrk",
       "kkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkkkkkkkkgkkkkkkkkkkkkkkrrrrrrrk",
@@ -73,18 +73,18 @@
       "kkkkkkkkkkkkkkkk"
     ],
     "hood": [
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkkkkkk"
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk",
+      "kkkRRkkkkkkkkkkRRkkk"
     ],
     "front": [
       "kkkkkkkkkkkkkkkkkkkkkk",
@@ -104,14 +104,14 @@
       "kkkkkkkkkkkkkkkkkkkkkk"
     ],
     "roof": [
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk",
-      "kkkkkkkkkkkkkkkk"
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk",
+      "kRRkkkkkkkkkkRRk"
     ]
   }
 }

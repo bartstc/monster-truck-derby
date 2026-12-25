@@ -33,6 +33,7 @@ const LAMP_Y = 0.32;
 /** The large spare tire on the tail. It has the axle along X. */
 const SPARE = { y: 1.26, z: -1.72, radius: 0.64, half: 0.27 } as const;
 const SPARE_BLOCKS = 9;
+const SPARE_SPOKES = 5;
 
 /** A tire with a red ring in the rim and a red strap around the tread. */
 const addSpare = (
@@ -56,6 +57,23 @@ const addSpare = (
     [half - 0.03, 0, chrome[0]],
   ]);
   const turn = new Matrix4();
+  // Five chrome spokes over the red ring, and a short white mark on the tire at each spoke
+  for (let i = 0; i < SPARE_SPOKES; i++) {
+    const angle = (i / SPARE_SPOKES) * Math.PI * 2;
+    mesh.transform.copy(center).multiply(turn.makeRotationX(angle));
+    mesh.mirrored({
+      x: [half - 0.04, half],
+      y: [radius * 0.18, radius * 0.56],
+      z: [-0.05, 0.05],
+      tones: [navy[2], chrome[0], chrome[1]],
+    });
+    mesh.mirrored({
+      x: [half - 0.02, half + 0.02],
+      y: [radius * 0.66, radius * 0.76],
+      z: [-0.08, 0.08],
+      tones: flat(chrome[0]),
+    });
+  }
   for (let i = 0; i < SPARE_BLOCKS; i++) {
     const angle = (i / SPARE_BLOCKS) * Math.PI * 2;
     mesh.transform.copy(center).multiply(turn.makeRotationX(angle));
@@ -168,6 +186,13 @@ export const addV8Body = (
     topZ: [-2.44, -2.34],
     tones: body,
   });
+  // The two red stripes of the hood and the roof (`v8-truck.json`) continue on the cover.
+  mesh.mirrored({
+    x: [0.44, 0.62],
+    y: [0.8, 0.86],
+    z: [-2.24, -0.9],
+    tones: flat(blood[2]),
+  });
   mesh.block({
     x: [-0.89, 0.89],
     y: [0.72, 0.87],
@@ -176,6 +201,22 @@ export const addV8Body = (
     tones: [blood[0], blood[1], blood[2]],
   });
   addSpare(mesh, ramps);
+  // The steel holder of the spare tire, with a bolt at each end
+  mesh.mirrored({
+    x: [0.29, 0.36],
+    y: [0.82, 0.98],
+    z: [-2.12, -1.32],
+    topZ: [-1.92, -1.52],
+    tones: chrome,
+  });
+  for (const z of [-2.0, -1.44]) {
+    mesh.mirrored({
+      x: [0.35, 0.38],
+      y: [0.86, 0.91],
+      z: [z - 0.03, z + 0.03],
+      tones: flat(ramps.ink[0]),
+    });
+  }
   // The rear bumper is a loop of tubes with two brackets. `addBumpers` makes the lower tube.
   mesh.tube([-0.98, 0.28, -2.52], [0.98, 0.28, -2.52], 0.05, chrome);
   mesh.mirroredTube([0.98, 0.28, -2.52], [1.0, 0.04, -2.3], 0.05, chrome);
@@ -194,7 +235,7 @@ export const addV8Tail = (
 /** The bare engine: the block, the blower, the scoop with three round intakes, and the belt. The rig shakes it. */
 export const createV8EngineGeometry = (
   size: BodySize,
-  { chrome, navy, ink, blood }: Ramps,
+  { chrome, navy, ink, blood, hazard, brown }: Ramps,
   atlas: PaintAtlas
 ): BufferGeometry => {
   const mesh = createScaledBuilder(atlas, size);
@@ -220,8 +261,64 @@ export const createV8EngineGeometry = (
     topX: [0.36, 0.48],
     tones: [blood[0], blood[1], blood[2]],
   });
+  // Dark gaps between the four cylinders
+  for (const gap of [1.36, 1.6, 1.84]) {
+    mesh.mirrored({
+      x: [0.5, 0.615],
+      y: [0.7, 0.9],
+      z: [gap - 0.03, gap + 0.03],
+      topX: [0.42, 0.54],
+      tones: flat(ink[0]),
+    });
+  }
+  // Each red cover has a chrome rail with dark bolts, and four ignition wires that go to the block.
+  mesh.mirrored({
+    x: [0.39, 0.45],
+    y: [1.03, 1.06],
+    z: [1.22, 1.98],
+    tones: flat(chrome[1]),
+  });
+  for (const cylinder of [1.24, 1.48, 1.72, 1.96]) {
+    mesh.mirrored({
+      x: [0.385, 0.455],
+      y: [1.05, 1.075],
+      z: [cylinder - 0.03, cylinder + 0.03],
+      tones: flat(ink[0]),
+    });
+    mesh.mirroredTube(
+      [0.57, 0.82, cylinder],
+      [0.55, 1.0, cylinder],
+      0.025,
+      flat(hazard[0])
+    );
+    mesh.mirroredTube(
+      [0.55, 1.0, cylinder],
+      [0.3, 1.1, cylinder],
+      0.025,
+      flat(hazard[0])
+    );
+  }
   const { x, y, z } = BLOWER;
   mesh.block({ x: [-x, x], y, z, tones: [ink[0], navy[1], navy[1]] });
+  // The front plate of the blower with four bolts
+  mesh.block({
+    x: [-x, x],
+    y: [y[0] + 0.02, y[1]],
+    z: [2.0, 2.03],
+    tones: flat(chrome[0]),
+  });
+  mesh.mirrored({
+    x: [x - 0.08, x - 0.03],
+    y: [y[1] - 0.08, y[1] - 0.03],
+    z: [2.03, 2.05],
+    tones: flat(ink[0]),
+  });
+  mesh.mirrored({
+    x: [x - 0.08, x - 0.03],
+    y: [y[0] + 0.05, y[0] + 0.1],
+    z: [2.03, 2.05],
+    tones: flat(ink[0]),
+  });
   for (const rib of BLOWER_RIBS) {
     mesh.block({
       x: [-x - 0.05, x + 0.05],
@@ -245,10 +342,43 @@ export const createV8EngineGeometry = (
     topZ: [1.42, 1.72],
     tones: metal,
   });
-  // The three round intakes
+  // Dark seams between the three channels of the scoop, and a red band at its rear
+  for (const seam of [-0.2, 0.2]) {
+    mesh.block({
+      x: [seam - 0.02, seam + 0.02],
+      y: [1.7, 1.73],
+      z: [1.42, 1.72],
+      tones: flat(navy[1]),
+    });
+  }
+  mesh.block({
+    x: [-0.515, 0.515],
+    y: [1.68, 1.73],
+    z: [1.42, 1.5],
+    tones: [blood[0], blood[1], blood[2]],
+  });
+  // The three round intakes, each one with a red flap on a chrome axle
   for (const hole of [-0.4, 0, 0.4]) {
     disc(mesh, [hole, 1.6, 1.88], 0.2, 0.24, ink[0], chrome[1]);
+    mesh.block({
+      x: [hole - 0.12, hole + 0.12],
+      y: [1.57, 1.63],
+      z: [2.12, 2.14],
+      tones: flat(blood[1]),
+    });
+    mesh.block({
+      x: [hole - 0.02, hole + 0.02],
+      y: [1.48, 1.72],
+      z: [2.12, 2.145],
+      tones: flat(chrome[0]),
+    });
   }
+  // A copper fuel pipe on each side, from the blower to the scoop
+  mesh.mirroredTube([0.4, 1.16, 1.36], [0.44, 1.44, 1.36], 0.03, [
+    brown[1],
+    brown[2],
+    brown[3],
+  ]);
   // The belt from the lower wheel to the large nose of the blower
   mesh.block({
     x: [-0.15, 0.15],
@@ -256,8 +386,18 @@ export const createV8EngineGeometry = (
     z: [2.08, 2.18],
     tones: flat(ink[0]),
   });
+  // Light teeth on the belt
+  for (const tooth of [0.92, 0.98, 1.04]) {
+    mesh.block({
+      x: [-0.13, 0.13],
+      y: [tooth - 0.01, tooth + 0.01],
+      z: [2.18, 2.19],
+      tones: flat(navy[2]),
+    });
+  }
   disc(mesh, [0, 0.82, 2.16], 0.15, 0.06, chrome[0], ink[0]);
   disc(mesh, [0, 1.16, 2.14], 0.17, 0.16, ink[0], chrome[1]);
+  disc(mesh, [0, 1.16, 2.3], 0.06, 0.02, blood[2], blood[2]);
   return mesh.build();
 };
 

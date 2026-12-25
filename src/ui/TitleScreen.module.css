@@ -43,6 +43,30 @@
   }
 }
 
+/* `TitlePaint` draws the title on a computer (`DESKTOP_QUERY`). */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 600px) {
+  .title {
+    color: transparent;
+  }
+
+  /* The same steps as `--zoom` in `MainMenu.module.css`, so that the button is as large as Start. */
+  .enter {
+    zoom: 1.25;
+  }
+}
+
+@media (pointer: fine) and (min-width: 1400px) and (min-height: 800px) {
+  .enter {
+    zoom: 1.5;
+  }
+}
+
+@media (pointer: fine) and (min-width: 2000px) and (min-height: 1100px) {
+  .enter {
+    zoom: 2;
+  }
+}
+
 @media (max-height: 500px) {
   .screen {
     gap: 8px;

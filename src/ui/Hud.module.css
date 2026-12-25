@@ -59,6 +59,24 @@
 
 .power {
   fill: var(--volt-1);
+  line-height: 0;
+}
+
+/* The pulse tells the player that the power can start. Only the size changes, because a mix of two colors is not in the palette. */
+.power[data-ready="true"] {
+  animation: pulse 0.8s steps(3) infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .power[data-ready="true"] {
+    animation: none;
+  }
 }
 
 /* The thumbs cover the bottom of a touch screen, so the gauges go to the top right, and the texts go below the bars. */

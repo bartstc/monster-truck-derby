@@ -7,9 +7,9 @@ import {
   CALLOUT_SIZE,
   CROWN_H,
   CROWN_W,
+  createStrikeFont,
   type PaintColors,
   type Stars,
-  STRIKE_FONTS,
   type StrikePicture,
 } from "./strike-sprites";
 
@@ -140,13 +140,7 @@ export class StrikePaint {
         this.queue.push({ rule, stars });
       }
     }
-    this.fonts = LEVELS.map(
-      (stars) =>
-        new FontFace(
-          STRIKE_FONTS[stars].family,
-          `url(${import.meta.env.BASE_URL}${STRIKE_FONTS[stars].url.slice(1)})`
-        )
-    );
+    this.fonts = LEVELS.map(createStrikeFont);
     this.loadFonts().catch(console.error);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(container);

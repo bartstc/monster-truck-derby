@@ -1,7 +1,10 @@
 {
   "viewHeight": 9,
+  "desktopViewHeight": 8,
   "truckLeftPixels": 80,
+  "desktopTruckLeftPixels": 60,
   "truckUpPixels": 16,
+  "desktopTruckUpPixels": 2,
   "turnRadPerSecond": 0.6,
   "dragRadPerPixel": 0.01,
   "demo": {

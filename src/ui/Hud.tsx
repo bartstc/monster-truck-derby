@@ -28,11 +28,9 @@ export const Hud = () => {
     <div className={styles.layer}>
       <div className={styles.gauges}>
         {power && (
-          <PixelText
-            className={styles.power}
-            text={power}
-            scale={STATUS_SCALE}
-          />
+          <div className={styles.power} data-ready={power === "POWER READY"}>
+            <PixelText text={power} scale={STATUS_SCALE} />
+          </div>
         )}
         {shield > 0 && (
           <PixelText

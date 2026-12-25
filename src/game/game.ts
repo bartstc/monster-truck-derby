@@ -29,6 +29,7 @@ import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { winnerOf } from "@/sim/match/winner-of";
+import { forwardOf } from "@/sim/math/vec";
 import { breaksIce } from "@/sim/powers/shatter";
 import { cooldownOf, powerOf } from "@/sim/powers/update-powers";
 import { Sim } from "@/sim/sim";
@@ -58,6 +59,7 @@ import { getMixer } from "./session-mixer";
 import { getMusic, musicTuning } from "./session-music";
 import { Spectator } from "./spectator";
 import { StrikeTracker } from "./strikes";
+import { markersOf } from "./truck-markers";
 import { TRUCK_TYPES } from "./truck-types";
 import { engineTuningOf, truckSoundsTuningOf } from "./truck-voices";
 
@@ -66,6 +68,7 @@ const PLAYER_ID = 1;
 const ticks = (seconds: number): number => Math.round(seconds / DT);
 /** The HUD gets new values at 10 Hz. */
 const HUD_TICKS = 6;
+const DEG_PER_RAD = 180 / Math.PI;
 
 const nameOf = (id: EntityId): string =>
   id === PLAYER_ID ? "You" : `Bot ${id - 1}`;
@@ -142,6 +145,9 @@ export class Game {
   private bots: Bots | null = null;
   private strikes: StrikeTracker | null = null;
   private spectator = createSpectator();
+  /** The colors of the trucks on the map and on the arrows, with the same index as the trucks. */
+  private markers: readonly number[] = [];
+  private readonly forward = { x: 0, y: 0, z: 0 };
   /** The statistics of the results, with the same index as the trucks. */
   private kos: number[] = [];
   private crushes: number[] = [];
@@ -165,6 +171,7 @@ export class Game {
     this.pointers = new TruckPointers(
       container,
       this.scene.palette.ramps,
+      matchData.trucks.map(({ marker }) => marker),
       this.pointerTuning
     );
     this.strikePaint = new StrikePaint(
@@ -285,6 +292,7 @@ export class Game {
     }
     this.sim?.dispose();
     this.sim = sim;
+    this.markers = markersOf(sim.curr.trucks.map((t) => t.type));
     this.music.startArena().catch(console.error);
     this.loadPowerSounds(sim.curr.trucks);
     this.loadTrapSound(sim.curr.trucks.length);
@@ -472,6 +480,10 @@ export class Game {
       map.trucks[o + 1] = t.pos.z;
       map.trucks[o + 2] = t.hp > 0 ? 1 : 0;
       map.trucks[o + 3] = t.id === this.spectator.watchedId ? 1 : 0;
+      forwardOf(t.rot, this.forward);
+      map.trucks[o + 4] =
+        Math.atan2(this.forward.z, this.forward.x) * DEG_PER_RAD;
+      map.trucks[o + 5] = this.markers[i];
     }
     map.barrels.length = barrels.length * BARREL_FIELDS;
     for (let i = 0; i < barrels.length; i++) {
@@ -749,7 +761,7 @@ export class Game {
     if (a !== PLAYER_ID && b !== PLAYER_ID) return;
     const { duck } = POWER_SOUNDS.wreckingBall;
     this.engineSound.duck(duck.db, duck.seconds);
-    this.impact(0.5);
+    this.impact(0.2);
     this.hitstopUntilMs = this.nowMs + hitstopSeconds * 1000;
   }
 
@@ -939,6 +951,7 @@ export class Game {
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
     this.pointers.draw(
       this.sim.curr.trucks,
+      this.markers,
       this.spectator.watchedId,
       this.renderer.placeOf
     );

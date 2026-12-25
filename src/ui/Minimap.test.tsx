@@ -6,7 +6,10 @@ import { useMapStore } from "./stores/map-store";
 
 describe("Minimap", () => {
   it("shows the player and an eliminated truck", () => {
-    useMapStore.setState({ version: 1, trucks: [0, 0, 1, 1, 10, 10, 0, 0] });
+    useMapStore.setState({
+      version: 1,
+      trucks: [0, 0, 1, 1, 90, 2, 10, 10, 0, 0, 0, 3],
+    });
     render(<Minimap />);
 
     const map = screen.getByRole("img", { name: "Map" });

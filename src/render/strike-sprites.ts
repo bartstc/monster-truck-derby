@@ -3,14 +3,23 @@ import { ART_H, ART_W } from "./art-resolution";
 /** The number of stars of a strike. It selects the kind of graffiti: a tag, a throw-up or a piece. */
 export type Stars = 1 | 2 | 3;
 
-/** The font families of the levels. `StrikePaint` loads the files. */
-export const STRIKE_FONTS: Record<Stars, { family: string; url: string }> = {
+/** The font families of the levels. */
+const STRIKE_FONTS: Record<Stars, { family: string; url: string }> = {
   1: {
     family: "Strike Tag",
     url: "/assets/fonts/sedgwick-ave-display/sedgwick-ave-display.woff2",
   },
   2: { family: "Strike Throw", url: "/assets/fonts/chango/chango.woff2" },
   3: { family: "Strike Piece", url: "/assets/fonts/bangers/bangers.woff2" },
+};
+
+/** The caller loads the font and adds it to the document. */
+export const createStrikeFont = (stars: Stars): FontFace => {
+  const { family, url } = STRIKE_FONTS[stars];
+  return new FontFace(
+    family,
+    `url(${import.meta.env.BASE_URL}${url.slice(1)})`
+  );
 };
 
 /** The letters when a font file does not load. */
@@ -307,20 +316,23 @@ const lowestPixel = (mask: Mask, size: number, x: number): number => {
 };
 
 /**
- * Paints all the pictures of a callout. The fonts must be ready.
+ * Paints all the pictures of a callout. The fonts must be ready. `oneLine` puts all words in one line of this size, in art
+ * pixels.
  * AIDEV-NOTE: It reads many pixels and can take longer than a frame, so `StrikePaint` does it in the countdown.
  */
 export const bakeStrike = (
   label: string,
   stars: Stars,
   crown: boolean,
-  colors: PaintColors
+  colors: PaintColors,
+  oneLine?: { size: number; maxWidth: number }
 ): StrikePicture => {
   const { family } = STRIKE_FONTS[stars];
   const { widthScale, tilt } = LAYOUT[stars];
-  const maxWidth = LAYOUT[stars].maxWidth * CALLOUT_SIZE;
+  const maxWidth = oneLine?.maxWidth ?? LAYOUT[stars].maxWidth * CALLOUT_SIZE;
   const text = stars === 1 ? label : label.toUpperCase();
-  const twoLines = stars === 3 && label.length > 8 && label.includes(" ");
+  const twoLines =
+    !oneLine && stars === 3 && label.length > 8 && label.includes(" ");
   const lines = twoLines ? text.split(" ") : [text];
 
   const ruler = createContext(1, 1);
@@ -332,7 +344,7 @@ export const bakeStrike = (
   };
   const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
   const fullSize = twoLines ? TWO_LINE_SIZE : LAYOUT[stars].size;
-  let size = Math.round(fullSize * CALLOUT_SIZE);
+  let size = oneLine?.size ?? Math.round(fullSize * CALLOUT_SIZE);
   const widest = Math.max(...lines.map((line) => sum(widthsOf(line, size))));
   if (widest > maxWidth) size = Math.floor((size * maxWidth) / widest);
 

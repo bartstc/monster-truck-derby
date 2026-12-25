@@ -136,6 +136,29 @@
   margin: 0;
 }
 
+/* The large menu of a computer: `--zoom` comes from `MainMenu.module.css`. */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 600px) {
+  .list > *,
+  .page > * {
+    zoom: var(--zoom);
+  }
+
+  .list {
+    width: calc(230px * var(--zoom));
+  }
+
+  .page {
+    width: calc(320px * var(--zoom));
+  }
+}
+
+@media (pointer: fine) and (min-width: 1400px) and (min-height: 800px) {
+  .list,
+  .page {
+    right: 48px;
+  }
+}
+
 /* A phone in landscape: all rows have place in the height, and the sound button is on the right side of the list. */
 @media (max-height: 500px) {
   .list,
