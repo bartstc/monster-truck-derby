@@ -9,10 +9,11 @@ import {
   type Tones,
 } from "./mesh-builder";
 import { dim, type PaintAtlas, type Ramps } from "./paint-map";
-import { DEMOLISHER_GREEN, type TruckTones } from "./truck-tones";
+import { type TruckTones } from "./truck-tones";
 
 /** The joint of the crane arm on the round base. In model meters, like all values here. */
 export const ARM_JOINT: Point = [0, 1.2, -1.25];
+/** From the joint to the wheel of the rope, while the boom is in the arm. */
 export const ARM_LENGTH = 1.6;
 /** The center of the ball while it lies in its ring. */
 export const BALL_REST: Point = [0, 1.36, -2.25];
@@ -26,302 +27,293 @@ const SPIKES = [
   [BALL_RADIUS, 1, 0],
 ] as const;
 const SPIKE = { length: 0.24, half: 0.11 } as const;
-/** The length of the chain in its geometry. The rig scales it. */
-export const CHAIN_LENGTH = 2.8;
-const CHAIN_LINKS = 5;
+/** Half of the thickness of the rope. A thinner rope has gaps at 480×270. */
+const ROPE_HALF = 0.045;
+/** The arm: half of its width, half of the thickness of a bar, and the number of diagonal bars on a side. */
+const LATTICE = { half: 0.19, bar: 0.04, bays: 4 } as const;
 const BASE_RADIUS = 0.5;
 /** The trail behind the ball: a quarter of the circle. */
 export const TRAIL_PARTS = 8;
-const TRAIL_WIDTH = [0.9, 0.3] as const;
-const PLATE = { x: 1.12, y: [-0.27, 0.35], z: [2.42, 2.58] } as const;
-const STRIPES = 5;
-const STRIPE = { pitch: 0.42, width: 0.21, slant: 0.3 } as const;
+const TRAIL_WIDTH = [0.5, 0.15] as const;
+/** The side view of the dozer blade, from the lower edge to the top: y, z of the rear and z of the front. */
+const BLADE = [
+  [-0.62, 2.72, 2.96],
+  [-0.4, 2.64, 2.8],
+  [-0.08, 2.6, 2.74],
+  [0.22, 2.64, 2.8],
+  [0.42, 2.74, 2.92],
+] as const;
+const BLADE_X = 1.5;
+const TEETH = 6;
+const STRIPES = 6;
+const STRIPE = { pitch: 0.48, width: 0.24, slant: 0.2 } as const;
 
-/** The wide fenders over the wheels: slabs on a part of a circle around `centerY` and `z`, with a black lip outside. */
+/**
+ * The angular fenders over the wheels: the corners of the plates as the distance from the wheel to the end of the
+ * truck, and y. The plate at the end is short, so that the blade has space.
+ */
 const FENDER = {
-  count: 6,
-  radius: 1,
-  centerY: -0.5,
+  corners: [
+    [-1.02, -0.12],
+    [-0.62, 0.58],
+    [0.58, 0.58],
+    [0.88, 0.1],
+  ],
   z: 1.7,
-  from: 0.3,
-  x: [1.0, 1.42],
-  lipX: 1.56,
+  x: [0.95, 1.46],
+  lipX: 1.58,
   thickness: 0.12,
-  lip: 0.07,
 } as const;
 
 /** Turns the X axis of `lathe` up. */
 const UPRIGHT = new Matrix4().makeRotationZ(Math.PI / 2);
 
-const greenOf = ({ acid }: Ramps): string => dim(acid[1], DEMOLISHER_GREEN);
+/** The share of the light `hazard` for a worn paint without neon light. */
+const AMBER = 0.7;
 
-/** The steel plate with five diagonal white stripes, a black frame and two scratches. */
-const addPlate = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
+/** The amber of the hazard stripes and the bands of the arm. */
+const amberOf = ({ hazard }: Ramps): string => dim(hazard[1], AMBER);
+
+/** The curved dozer blade with a striped upper part, a bare steel lower part, teeth and two push arms. */
+const addBlade = (mesh: MeshBuilder, ramps: Ramps): void => {
   const { ink, chrome } = ramps;
-  const [bottom, top] = PLATE.y;
-  const [rear, front] = PLATE.z;
-  mesh.block({
-    x: [-PLATE.x, PLATE.x],
-    y: [bottom, top],
-    z: [rear, front],
-    tones: tones.body,
-  });
-  for (let i = 0; i < STRIPES; i++) {
-    const x =
-      (i - (STRIPES - 1) / 2) * STRIPE.pitch -
-      (STRIPE.width + STRIPE.slant) / 2;
-    mesh.block({
-      x: [x, x + STRIPE.width],
-      topX: [x + STRIPE.slant, x + STRIPE.slant + STRIPE.width],
-      y: [bottom + 0.08, top - 0.08],
-      z: [front, front + 0.03],
-      tones: flat(chrome[1]),
-    });
-  }
-  for (const [low, high] of [
-    [bottom - 0.08, bottom + 0.08],
-    [top - 0.08, top + 0.08],
-  ]) {
-    mesh.block({
-      x: [-PLATE.x - 0.06, PLATE.x + 0.06],
-      y: [low, high],
-      z: [rear, front + 0.06],
-      tones: flat(ink[0]),
-    });
-  }
-  mesh.mirrored({
-    x: [PLATE.x - 0.08, PLATE.x + 0.08],
-    y: [bottom, top],
-    z: [rear, front + 0.06],
-    tones: flat(ink[0]),
-  });
-  for (const [x, y] of [
-    [0.42, 0.1],
-    [-0.62, -0.08],
-  ]) {
-    mesh.block({
-      x: [x, x + 0.34],
-      y: [y - 0.075, y + 0.075],
-      z: [front, front + 0.05],
-      tones: flat(chrome[0]),
-    });
-  }
-  // The two arms that hold the plate
-  mesh.mirrored({
-    x: [0.5, 0.75],
-    y: [-0.2, 0.05],
-    z: [2.1, rear],
-    tones: flat(ink[0]),
-  });
-};
-
-/** The black grille with three steel bars, the square lamps, and a hood with a scoop and two vents. */
-const addNose = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
-  const { ink, bone, chrome } = ramps;
   const steel = steelOf(ramps);
-  mesh.block({
-    x: [-0.96, 0.96],
-    y: [0.36, 0.84],
-    z: [2.2, 2.38],
-    tones: flat(ink[0]),
-  });
-  for (const y of [0.45, 0.6, 0.75]) {
+  const black = flat(ink[0]);
+  for (let i = 0; i < BLADE.length - 1; i++) {
+    const [y, rear, front] = BLADE[i];
+    const [topY, topRear, topFront] = BLADE[i + 1];
+    const upper = i >= 2;
+    const slab = {
+      y: [y, topY],
+      z: [rear, front],
+      topZ: [topRear, topFront],
+    } as const;
     mesh.block({
-      x: [-0.4, 0.4],
-      y: [y - 0.04, y + 0.04],
-      z: [2.38, 2.44],
-      tones: flat(chrome[0]),
+      ...slab,
+      x: [-BLADE_X, BLADE_X],
+      tones: upper ? black : [ink[0], steel, chrome[0]],
     });
-  }
-  mesh.mirrored({
-    x: [0.485, 0.835],
-    y: [0.43, 0.78],
-    z: [2.38, 2.45],
-    tones: flat(bone[0]),
-  });
-  mesh.block({
-    x: [-0.3, 0.3],
-    y: [0.7, 0.94],
-    z: [1.25, 1.95],
-    topX: [-0.24, 0.24],
-    topZ: [1.25, 1.85],
-    tones: tones.body,
-  });
-  mesh.block({
-    x: [-0.22, 0.22],
-    y: [0.76, 0.91],
-    z: [1.88, 1.97],
-    tones: flat(ink[0]),
-  });
-  for (const z of [1.3, 1.6]) {
+    // The end plates stand in front of the blade and make its outline heavy.
     mesh.mirrored({
-      x: [0.66, 0.84],
-      y: [0.7, 0.83],
-      z: [z, z + 0.17],
-      tones: flat(ink[0]),
+      x: [BLADE_X, BLADE_X + 0.1],
+      y: [y, topY],
+      z: [rear, 2.98],
+      topZ: [topRear, 2.98],
+      tones: [ink[0], ink[0], steel],
     });
+    if (!upper) continue;
+    const shift = (i - 2) * STRIPE.slant;
+    for (let n = 0; n < STRIPES; n++) {
+      // The paint is gone from the lower part of one stripe.
+      if (i === 2 && n === 4) continue;
+      const x =
+        (n - (STRIPES - 1) / 2) * STRIPE.pitch -
+        STRIPE.width / 2 -
+        STRIPE.slant +
+        shift;
+      mesh.block({
+        x: [x, x + STRIPE.width],
+        topX: [x + STRIPE.slant, x + STRIPE.slant + STRIPE.width],
+        y: [y, topY],
+        z: [front, front + 0.03],
+        topZ: [topFront, topFront + 0.03],
+        tones: flat(amberOf(ramps)),
+      });
+    }
   }
-  // The winch between the plate and the grille, and two tow hooks on the plate
+  const [topY, topRear, topFront] = BLADE[BLADE.length - 1];
   mesh.block({
-    x: [-0.34, 0.34],
-    y: [0.32, 0.52],
-    z: [2.44, 2.62],
+    x: [-BLADE_X - 0.1, BLADE_X + 0.1],
+    y: [topY, topY + 0.09],
+    z: [topRear, topFront + 0.06],
     tones: [ink[0], steel, chrome[0]],
   });
-  mesh.mirrored({
-    x: [0.72, 0.9],
-    y: [-0.42, -0.2],
-    z: [2.5, 2.76],
+  const [low, , edge] = BLADE[0];
+  for (let i = 0; i < TEETH; i++) {
+    const x = ((i + 0.5) / TEETH - 0.5) * 2 * BLADE_X;
+    mesh.block({
+      x: [x - 0.09, x + 0.09],
+      y: [low - 0.06, low + 0.14],
+      z: [edge - 0.12, edge + 0.24],
+      topZ: [edge - 0.12, edge + 0.04],
+      tones: [ink[0], chrome[0], chrome[1]],
+    });
+  }
+  mesh.mirroredTube([0.6, 0.05, 2.1], [0.6, -0.1, 2.64], 0.12, black);
+  mesh.mirroredTube(
+    [0.38, 0.28, 2.2],
+    [0.38, 0.2, 2.68],
+    0.07,
+    flat(chrome[0])
+  );
+};
+
+/** The black grille, narrow lamps below a heavy brow, and a hood with a large scoop. */
+const addNose = (mesh: MeshBuilder, ramps: Ramps): void => {
+  const { ink, bone, chrome } = ramps;
+  const steel = steelOf(ramps);
+  const black = flat(ink[0]);
+  mesh.block({
+    x: [-0.96, 0.96],
+    y: [0.3, 0.78],
+    z: [2.2, 2.38],
+    tones: black,
+  });
+  for (const x of [-0.27, -0.09, 0.09, 0.27]) {
+    mesh.block({
+      x: [x - 0.045, x + 0.045],
+      y: [0.4, 0.72],
+      z: [2.38, 2.44],
+      tones: flat(steel),
+    });
+  }
+  // The inner end of each lamp is lower, so that the face looks angry.
+  mesh.mirroredTube([0.44, 0.55, 2.5], [0.92, 0.69, 2.46], 0.07, flat(bone[0]));
+  mesh.mirroredTube([0.02, 0.76, 2.36], [1.02, 0.9, 2.3], 0.11, [
+    ink[0],
+    ink[0],
+    steel,
+  ]);
+  mesh.block({
+    x: [-0.36, 0.36],
+    y: [0.7, 1.02],
+    z: [1.2, 1.98],
+    topX: [-0.28, 0.28],
+    topZ: [1.2, 1.88],
+    tones: [ink[0], ink[0], steel],
+  });
+  mesh.block({
+    x: [-0.25, 0.25],
+    y: [0.8, 0.95],
+    z: [1.9, 2.0],
     tones: flat(chrome[0]),
   });
 };
 
-/** The bars over the windows, a sun visor, and a bar with two amber beacons, as on a construction pickup. */
-const addCab = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
+/** The roll cage around the cab, the mesh on the windshield, two amber beacons and two vertical exhaust pipes. */
+const addCab = (mesh: MeshBuilder, ramps: Ramps): void => {
   const { ink, hazard, chrome } = ramps;
-  const black = flat(ink[0]);
-  mesh.mirroredTube([0.36, 0.84, 1.18], [0.3, 1.46, 0.6], 0.09, black);
-  mesh.mirroredTube([0.98, 0.8, 0.12], [0.8, 1.5, 0.05], 0.09, black);
-  mesh.block({
-    x: [-0.76, 0.76],
-    y: [1.4, 1.52],
-    z: [0.5, 0.82],
-    topZ: [0.5, 0.74],
-    tones: black,
-  });
-  mesh.block({
-    x: [-0.62, 0.62],
-    y: [1.5, 1.59],
-    z: [-0.02, 0.2],
-    tones: black,
-  });
-  mesh.mirrored({
-    x: [0.3, 0.6],
-    y: [1.59, 1.76],
-    z: [-0.01, 0.19],
-    topX: [0.34, 0.56],
-    tones: [hazard[0], hazard[0], hazard[1]],
-  });
-  // The guard between the cab and the crane
-  mesh.mirroredTube([0.78, 0.8, -0.82], [0.7, 1.52, -0.82], 0.08, black);
-  for (const y of [1.1, 1.48])
-    mesh.tube([-0.74, y, -0.82], [0.74, y, -0.82], 0.08, black);
-  // The air intake at the right side of the windshield, and the exhaust behind the cab at the left side
-  mesh.tube([-1.02, 0.7, 1.05], [-0.95, 1.5, 0.62], 0.085, black);
-  mesh.block({
-    x: [-1.07, -0.83],
-    y: [1.44, 1.66],
-    z: [0.52, 0.76],
-    tones: black,
-  });
-  mesh.tube([0.92, 0.6, -0.84], [0.92, 1.62, -0.84], 0.1, tones.chrome);
-  mesh.block({
-    x: [0.79, 1.05],
-    y: [0.92, 1.3],
-    z: [-0.97, -0.71],
-    tones: [ink[0], steelOf(ramps), chrome[0]],
-  });
-};
-
-/** Wide green fenders with a black lip over the wheels, and a step below each door. */
-const addFenders = (
-  mesh: MeshBuilder,
-  tones: TruckTones,
-  { ink, chrome }: Ramps
-): void => {
-  const black = flat(ink[0]);
-  const { count, radius, centerY, z, from, x, lipX, thickness, lip } = FENDER;
-  const step = (Math.PI - 2 * from) / count;
-  const half = (radius + thickness) * Math.tan(step / 2);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < count; i++) {
-      const angle = from + step * (i + 0.5);
-      const turn = new Matrix4().makeRotationX(Math.PI / 2 - angle);
-      turned(mesh, [0, centerY, side * z], turn, () => {
-        mesh.mirrored({
-          x,
-          y: [radius, radius + thickness],
-          z: [-half, half],
-          tones: tones.body,
-        });
-        mesh.mirrored({
-          x: [x[1], lipX],
-          y: [radius - lip, radius + thickness],
-          z: [-half, half],
-          tones: black,
-        });
-      });
-    }
-  }
-  mesh.mirrored({
-    x: [1.04, 1.34],
-    y: [-0.34, -0.22],
-    z: [-0.62, 0.62],
-    tones: [ink[0], ink[0], chrome[0]],
-  });
-  for (const z0 of [-0.5, 0.3]) {
-    mesh.mirrored({
-      x: [1.02, 1.12],
-      y: [-0.24, 0],
-      z: [z0, z0 + 0.2],
-      tones: black,
-    });
-  }
-};
-
-/** The work load of the bed: a steel toolbox, two traffic cones and the edges of the bed. */
-const addBedLoad = (mesh: MeshBuilder, ramps: Ramps): void => {
-  const { ink, chrome, navy, hazard } = ramps;
   const steel = steelOf(ramps);
-  mesh.mirrored({
-    x: [0.78, 0.98],
-    y: [0.74, 0.92],
-    z: [-2.42, -0.95],
-    tones: [ink[0], ink[0], navy[0]],
-  });
-  // The toolbox on the left edge, with a lid and two locks
+  const cage = [ink[0], ink[0], steel] as const;
+  mesh.mirroredTube([0.9, 0.74, 1.36], [0.76, 1.6, 0.62], 0.1, cage);
+  mesh.mirroredTube([0.76, 1.6, 0.68], [0.76, 1.6, -0.72], 0.1, cage);
+  mesh.mirroredTube([0.76, 1.6, -0.66], [0.9, 0.7, -0.8], 0.1, cage);
+  mesh.mirroredTube([0.98, 0.76, 0.1], [0.8, 1.6, 0.02], 0.08, cage);
+  for (const z of [0.64, -0.68])
+    mesh.tube([-0.8, 1.6, z], [0.8, 1.6, z], 0.1, cage);
+  // The mesh on the windshield
+  mesh.mirroredTube([0.24, 0.84, 1.22], [0.22, 1.54, 0.66], 0.045, flat(steel));
+  for (const [y, z] of [
+    [1.06, 1.05],
+    [1.3, 0.85],
+  ])
+    mesh.tube([-0.8, y, z], [0.8, y, z], 0.045, flat(steel));
+  // The guard between the cab and the crane
+  mesh.tube([-0.82, 1.14, -0.78], [0.82, 1.14, -0.78], 0.08, cage);
   mesh.block({
-    x: [0.62, 1.04],
-    y: [0.86, 1.14],
-    z: [-1.95, -1.05],
-    tones: [ink[0], steel, steel],
-  });
-  mesh.block({
-    x: [0.58, 1.08],
-    y: [1.14, 1.23],
-    z: [-1.99, -1.01],
-    tones: [ink[0], ink[0], navy[0]],
-  });
-  for (const z of [-1.8, -1.36]) {
-    mesh.block({
-      x: [1.04, 1.1],
-      y: [0.96, 1.14],
-      z: [z, z + 0.16],
-      tones: flat(ink[0]),
-    });
-  }
-  // The cones stand on a shelf at the right edge.
-  mesh.block({
-    x: [-1.06, -0.62],
-    y: [0.84, 0.94],
-    z: [-1.95, -1.05],
+    x: [-0.66, 0.66],
+    y: [1.5, 1.62],
+    z: [-0.04, 0.22],
     tones: flat(ink[0]),
   });
-  for (const z of [-1.28, -1.72]) {
-    turned(mesh, [-0.84, 0, z], UPRIGHT, () => {
+  mesh.mirrored({
+    x: [0.28, 0.6],
+    y: [1.62, 1.8],
+    z: [-0.01, 0.19],
+    topX: [0.33, 0.55],
+    tones: [hazard[0], hazard[0], hazard[1]],
+  });
+  // The pipes, with a heat shield and a black end
+  for (const side of [-1, 1]) {
+    turned(mesh, [side * 1.0, 0, -0.98], UPRIGHT, () => {
       mesh.lathe([
-        [0.94, 0.2, hazard[0]],
-        [1.1, 0.15, chrome[1]],
-        [1.24, 0.11, hazard[0]],
-        [1.4, 0.06, hazard[0]],
-        [1.4, 0, hazard[0]],
+        [0.5, 0.17, ink[0]],
+        [0.72, 0.17, steel],
+        [1.2, 0.17, ink[0]],
+        [1.2, 0.13, chrome[0]],
+        [1.52, 0.13, ink[0]],
+        [1.52, 0.17, ink[0]],
+        [1.7, 0.17, ink[0]],
+        [1.7, 0, ink[0]],
       ]);
     });
   }
 };
 
-/** The round base of the crane with its bolts and the cable drum, the ring of the ball and the two folded supports. */
-const addCrane = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
+/** Angular fenders from three flat plates with a steel edge and large bolts, and a step below each door. */
+const addFenders = (
+  mesh: MeshBuilder,
+  tones: TruckTones,
+  ramps: Ramps
+): void => {
+  const { ink, chrome } = ramps;
+  const steel = steelOf(ramps);
+  const { corners, z, x, lipX, thickness } = FENDER;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < corners.length - 1; i++) {
+      const [from, fromY] = corners[i];
+      const [to, toY] = corners[i + 1];
+      const [along, up] = [to - from, toY - fromY];
+      const half = Math.hypot(along, up) / 2;
+      const center: Point = [
+        0,
+        (fromY + toY) / 2,
+        side * (z + (from + to) / 2),
+      ];
+      const turn = new Matrix4().makeRotationX(-side * Math.atan2(up, along));
+      turned(mesh, center, turn, () => {
+        mesh.mirrored({
+          x,
+          y: [0, thickness],
+          z: [-half - 0.03, half + 0.03],
+          tones: tones.body,
+        });
+        mesh.mirrored({
+          x: [x[1], lipX],
+          y: [-0.1, thickness + 0.02],
+          z: [-half - 0.03, half + 0.03],
+          tones: [ink[0], ink[0], steel],
+        });
+        for (const bolt of i === 1 ? [-0.4, 0.4] : [0]) {
+          mesh.mirrored({
+            x: [1.22, 1.37],
+            y: [thickness, thickness + 0.06],
+            z: [bolt - 0.075, bolt + 0.075],
+            tones: [ink[0], ink[0], chrome[0]],
+          });
+        }
+      });
+    }
+  }
+  mesh.mirrored({
+    x: [1.0, 1.34],
+    y: [-0.36, -0.2],
+    z: [-0.66, 0.66],
+    tones: [ink[0], ink[0], steel],
+  });
+  for (const z0 of [-0.5, 0.3]) {
+    mesh.mirrored({
+      x: [0.98, 1.1],
+      y: [-0.22, 0],
+      z: [z0, z0 + 0.2],
+      tones: flat(ink[0]),
+    });
+  }
+};
+
+/** The steel edges of the empty bed. */
+const addBedEdges = (mesh: MeshBuilder, ramps: Ramps): void => {
+  const { ink } = ramps;
+  mesh.mirrored({
+    x: [0.78, 0.98],
+    y: [0.74, 0.92],
+    z: [-2.42, -1.18],
+    tones: [ink[0], ink[0], steelOf(ramps)],
+  });
+};
+
+/** The round base of the crane with its bolts and the ring of the ball and the two folded supports. */
+const addCrane = (mesh: MeshBuilder, ramps: Ramps): void => {
   const { ink, chrome } = ramps;
   const steel = steelOf(ramps);
   const [x, y, z] = ARM_JOINT;
@@ -351,7 +343,7 @@ const addCrane = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
       [0.8, 0, ink[0]],
     ]);
   });
-  // The supports: a black beam, a white leg that is up, and a steel foot
+  // The supports: a black beam, a steel leg that is up, and an amber band
   mesh.block({
     x: [-1.2, 1.2],
     y: [-0.06, 0.14],
@@ -362,13 +354,13 @@ const addCrane = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
     x: [1.02, 1.28],
     y: [-0.3, 0.72],
     z: [-2.74, -2.48],
-    tones: [chrome[0], chrome[1], chrome[1]],
+    tones: [ink[0], steel, chrome[0]],
   });
   mesh.mirrored({
     x: [1.0, 1.3],
-    y: [0.2, 0.4],
+    y: [0.3, 0.5],
     z: [-2.76, -2.46],
-    tones: tones.body,
+    tones: flat(amberOf(ramps)),
   });
   mesh.mirrored({
     x: [0.94, 1.36],
@@ -378,18 +370,18 @@ const addCrane = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
   });
 };
 
-/** The static parts of the construction pickup. The crane arm, the chain and the ball move, so they are in the rig. */
+/** The static parts of the construction pickup. The crane arm, the rope and the ball move, so they are in the rig. */
 export const addDemolisherBody = (
   mesh: MeshBuilder,
   tones: TruckTones,
   ramps: Ramps
 ): void => {
-  addPlate(mesh, tones, ramps);
-  addNose(mesh, tones, ramps);
-  addCab(mesh, tones, ramps);
+  addBlade(mesh, ramps);
+  addNose(mesh, ramps);
+  addCab(mesh, ramps);
   addFenders(mesh, tones, ramps);
-  addBedLoad(mesh, ramps);
-  addCrane(mesh, tones, ramps);
+  addBedEdges(mesh, ramps);
+  addCrane(mesh, ramps);
 };
 
 /** Two square blocks. */
@@ -402,8 +394,8 @@ export const addDemolisherTail = (
 };
 
 /**
- * The arm along +Z from its joint: white with two green bands, a hydraulic cylinder below it, a cable drum on its rear
- * end and a wheel for the chain at its tip.
+ * The fixed part of the arm along +Z from its joint: an open steel lattice, a hydraulic cylinder below it and a rope
+ * drum on its rear end. The boom slides in it.
  */
 export const createArmGeometry = (
   size: BodySize,
@@ -412,68 +404,94 @@ export const createArmGeometry = (
 ): BufferGeometry => {
   const mesh = createScaledBuilder(atlas, size);
   const { ink, chrome } = ramps;
-  const green = greenOf(ramps);
   const steel = steelOf(ramps);
-  const part = (from: number, to: number, half: number, tones: Tones) =>
-    mesh.block({ x: [-half, half], y: [-half, half], z: [from, to], tones });
-  part(-0.25, 0.1, 0.24, flat(ink[0]));
-  part(0.1, ARM_LENGTH - 0.15, 0.2, [chrome[0], chrome[1], chrome[1]]);
-  part(0.35, 0.65, 0.215, flat(green));
-  part(0.9, 1.2, 0.215, flat(green));
-  part(ARM_LENGTH - 0.15, ARM_LENGTH + 0.02, 0.23, flat(ink[0]));
+  const { half, bar, bays } = LATTICE;
+  const part = (from: number, to: number, size: number, tones: Tones) =>
+    mesh.block({ x: [-size, size], y: [-size, size], z: [from, to], tones });
+  part(-0.25, 0.1, half, flat(ink[0]));
+  const [start, end] = [0.05, ARM_LENGTH - 0.25];
+  const rail: Tones = [steel, chrome[0], chrome[1]];
+  for (const y of [-half, half])
+    mesh.mirroredTube([half, y, start], [half, y, end], bar, rail);
+  for (let i = 0; i < bays; i++) {
+    const [z0, z1] = [i, i + 1].map((n) => start + ((end - start) * n) / bays);
+    const from = i % 2 === 0 ? -half : half;
+    mesh.mirroredTube([half, from, z0], [half, -from, z1], bar, rail);
+    mesh.tube([from, half, z0], [-from, half, z1], bar, rail);
+  }
+  part(end - 0.08, end + 0.04, half + 0.05, flat(amberOf(ramps)));
   // Black plates on both sides of the joint
   mesh.mirrored({
-    x: [0.2, 0.3],
-    y: [-0.3, 0.26],
-    z: [-0.28, 0.3],
+    x: [half + 0.04, half + 0.12],
+    y: [-0.28, 0.26],
+    z: [-0.26, 0.26],
     tones: flat(ink[0]),
   });
-  // The cylinder: a thick black part and a thin bright rod
-  mesh.tube([0, -0.34, 0.1], [0, -0.32, 0.75], 0.11, flat(steel));
-  mesh.tube([0, -0.32, 0.75], [0, -0.22, 1.32], 0.075, flat(chrome[1]));
-  // The drum and the wheel have their axles across the arm.
+  // The cylinder: a thick part and a thin bright rod
+  mesh.tube([0, -0.33, 0.1], [0, -0.32, 0.7], 0.08, flat(steel));
+  mesh.tube([0, -0.32, 0.7], [0, -0.24, 1.2], 0.05, flat(chrome[1]));
   turned(mesh, [0, 0.3, -0.1], new Matrix4(), () => {
     mesh.lathe([
-      [-0.3, 0, ink[0]],
-      [-0.3, 0.24, ink[0]],
-      [-0.2, 0.24, chrome[0]],
-      [-0.2, 0.17, chrome[0]],
-      [0.2, 0.17, ink[0]],
-      [0.2, 0.24, ink[0]],
-      [0.3, 0.24, ink[0]],
-      [0.3, 0, ink[0]],
+      [-0.24, 0, ink[0]],
+      [-0.24, 0.19, ink[0]],
+      [-0.16, 0.19, chrome[0]],
+      [-0.16, 0.13, chrome[0]],
+      [0.16, 0.13, ink[0]],
+      [0.16, 0.19, ink[0]],
+      [0.24, 0.19, ink[0]],
+      [0.24, 0, ink[0]],
     ]);
   });
-  turned(mesh, [0, 0.04, ARM_LENGTH], new Matrix4(), () => {
-    mesh.lathe([
-      [-0.14, 0, chrome[0]],
-      [-0.14, 0.27, steel],
-      [0.14, 0.27, chrome[0]],
-      [0.14, 0, chrome[0]],
-    ]);
-  });
-  // The cable from the drum to the wheel
-  mesh.tube([0, 0.44, -0.1], [0, 0.29, ARM_LENGTH], 0.075, flat(ink[0]));
   return mesh.build();
 };
 
-/** Five thick links along +Z. Each link has a quarter turn against the link before it. */
-export const createChainGeometry = (
+/** The narrow boom that slides out of the arm, along +Z, with the wheel for the rope at its tip. */
+export const createBoomGeometry = (
   size: BodySize,
-  { chrome }: Ramps,
+  ramps: Ramps,
   atlas: PaintAtlas
 ): BufferGeometry => {
   const mesh = createScaledBuilder(atlas, size);
-  const pitch = CHAIN_LENGTH / CHAIN_LINKS;
-  for (let i = 0; i < CHAIN_LINKS; i++) {
-    const [wide, thin] = i % 2 === 0 ? [0.16, 0.09] : [0.09, 0.16];
-    mesh.block({
-      x: [-wide, wide],
-      y: [-thin, thin],
-      z: [i * pitch - 0.03, (i + 1) * pitch + 0.03],
-      tones: flat(i % 2 === 0 ? chrome[0] : dim(chrome[0], 0.7)),
-    });
-  }
+  const { ink, chrome } = ramps;
+  const steel = steelOf(ramps);
+  mesh.block({
+    x: [-0.1, 0.1],
+    y: [-0.1, 0.1],
+    // The rear end stays in the arm at the full extension.
+    z: [-0.2, ARM_LENGTH - 0.12],
+    tones: [ink[0], steel, chrome[0]],
+  });
+  mesh.mirrored({
+    x: [0.08, 0.14],
+    y: [-0.12, 0.12],
+    z: [ARM_LENGTH - 0.2, ARM_LENGTH + 0.08],
+    tones: flat(ink[0]),
+  });
+  turned(mesh, [0, 0, ARM_LENGTH], new Matrix4(), () => {
+    mesh.lathe([
+      [-0.08, 0, chrome[0]],
+      [-0.08, 0.18, steel],
+      [0.08, 0.18, chrome[0]],
+      [0.08, 0, chrome[0]],
+    ]);
+  });
+  return mesh.build();
+};
+
+/** The steel rope: a thin bar of 1 m along +Z. The rig stretches it. */
+export const createRopeGeometry = (
+  size: BodySize,
+  { ink, chrome }: Ramps,
+  atlas: PaintAtlas
+): BufferGeometry => {
+  const mesh = createScaledBuilder(atlas, size);
+  mesh.transform.identity();
+  mesh.block({
+    x: [-ROPE_HALF, ROPE_HALF],
+    y: [-ROPE_HALF, ROPE_HALF],
+    z: [0, 1],
+    tones: [ink[0], chrome[0], chrome[0]],
+  });
   return mesh.build();
 };
 

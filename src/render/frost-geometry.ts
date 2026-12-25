@@ -200,9 +200,46 @@ export const addFrostCrystals = (
       tones: [white, white, white],
     });
   }
+  addFrostPlates(mesh, tones.ice);
   addFrostTailFin(mesh, light, dark, white);
   addFrostSideFins(mesh, light, dark, white);
   addFrostGills(mesh, tones.mouth);
+};
+
+/** The ice plates along the back: x, z, the height of the base and the height of the plate. */
+const PLATES = [
+  [0.42, 0.12, 1.44, 0.3],
+  [0.5, -0.34, 1.42, 0.44],
+  [0.54, -0.82, 1.38, 0.58],
+  [0.54, -1.3, 1.3, 0.5],
+  [0.5, -1.76, 1.18, 0.4],
+  [0.42, -2.14, 1.02, 0.28],
+] as const;
+
+/** A row of ice plates on each side of the fin. They lean out and back, and each one has a dark rear half. */
+const addFrostPlates = (
+  mesh: MeshBuilder,
+  [dark, light, white]: Tones
+): void => {
+  for (const [x, z, y, height] of PLATES) {
+    const top = [x + 0.1, x + 0.16] as const;
+    mesh.mirrored({
+      x: [x - 0.07, x + 0.07],
+      y: [y - 0.14, y + height],
+      z: [z, z + 0.24],
+      topX: top,
+      topZ: [z - 0.16, z - 0.02],
+      tones: [dark, light, white],
+    });
+    mesh.mirrored({
+      x: [x - 0.07, x + 0.07],
+      y: [y - 0.14, y + height],
+      z: [z - 0.2, z],
+      topX: top,
+      topZ: [z - 0.28, z - 0.16],
+      tones: [dark, dark, white],
+    });
+  }
 };
 
 /** The outer edge of a side fin, from the front to the rear: z and x. The step in the rear part is a chip in the ice. */

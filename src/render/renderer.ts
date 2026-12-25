@@ -431,8 +431,8 @@ export class Renderer {
       maps: { ...truckPaint.maps, ...frostPaint.maps },
     };
     const mammoth = {
-      ...truckPaint,
       legend: { ...truckPaint.legend, ...mammothPaint.legend },
+      maps: { ...truckPaint.maps, ...mammothPaint.maps },
     };
     // AIDEV-NOTE: Most types have their own maps. A type can have extra maps, because each type has its own atlas.
     const hades = {

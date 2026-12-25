@@ -19,7 +19,7 @@ const TICKS_PER_EYE_FLASH = 4;
 /** The trunk goes forward and up by this angle. */
 const TRUNK_LIFT_RAD = -2;
 /** The lifted trunk is longer by this share, so that it shows between the tusks. */
-const TRUNK_STRETCH = 0.6;
+const TRUNK_STRETCH = 0.2;
 /** In meters. */
 const RIDGE_RISE = 0.2;
 const BODY_DIP = 0.05;
@@ -79,10 +79,14 @@ export class MammothRig {
       return mesh;
     };
     const tuskGlow = (color: string): Mesh =>
-      glow(createMammothTuskGeometry(size, atlas, color, true));
+      glow(createMammothTuskGeometry(size, atlas, color));
 
     const tusk = new Mesh(
-      createMammothTuskGeometry(size, atlas, ramps.bone[0], false),
+      createMammothTuskGeometry(size, atlas, ramps.bone[0], [
+        ramps.ink[0],
+        ramps.navy[1],
+        ramps.navy[2],
+      ]),
       material
     );
     this.trunk = new Mesh(

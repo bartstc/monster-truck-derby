@@ -3,12 +3,12 @@
     "g": {
       "ramp": "acid",
       "step": 1,
-      "brightness": 0.5
+      "brightness": 0.27
     },
     "G": {
       "ramp": "acid",
       "step": 1,
-      "brightness": 0.4
+      "brightness": 0.2
     },
     "w": {
       "ramp": "chrome",
@@ -21,25 +21,30 @@
     "B": {
       "ramp": "blue",
       "step": 2
+    },
+    "s": {
+      "ramp": "chrome",
+      "step": 0,
+      "brightness": 0.55
     }
   },
   "maps": {
     "side": [
+      "GGGGGGGGssssGGGGGGGGkGGGGGGGGGsssGGGGGGGGGGkGGGGGGGGsssssGGGGGGGG",
+      "gggggggggssgggggggggkggggggggggggggggggggggkgggggggggssgggggggggg",
+      "ggggggggggggggggggggkgggggggggggggggggkkkggkggggggggggggggggggggg",
+      "ggggggggggggggggggggkggggggggggggggggggggggkggggggggggggggggggggg",
+      "ggggggggggggggggggggkgggwwgwwggggggggggggggkggggggggggggggggggggg",
+      "ggggggggggggggggggggkgggwwgwwggggggggggggggkggggggggggggggggggggg",
       "GGGGGGGGGGGGGGGGGGGGkGGGGGGGGGGGGGGGGGGGGGGkGGGGGGGGGGGGGGGGGGGGG",
-      "ggggggggggggggggggggkggggggggggggggggggggggkggggggggggggggggggggg",
-      "ggggggggggggggggggggkggggggggggggggggggkkkgkggggggggggggggggggggg",
-      "kkggggggggggggggggggkggggggggggggggggggggggkgggggggggggggggggggkk",
-      "kkwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwkk",
-      "kkwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwwwwwkk",
-      "kkggggggggggggggggggkggggggggggggggggggggggkgggggggggggggggggggkk",
-      "ggggggggggggggggggggkggggggggggggggggggggggkggggggggggggggggggggg",
-      "ggggggggggggggggggggkwkkwwkkwwkkwwkkwwkkwwkkggggggggggggggggggggg",
-      "ggggggggggggggggggggkkkwwkkwwkkwwkkwwkkwwkkkggggggggggggggggggggg",
+      "sssssssssssssssssssskkkkkssssssssskkkssssssksssssssssssssssssssss",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkssskkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
       "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
       "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
     ],
     "cabinSide": [
-      "wwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkk",
       "gggggggggggggggggggggggggggg",
       "gggggggggkbbbbbbbBbbbbbkgggg",
       "ggggggggkbbbbbbBbbbbbbbkgggg",
@@ -52,7 +57,7 @@
       "gggggggggggggggggggggggggggg"
     ],
     "windshield": [
-      "wwwwwwwwwwwwwwwwww",
+      "kkkkkkkkkkkkkkkkkk",
       "kbbbbbbbbbbbBBbbbk",
       "kbbbbbbbbbbBBbbbbk",
       "kbbbbbbbbbBBbbbbbk",
@@ -72,16 +77,16 @@
     ],
     "hood": [
       "kkkkkkkkkkkkkkkkkkkk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
-      "kggwwggggggggggwwggk",
+      "kssgggkkkkkkkkgggssk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
+      "kgggggkkkkkkkkgggggk",
       "kkkkkkkkkkkkkkkkkkkk"
     ],
     "front": [
@@ -103,13 +108,13 @@
     ],
     "roof": [
       "kkkkkkkkkkkkkkkk",
-      "wwwwwwwwwwwwwwww",
-      "wwgwwwwwwwwwwgww",
-      "wwgwwwwwwwwwwgww",
-      "wwgwwwwwwwwwwgww",
-      "wwgwwwwwwwwwwgww",
-      "wwgwwwwwwwwwwgww",
-      "wwwwwwwwwwwwwwww"
+      "gggggggggggggggg",
+      "gggggggggggggggg",
+      "gggkkkkkkkkkkggg",
+      "gggkkkkkkkkkkggg",
+      "gggggggggggggggg",
+      "gggggggggggggggg",
+      "GGGGGGGGGGGGGGGG"
     ]
   }
 }

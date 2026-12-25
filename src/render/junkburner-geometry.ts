@@ -15,6 +15,9 @@ export const JET_CENTER: Point = [0, 1.1, 0];
 /** The end of the nozzle and the front of the intake. */
 export const NOZZLE_Z = -3.05;
 export const INTAKE_Z = -0.72;
+/** The nozzle becomes wider to its end. The radius is at the end. */
+const NOZZLE_RADIUS = 0.54;
+const FLARE_RAD = 0.24;
 const PLATE_COUNT = 6;
 const BLADE_COUNT = 5;
 /** The colors of the hot nozzle in the charge, from cold to hot. */
@@ -112,6 +115,43 @@ const addPlow = (mesh: MeshBuilder, tones: TruckTones, ramps: Ramps): void => {
   }
 };
 
+/** The welded plates on the sides: [x of the outer face, y, z, half height, half length, turn in rad, color]. */
+const SIDE_PLATES = [
+  [-1.08, 0.34, 0.2, 0.2, 0.36, 0.12, "steel"],
+  [-1.3, 0.51, 1.5, 0.14, 0.3, -0.08, "red"],
+  [1.3, 0.52, -1.66, 0.15, 0.34, -0.08, "rust"],
+  [1.3, 0.51, 1.5, 0.14, 0.24, 0.1, "red"],
+] as const;
+
+const addSidePlates = (
+  mesh: MeshBuilder,
+  paint: Record<"steel" | "red" | "rust", Tones>,
+  bolt: string
+): void => {
+  for (const [x, y, z, high, long, turn, color] of SIDE_PLATES) {
+    const side = Math.sign(x);
+    const across = (from: number, to: number): [number, number] =>
+      side > 0 ? [from, to] : [-to, -from];
+    turned(mesh, [x, y, z], new Matrix4().makeRotationX(turn), () => {
+      mesh.block({
+        x: across(-0.12, 0),
+        y: [-high, high],
+        z: [-long, long],
+        tones: paint[color],
+      });
+      for (const end of [-1, 1]) {
+        const boltZ = end * (long - 0.08);
+        mesh.block({
+          x: across(0, 0.04),
+          y: [high - 0.13, high - 0.03],
+          z: [boltZ - 0.05, boltZ + 0.05],
+          tones: flat(bolt),
+        });
+      }
+    });
+  }
+};
+
 /** The static scrap parts on the body. The jet is in `createJetGeometry`, because it shakes. */
 export const addJunkburnerBody = (
   mesh: MeshBuilder,
@@ -124,6 +164,11 @@ export const addJunkburnerBody = (
   const plate: Tones = [navy[2], metal, metal];
   const rust: Tones = [hazard[0], brown[1], brown[2]];
   addPlow(mesh, tones, ramps);
+  addSidePlates(
+    mesh,
+    { steel: plate, red: [ink[0], blood[0], blood[1]], rust },
+    ink[0]
+  );
 
   // One large lamp on the left, and a smaller, dimmer one on the right
   disc(mesh, [0.66, 0.38, 2.42], 0.2, 0.1, volt[1], ink[0]);
@@ -291,7 +336,24 @@ export const addJunkburnerTail = (
   mesh.block({ x: [-0.86, -0.56], y: [0.02, 0.32], z, tones });
 };
 
-/** The jet engine without its blades: a steel cylinder with an intake ring and a nozzle of six plates. */
+/** Runs `add` for each plate of the nozzle. In `add`, the Z axis follows the flare and y = 0 is its surface. */
+const forEachPetal = (
+  mesh: MeshBuilder,
+  add: (index: number) => void
+): void => {
+  const flare = new Matrix4()
+    .makeTranslation(0, NOZZLE_RADIUS, NOZZLE_Z)
+    .multiply(new Matrix4().makeRotationX(FLARE_RAD));
+  for (let i = 0; i < PLATE_COUNT; i++) {
+    const turn = new Matrix4().makeRotationZ((i / PLATE_COUNT) * Math.PI * 2);
+    turned(mesh, JET_CENTER, turn.multiply(flare), () => add(i));
+  }
+};
+
+/**
+ * The jet engine without its blades: a steel cylinder with an intake ring, two copper pipes and a wide nozzle of six
+ * plates.
+ */
 export const createJetGeometry = (
   size: BodySize,
   ramps: Ramps,
@@ -299,21 +361,23 @@ export const createJetGeometry = (
 ): BufferGeometry => {
   const { chrome, navy, ink, blood, brown, hazard } = ramps;
   const metal = steelOf(ramps);
+  const copper: Tones = [brown[1], brown[2], hazard[0]];
   const mesh = createScaledBuilder(atlas, size);
   alongZ(mesh, JET_CENTER, () => {
     // From the inside of the nozzle, around the outside, to the inside of the intake
     mesh.lathe([
-      [-2.75, 0, blood[0]],
-      [-2.75, 0.24, blood[0]],
-      [NOZZLE_Z, 0.34, ink[0]],
-      [NOZZLE_Z, 0.4, ink[0]],
-      [-2.56, 0.48, navy[2]],
+      [-2.75, 0, blood[1]],
+      [-2.75, 0.3, blood[0]],
+      [NOZZLE_Z, 0.46, chrome[0]],
+      [NOZZLE_Z, NOZZLE_RADIUS, ink[0]],
+      [-2.6, 0.43, navy[2]],
       [-2.5, 0.55, brown[1]],
       [-2.2, 0.55, hazard[0]],
       [-2.12, 0.55, metal],
       [-1.5, 0.56, metal],
       [-1.42, 0.56, metal],
-      [-1.0, 0.55, metal],
+      [-1.18, 0.57, blood[1]],
+      [-1.0, 0.57, metal],
       [-0.98, 0.62, chrome[0]],
       [-0.78, 0.62, chrome[0]],
       [INTAKE_Z, 0.56, chrome[1]],
@@ -322,17 +386,27 @@ export const createJetGeometry = (
       [-0.92, 0, ink[0]],
     ]);
   });
-  for (let i = 0; i < PLATE_COUNT; i++) {
-    const turn = new Matrix4().makeRotationZ((i / PLATE_COUNT) * Math.PI * 2);
-    turned(mesh, JET_CENTER, turn, () => {
-      mesh.block({
-        x: [-0.16, 0.16],
-        y: [0.38, 0.44],
-        z: [NOZZLE_Z - 0.04, -2.6],
-        topZ: [NOZZLE_Z - 0.02, -2.64],
-        tones: i % 2 === 0 ? [ink[0], navy[2], navy[2]] : flat(ink[0]),
-      });
+  forEachPetal(mesh, (i) => {
+    mesh.block({
+      x: [-0.2, 0.2],
+      y: [-0.03, 0.04],
+      z: [-0.06, 0.42],
+      topX: [-0.17, 0.17],
+      tones:
+        i % 2 === 0 ? [ink[0], navy[2], metal] : [ink[0], brown[1], brown[2]],
     });
+  });
+  // The copper pipes go over the straps, from the intake ring to the nozzle.
+  for (const side of [-1, 1]) {
+    const pipe: Point[] = [
+      [0.38 * side, 1.54, -0.9],
+      [0.5 * side, 1.66, -1.14],
+      [0.5 * side, 1.66, -2.24],
+      [0.36 * side, 1.46, -2.56],
+    ];
+    for (let i = 1; i < pipe.length; i++) {
+      mesh.tube(pipe[i - 1], pipe[i], 0.07, copper);
+    }
   }
   return mesh.build();
 };
@@ -376,25 +450,22 @@ export const createJetHeatGeometry = (
   alongZ(mesh, JET_CENTER, () => {
     mesh.lathe([
       [-2.79, 0, color],
-      [-2.79, 0.23, color],
-      [NOZZLE_Z - 0.03, 0.33, color],
-      [NOZZLE_Z - 0.03, 0.4, color],
-      [NOZZLE_Z + 0.02, 0.4, color],
+      [-2.79, 0.29, color],
+      [NOZZLE_Z - 0.03, 0.45, color],
+      [NOZZLE_Z - 0.03, NOZZLE_RADIUS, color],
+      [NOZZLE_Z + 0.02, NOZZLE_RADIUS, color],
     ]);
   });
   if (step === null) return mesh.build();
   // The plates get hot from their ends.
-  for (let i = 0; i < PLATE_COUNT; i++) {
-    const turn = new Matrix4().makeRotationZ((i / PLATE_COUNT) * Math.PI * 2);
-    turned(mesh, JET_CENTER, turn, () => {
-      mesh.block({
-        x: [-0.13, 0.13],
-        y: [0.4, 0.46],
-        z: [NOZZLE_Z - 0.05, NOZZLE_Z + 0.08 + 0.1 * step],
-        tones: flat(color),
-      });
+  forEachPetal(mesh, () => {
+    mesh.block({
+      x: [-0.17, 0.17],
+      y: [0, 0.06],
+      z: [-0.07, 0.08 + 0.1 * step],
+      tones: flat(color),
     });
-  }
+  });
   return mesh.build();
 };
 

@@ -79,8 +79,9 @@ A heavy brawler that loads a lightning punch and stuns a group of trucks. Role: 
 
 A rusty pickup with a stolen jet engine. Role: a burst of speed in one aimed direction (D078).
 
-- **Look.** Faded teal paint with large rust patches and bolted steel plates. A big jet engine lies in the bed, above the
-  roof line. It has a thick intake ring with 5 blades, a dark nozzle, 2 straps, a chain and a fuel pipe. The front has a
+- **Look.** Faded teal paint with large rust patches and bolted steel plates. Four more plates are welded on the sides, in
+  steel, red and rust. A big jet engine lies in the bed, above the roof line. It has a thick intake ring with 5 blades, a
+  red band, two copper pipes, a wide nozzle of 6 plates, 2 straps, a chain and a fuel pipe. The front has a
   scrap plow with 4 blunt spikes and two different round lamps. The left door is from a different truck. The parts are in
   `junkburner-geometry.ts`.
 - **Wheels:** four different scrap wheels with deep gaps in the tread (`truck-geometry.ts`). One has rusty plates and a
@@ -111,14 +112,15 @@ A hunter that needs two hits, but freezes its victim. Role: control of one targe
 - **Telegraph:** icy mist and sparkles around the truck. The trail shows on the ground.
 - **Weakness:** needs two hits in a time window. Weak against groups.
 - **Look:** an original ice shark. Do not copy a real shark truck.
-  - Body: pale icy blue on the hood, the roof and the top of the box, and white on the lower sides and the bumper. A
-    jagged, dithered frost line separates them (`src/data/truck-paint/frost.json`, D076).
+  - Body: white with a few large, pale blue shapes on the hood and the roof, a pale blue line along each shoulder, and one
+    regular, jagged frost line on the sides (`src/data/truck-paint/frost.json`, D076, D115).
   - Front: a long snout over a wide, very dark mouth with 5 thick icicle teeth, a long lower jaw as the ram, and two
     small, angled cyan eyes in dark sockets.
   - Rear: a closed, streamlined box over the bed, from the cabin roof to the tailgate, with a dark side window. Its roof
     goes down in a curve to the rear. A big, swept dorsal fin of faceted ice stands on the box. It has a light face, a
     darker blue face and a white edge with two chips. A white frost patch is at its base. The fin is higher than the
     collision shell.
+  - Back: a row of six ice plates on each side of the fin, from the roof to the tail. The plates lean out and back.
   - Tail: a small, upright ice tail fin at the rear end of the box.
   - Sides: three thick, dark gills on each side. They glow in Cryo Mode. Below them, a side fin of ice
     points out between the wheels. It has a light front, a dark rear and a white edge with one chip.
@@ -140,11 +142,16 @@ A heavy, furry truck with two tusks. Role: the heavy ram that throws trucks away
 - **Tuning:** a copy of `frost.json` without the power, but heavier and slower: 3800 kg, a top speed of 28 m/s, and
   22800 N for each rear wheel, so that it speeds up like the others.
 - **Look:** an original design. The body of Frost with the closed box, but without the fin.
-  - Body: brown (`src/data/truck-paint/mammoth.json`, the `brown` ramp), with orange accents and amber lamps.
-  - Front: a round brow over the grille, a short dark trunk over the bumper, small amber eyes, and two bone tusks
-    that curve forward and up past the bumper. The tusks are thick and have one smooth
-    curve. The trunk, the tusks and the ridge are separate meshes in `MammothRig`.
-  - Fur: a ridge of six thick brown tufts that lean back, along the roof and the box.
+  - Body: brown (`src/data/truck-paint/mammoth.json`, the `brown` ramp), dark at the bottom and light at the top, with orange
+    accents and amber lamps.
+  - Front: a brow with four wide locks of fur, a trunk with dark rings, small amber eyes, and two bone tusks that curve forward
+    and up past the bumper. The tusks are thick at the base and have one steel band. The tip of the right tusk is broken.
+  - Fur: nine wide locks in one color hang along each side and over the wheels.
+  - Hump: a high hump behind the cabin. From there, the back goes down to the tail with a ridge of four thick tufts. The hump and
+    the ridge are one mesh, so the two rise in the power. The trunk, the tusks and this mesh are in `MammothRig`.
+  - War gear: a dark red blanket on the box, and three thick ribs of bone over it.
+  - Rear: a bumper from one long bone, and a short tail of fur.
+  - Few, large details: many small parts looked noisy in pixel art (D115). The hood and the roof have no pattern.
   - Strips: orange and bone, without cyan.
   - Ground symbol: one dim orange ring. The bright rune circle shows only during the power.
   - Side pipes: a thick chrome pipe on each side skirt, with four bronze heat rings and an end that bends out in front of the rear wheel. The
@@ -234,10 +241,12 @@ A muscle pickup with a bare V8. Role: a straight run through a group (D089). "Bu
 - **Weakness:** it cannot turn in Plow. An enemy steps to the side.
 - **Tuning:** 3500 kg, 30 m/s and 21000 N for each rear wheel. The chassis does not bounce (`restitution` 0).
 - **Look** (`v8-truck-geometry.ts`): an old muscle coupe on large wheels, in black and red. It has a long flat hood and a low roof
-  that goes down to the tail in one line. A wide red band goes around the tail. It has no brand and no logo.
-  - Engine: a chrome blower with a scoop of three round intakes, red covers on the cylinder banks and a belt.
+  that goes down to the tail in one line. A wide red band goes around the tail. Two red stripes go over the hood, the roof and the
+  trunk cover, and a thin chrome line goes along each side. It has no brand and no logo.
+  - Engine: a chrome blower with a scoop of three round intakes, red covers on the cylinder banks and a belt. Each intake has a red
+    flap. Each cover has a chrome rail with bolts and four orange ignition wires. A copper fuel pipe is on each side.
   - Front: a wide dark mouth with a thin chrome frame, two round lamps on each side and a bull bar of tubes.
-  - Rear: one large spare tire with a red strap, one wide red light panel and a bumper made of tubes.
+  - Rear: one large spare tire with five chrome spokes, a red strap and a steel holder, one wide red light panel and a bumper made of tubes.
   - Sides: four short chrome pipes on each side.
   - Idle: the engine shakes by one art pixel, and the truck rocks a little.
   - Wheels: chrome hubs with five thick spokes and a red ring. The rear tires are 15% wider, only in the render.
@@ -278,13 +287,14 @@ A pickup with a crane and a steel ball. "Everything near it falls down." Role: d
 - **Limits:** one hit for each truck in each turn. A stun or a freeze stops it. A stop in the warning gives a cooldown of 7 s.
 - **Weakness:** it does nothing at a distance. An enemy can drive away in the warning.
 - **Tuning:** 3500 kg, 29 m/s and 21000 N for each rear wheel.
-- **Look** (`demolisher-geometry.ts`): a green construction pickup with a square nose, an upright white cab and an open bed. The front has a
-  plate with stripes, a winch, a grille and square lamps. The hood has a scoop, vents and two white bands. Wide green
-  fenders with a black lip cover the inner half of the tires. The cab has window bars, a
-  visor, two amber beacons, an air intake and an exhaust. The bed has a toolbox, two traffic cones and two folded supports. The white
-  crane arm has green bands, a cylinder, a cable drum and a wheel. The ball has 18 steel spikes and lies in a steel ring.
-- **Power look** (`DemolisherRig`): the arm goes up, then the ball flies on its chain with a trail of a quarter turn. The body leans
-  5° away from the ball. A hit has a flash, 14 sparks and panels. At the end the ball falls into the ring and the truck shakes.
+- **Look** (`demolisher-geometry.ts`, D113): a heavy demolition pickup in dark green with an open bed. The front has a curved steel dozer
+  blade with amber stripes and six teeth. Narrow lamps are below a black brow, and the hood has a large scoop. The fenders are flat plates
+  with steel edges and bolts. The cab has a roll cage, a steel mesh on the windshield and two amber beacons. Two vertical exhaust pipes
+  are behind it. The bed has only the crane and two folded supports. The crane arm is a steel lattice with an amber band, a cylinder,
+  a rope drum and a boom that slides out. The ball has 18 steel spikes and lies in a steel ring.
+- **Power look** (`DemolisherRig`, D113): the arm goes up and a narrow boom slides 1.5 m out of it. The ball hangs from its tip on a thin
+  steel rope. The arm turns a little before the ball and pulls it, with a thin trail of a quarter turn. The body leans only 1.5° away
+  from the ball. A hit has a flash, 14 sparks, panels and a small camera shake. At the end the boom slides in and the ball falls into the ring.
 
 ## Gladiator (`gladiator`) — built
 

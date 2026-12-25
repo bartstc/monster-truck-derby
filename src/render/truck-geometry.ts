@@ -35,13 +35,7 @@ import {
   addThunderRig,
   addThunderTail,
 } from "./thunder-geometry";
-import {
-  createTones,
-  DEMOLISHER_GREEN,
-  DUST,
-  type TruckTones,
-  YELLOW,
-} from "./truck-tones";
+import { createTones, DUST, type TruckTones, YELLOW } from "./truck-tones";
 import { addV8Body, addV8Tail } from "./v8-truck-geometry";
 
 /** Types with their own parts on the hood and in front of the roof. */
@@ -71,6 +65,8 @@ const OWN_PIPES = {
   demolisher: true,
   gladiator: true,
 };
+/** Types with their own rear bumper, or without one. */
+const OWN_BUMPER = { hornet: true, nomad: true, mammoth: true };
 const TREAD_BLOCKS = 7;
 /** The tail lights stand on the tailgate. The brake lamps are a bright copy in front of them. */
 const TAIL_Z = [-2.42, -2.38] as const;
@@ -515,7 +511,7 @@ export const createBodyGeometry = (
     type
   );
   addBed(mesh, zones.bed, shoulder(zones.bed), wheelZ, type);
-  if (type !== "hornet" && type !== "nomad") addBumpers(mesh, tones);
+  if (!(type in OWN_BUMPER)) addBumpers(mesh, tones);
   if (!(type in OWN_PIPES)) addExhausts(mesh, tones);
   if (type === "thunder") {
     addThunderRam(mesh, tones);
@@ -525,7 +521,7 @@ export const createBodyGeometry = (
     addFrostCrystals(mesh, tones);
   } else if (type === "mammoth") {
     addClosedBed(mesh, tones);
-    addMammothBody(mesh, tones);
+    addMammothBody(mesh, tones, ramps);
   } else if (hades) {
     addHadesBody(mesh, tones, ramps);
   } else if (type === "nomad") {
@@ -601,7 +597,7 @@ interface Scrap {
 
 const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
   const { ink, chrome, cyan, volt, blue, blood, brown, bone, hazard } = ramps;
-  const { navy, violet, acid } = ramps;
+  const { navy, violet } = ramps;
   switch (type) {
     // Thunder: amber hub, yellow ring, blue rim, and V bars
     case "thunder":
@@ -675,13 +671,13 @@ const wheelStyle = (ramps: Ramps, type: string, index: number): WheelStyle => {
         wall: ink[0],
         deep: true,
       };
-    // Demolisher: a white disc with a green center and six bolts in a dark tire
+    // Demolisher: a steel disc with an amber center and six bolts in a dark tire
     case "demolisher":
       return {
-        hub: dim(acid[1], DEMOLISHER_GREEN),
-        disc: chrome[1],
+        hub: hazard[1],
+        disc: steelOf(ramps),
         bolts: flat(ink[0]),
-        ring: chrome[1],
+        ring: chrome[0],
         spoke: flat(ink[0]),
         spokes: 0,
         treadBlocks: 10,
