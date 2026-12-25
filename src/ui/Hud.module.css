@@ -48,6 +48,7 @@
 }
 
 .shield,
+.speedBonus,
 .power {
   margin: 0 0 6px 3px;
   filter: drop-shadow(3px 3px 0 var(--ink-0));
@@ -55,6 +56,10 @@
 
 .shield {
   fill: var(--violet-3);
+}
+
+.speedBonus {
+  fill: var(--cyan-2);
 }
 
 .power {
@@ -88,6 +93,7 @@
   }
 
   .shield,
+  .speedBonus,
   .power {
     order: 1;
   }

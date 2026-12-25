@@ -101,6 +101,16 @@ export interface MoverData {
   phase?: number;
 }
 
+/** A place with one powerup. It always has the same type. */
+export interface PadData {
+  /** A `PowerupKind`. It is a text, because the data comes from JSON. */
+  kind: string;
+  x: number;
+  z: number;
+  /** The height of a powerup in the air, behind a ramp. Without it, the powerup is on the floor. */
+  y?: number;
+}
+
 export interface ArenaData {
   gravityScale: number;
   /** Half of the size along X. Without `halfLength`, the arena is a square. */
@@ -110,8 +120,7 @@ export interface ArenaData {
   ramps: RampData[];
   blocks: BlockData[];
   spawns: SpawnPoint[];
-  /** The powerup pads, on the floor. */
-  pads: { x: number; z: number }[];
+  pads: PadData[];
   /** Half of the size along Z, for a rectangle. */
   halfLength?: number;
   /** A round floor with a valley and a bank. Then `halfSize` is the radius, and the square walls are not made. */

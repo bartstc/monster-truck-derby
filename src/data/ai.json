@@ -78,8 +78,7 @@
   },
   "pickup": {
     "maxDistance": 20,
-    "hpShare": 0.3,
-    "boostShare": 0.3
+    "hpShare": 0.3
   },
   "power": {
     "maxDistance": 15,

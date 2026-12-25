@@ -446,6 +446,7 @@ export class Game {
         banner: this.banner(tick),
         boost: watched.boostMeter,
         shield: Math.ceil(watched.shieldTicks * DT),
+        speedBonus: Math.ceil(watched.speedTicks * DT),
         speed: Math.abs(watched.speed),
         power: this.powerText(watched),
         powerMeter: this.powerMeter(watched),

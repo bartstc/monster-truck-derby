@@ -129,7 +129,7 @@ export class Sim {
     this.obstacles = createArena(this.world, arena);
 
     const rng = { seed };
-    const pads = createPads(arena, rng);
+    const pads = createPads(arena);
     this.prev = {
       tick: 0,
       rng: { ...rng },

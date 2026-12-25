@@ -33,18 +33,21 @@ const engineForce = (
   speed: number,
   boost: boolean,
   slowShare: number,
+  speedShare: number,
   tuning: TruckTuning,
   plow: PlowTuning | undefined
 ): number => {
   const { engine } = tuning;
   const slow = 1 - slowShare;
   const usualTop = boost ? tuning.boost.topSpeed : engine.topSpeed;
-  const forwardTop = (plow?.topSpeed ?? usualTop) * slow;
+  // The force increases with the top speed. Without this, the drag stops the truck below the new top speed.
+  const bonus = throttle > 0 ? 1 + speedShare : 1;
+  const forwardTop = (plow?.topSpeed ?? usualTop) * slow * bonus;
   const top = throttle > 0 ? forwardTop : engine.reverseTopSpeed;
   const share = (speed * Math.sign(throttle)) / top;
   const fade = clamp((1 - share) / engine.fadeShare, 0, 1);
   const factor = plow?.forceFactor ?? (boost ? tuning.boost.forceFactor : 1);
-  return throttle * engine.forcePerRearWheelN * factor * fade * slow;
+  return throttle * engine.forcePerRearWheelN * factor * fade * slow * bonus;
 };
 
 /** Steer, engine, brake and grip. Refer to `specs/005-one-truck/contracts/drive-truck.md`. */
@@ -67,6 +70,7 @@ export const driveTruck = (
           speed,
           state.boostActive,
           state.slowShare,
+          state.speedShare,
           tuning,
           activePlow(truck)
         );
