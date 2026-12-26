@@ -21,6 +21,15 @@ describe("MatchSetup", () => {
     expect(screen.getByRole("button", { name: /^HP\s*2000$/ })).toHaveFocus();
   });
 
+  it("stores the weather", () => {
+    render(<MatchSetup />);
+
+    click(/^Weather/);
+    click("Night");
+
+    expect(useSetupStore.getState().weather).toBe("night");
+  });
+
   it("keeps the page of the trucks open and shows the stats", () => {
     render(<MatchSetup />);
 

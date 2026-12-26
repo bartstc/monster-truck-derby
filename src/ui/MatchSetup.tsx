@@ -6,7 +6,11 @@ import { Button } from "./Button";
 import styles from "./MatchSetup.module.css";
 import { PixelText } from "./PixelText";
 import { type SetupPage, useGarageStore } from "./stores/garage-store";
-import { type Difficulty, useSetupStore } from "./stores/setup-store";
+import {
+  type Difficulty,
+  useSetupStore,
+  type Weather,
+} from "./stores/setup-store";
 
 const MAX_BOTS = 7;
 
@@ -111,6 +115,11 @@ const Options = <T extends string | number>({
 
 const TRUCKS = matchData.trucks.map((t) => ({ value: t.type, label: t.name }));
 const ARENAS = matchData.arenas.map((a) => ({ value: a.id, label: a.name }));
+const WEATHERS: Option<Weather>[] = [
+  { value: "sunny", label: "Sunny" },
+  { value: "rain", label: "Rain" },
+  { value: "night", label: "Night" },
+];
 const BOTS = Array.from({ length: MAX_BOTS }, (_, i) => ({
   value: i + 1,
   label: String(i + 1),
@@ -125,6 +134,7 @@ const HP = matchData.hpChoices.map((hp) => ({ value: hp, label: String(hp) }));
 const PAGES: { page: SetupPage; title: string }[] = [
   { page: "truck", title: "Truck" },
   { page: "arena", title: "Arena" },
+  { page: "weather", title: "Weather" },
   { page: "bots", title: "Bots" },
   { page: "difficulty", title: "Difficulty" },
   { page: "hp", title: "HP" },
@@ -150,6 +160,7 @@ export const MatchSetup = ({ children }: MatchSetupProps) => {
     const values: Record<SetupPage, string> = {
       truck: labelOf(TRUCKS, setup.truckType),
       arena: labelOf(ARENAS, setup.arenaId),
+      weather: labelOf(WEATHERS, setup.weather),
       bots: String(setup.bots),
       difficulty: labelOf(DIFFICULTIES, setup.difficulty),
       hp: String(setup.maxHp),
@@ -219,6 +230,13 @@ export const MatchSetup = ({ children }: MatchSetupProps) => {
         options={ARENAS}
         value={setup.arenaId}
         onChange={close(setup.setArenaId)}
+      />
+    ),
+    weather: (
+      <Options
+        options={WEATHERS}
+        value={setup.weather}
+        onChange={close(setup.setWeather)}
       />
     ),
     bots: (

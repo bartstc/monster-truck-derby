@@ -2,7 +2,6 @@ import GUI from "lil-gui";
 
 import {
   applyWeather,
-  DEFAULT_WEATHER,
   WEATHER_NAMES,
   type WeatherName,
   type WeatherTuning,
@@ -16,6 +15,8 @@ export interface TuningPanelOptions {
   /** One folder for each entry. The panel changes the numbers in place. */
   groups: Record<string, TuningTree>;
   weather: WeatherTuning;
+  /** The weather at the start of the match. */
+  weatherName: WeatherName;
   /** An arena can change the weather. */
   arenaId: string;
   arena: { gravityScale: number };
@@ -45,9 +46,10 @@ const addNumbers = (gui: GUI, tree: TuningTree): void => {
 const addWeather = (
   gui: GUI,
   weather: WeatherTuning,
+  weatherName: WeatherName,
   arenaId: string
 ): void => {
-  const choice = { weather: DEFAULT_WEATHER };
+  const choice = { weather: weatherName };
   const select = gui.add(choice, "weather", [...WEATHER_NAMES]);
   let values = gui.addFolder("weather values").close();
   addNumbers(values, weather);
@@ -69,6 +71,7 @@ export class TuningPanel {
   constructor({
     groups,
     weather,
+    weatherName,
     arenaId,
     arena,
     onRespawn,
@@ -81,7 +84,7 @@ export class TuningPanel {
     this.gui.add(this.readout, "boost", 0, 1).decimals(2).disable().listen();
     this.gui.add({ respawn: onRespawn }, "respawn").name("Respawn");
     this.gui.add({ test: onTestCrash }, "test").name("Near huge hit (F4)");
-    addWeather(this.gui.addFolder("weather"), weather, arenaId);
+    addWeather(this.gui.addFolder("weather"), weather, weatherName, arenaId);
     this.gui.add(arena, "gravityScale", 0, 5);
     for (const [name, tree] of Object.entries(groups)) {
       addNumbers(this.gui.addFolder(name), tree);

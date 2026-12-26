@@ -5,6 +5,9 @@ import matchData from "@/data/match.json";
 
 export type Difficulty = "easy" | "normal" | "hard";
 
+/** The names of `WeatherName` in `src/render/weather.ts`. The UI cannot import the render layer. */
+export type Weather = "sunny" | "rain" | "night";
+
 /** The choices of the menu for the next match. */
 interface SetupStore {
   bots: number;
@@ -13,12 +16,15 @@ interface SetupStore {
   difficulty: Difficulty;
   /** The arena of the next match, an `id` in `arenas` of `match.json`. */
   arenaId: string;
+  /** Only the look of the next match. The sim does not know it. */
+  weather: Weather;
   /** The HP of each truck at the start. */
   maxHp: number;
   setBots: (bots: number) => void;
   setTruckType: (truckType: string) => void;
   setDifficulty: (difficulty: Difficulty) => void;
   setArenaId: (arenaId: string) => void;
+  setWeather: (weather: Weather) => void;
   setMaxHp: (maxHp: number) => void;
 }
 
@@ -40,11 +46,13 @@ export const useSetupStore = create<SetupStore>()(
       truckType: trucks[Math.floor(Math.random() * trucks.length)].type,
       difficulty: "normal",
       arenaId: matchData.arenas[0].id,
+      weather: "sunny",
       maxHp: matchData.defaultHp,
       setBots: (bots) => set({ bots }),
       setTruckType: (truckType) => set({ truckType }),
       setDifficulty: (difficulty) => set({ difficulty }),
       setArenaId: (arenaId) => set({ arenaId }),
+      setWeather: (weather) => set({ weather }),
       setMaxHp: (maxHp) => set({ maxHp }),
     }),
     {

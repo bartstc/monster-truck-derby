@@ -1,4 +1,7 @@
-import { type Collider, type World } from "@dimforge/rapier3d-compat";
+import {
+  type Collider,
+  type World,
+} from "@dimforge/rapier3d-deterministic-compat";
 
 import { DT } from "../constants";
 import {

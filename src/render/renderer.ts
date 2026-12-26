@@ -75,6 +75,7 @@ import { ReflectionPass } from "./passes/reflection-pass";
 import { ScenePass } from "./passes/scene-pass";
 import { UpscalePass } from "./passes/upscale-pass";
 import { type PitFireTuning, PitFires } from "./pit-fires";
+import { type PoseSmoothing } from "./pose-smoothing";
 import { PowerParticles, type PowerParticlesTuning } from "./power-particles";
 import { PowerView } from "./power-view";
 import { PowerupView } from "./powerup-view";
@@ -274,6 +275,9 @@ export class Renderer {
   });
   private readonly upscalePass: UpscalePass;
   private readonly resizeObserver: ResizeObserver;
+
+  /** Only an online match has corrections. */
+  smoothing: PoseSmoothing | null = null;
 
   constructor(
     private readonly container: HTMLElement,
@@ -647,6 +651,7 @@ export class Renderer {
     deltaSeconds: number
   ): void {
     const seconds = (curr.tick - 1 + alpha) * DT;
+    this.smoothing?.update(deltaSeconds);
     for (let i = 0; i < curr.trucks.length; i++) {
       const truck = curr.trucks[i];
       const entry = this.trucks.get(truck.id);
@@ -654,6 +659,7 @@ export class Renderer {
 
       const { view, size, copies } = entry;
       view.update(prev.trucks[i], truck, alpha, curr.tick);
+      this.smoothing?.apply(i, view.object);
       copies?.update(view.hornet?.dashing ?? false, curr.tick);
       this.tracks.update(truck, size, curr.tick);
       if (view.junkburner?.kicking) this.scorch.update(truck, size, curr.tick);

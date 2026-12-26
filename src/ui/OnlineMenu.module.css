@@ -1,0 +1,140 @@
+.page {
+  composes: page from "./MatchSetup.module.css";
+}
+
+.header {
+  composes: header from "./MatchSetup.module.css";
+}
+
+.title {
+  composes: title from "./MatchSetup.module.css";
+}
+
+.value {
+  fill: var(--cyan-2);
+}
+
+.body {
+  composes: body from "./MatchSetup.module.css";
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* The truck switch of the main menu is wider than this panel. */
+.body [role="group"] > button {
+  min-width: 0;
+}
+
+.body [role="group"] > div {
+  flex: 1;
+  width: auto;
+}
+
+.body button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  color: var(--cyan-2);
+  text-transform: uppercase;
+}
+
+.field input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--violet-2);
+  border-radius: 0;
+  background: var(--ink-0);
+  color: var(--chrome-0);
+  /* Safari zooms the page for a smaller text. */
+  font: 16px monospace;
+}
+
+.field input:focus {
+  border-color: var(--magenta-1);
+  outline: none;
+}
+
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.code button {
+  padding: 10px 12px;
+}
+
+.players {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--chrome-0);
+  list-style: none;
+}
+
+.players li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 48px 40px;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--ink-0);
+  font-size: 11px;
+}
+
+.players span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.players li[data-you="true"] .name {
+  color: var(--volt-1);
+}
+
+.state {
+  color: var(--cyan-2);
+  text-align: right;
+}
+
+.rows {
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  composes: row from "./MatchSetup.module.css";
+}
+
+/* Start and Ready stay visible when the lobby is higher than a phone. */
+.go {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+}
+
+.text,
+.error {
+  margin: 0;
+  color: var(--chrome-0);
+}
+
+.error {
+  color: var(--volt-1);
+}

@@ -1,4 +1,4 @@
-import RAPIER, { type World } from "@dimforge/rapier3d-compat";
+import RAPIER, { type World } from "@dimforge/rapier3d-deterministic-compat";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import combatData from "@/data/combat.json";

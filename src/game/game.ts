@@ -12,6 +12,7 @@ import gamepadData from "@/data/gamepad.json";
 import impactSoundData from "@/data/impact-sound.json";
 import keyBindings from "@/data/key-bindings.json";
 import matchData from "@/data/match.json";
+import netData from "@/data/net.json";
 import obstaclesData from "@/data/obstacles.json";
 import pointerData from "@/data/pointers.json";
 import renderData from "@/data/render.json";
@@ -21,10 +22,12 @@ import trapSoundData from "@/data/trap-sound.json";
 import type { DebugTools } from "@/debug/debug-tools";
 import { GamepadInput } from "@/input/gamepad-input";
 import { Keyboard } from "@/input/keyboard";
+import { RollbackSession } from "@/net/rollback-session";
+import { PoseSmoothing } from "@/render/pose-smoothing";
 import { type ArenaScene, Renderer } from "@/render/renderer";
 import { StrikePaint } from "@/render/strike-paint";
 import { TruckPointers } from "@/render/truck-pointers";
-import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
+import { createWeather } from "@/render/weather";
 import { Bots } from "@/sim/ai/bots";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
@@ -44,6 +47,7 @@ import {
 import { type TruckTuning } from "@/sim/vehicle/truck";
 import { useHudStore } from "@/ui/stores/hud-store";
 import { BARREL_FIELDS, MAP_FIELDS, useMapStore } from "@/ui/stores/map-store";
+import { useOnlineStore } from "@/ui/stores/online-store";
 import { usePauseStore } from "@/ui/stores/pause-store";
 import { type ResultRow, useResultsStore } from "@/ui/stores/results-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
@@ -53,6 +57,8 @@ import { useSoundStore } from "@/ui/stores/sound-store";
 import { createArenaScene } from "./arenas";
 import { FixedStepClock } from "./fixed-step-clock";
 import { readMatchParams } from "./match-params";
+import { planOffline, planOnline } from "./match-plan";
+import { getOnlineMatch } from "./online-room";
 import { isLooping, loopSecondsOf, POWER_SOUNDS } from "./power-sounds";
 import { readTouch } from "./read-touch";
 import { getMixer } from "./session-mixer";
@@ -63,25 +69,26 @@ import { markersOf } from "./truck-markers";
 import { TRUCK_TYPES } from "./truck-types";
 import { engineTuningOf, truckSoundsTuningOf } from "./truck-voices";
 
-const PLAYER_ID = 1;
-/** The player has the first spawn, and the bots have the next spawns. */
 const ticks = (seconds: number): number => Math.round(seconds / DT);
 /** The HUD gets new values at 10 Hz. */
 const HUD_TICKS = 6;
 const DEG_PER_RAD = 180 / Math.PI;
 
-const nameOf = (id: EntityId): string =>
-  id === PLAYER_ID ? "You" : `Bot ${id - 1}`;
-
-const createSpectator = (): Spectator =>
-  new Spectator(PLAYER_ID, ticks(matchData.spectateDelaySeconds));
+const createSpectator = (playerId: EntityId): Spectator =>
+  new Spectator(playerId, ticks(matchData.spectateDelaySeconds));
 
 /** Connects the layers and owns the frame loop. */
 export class Game {
+  private readonly params = readMatchParams(window.location.search);
+  /** Null in an offline match. */
+  private readonly online = getOnlineMatch();
+  private readonly plan = this.online
+    ? planOnline(this.online.match.start, this.online.match.slot)
+    : planOffline(this.params);
+  /** The truck of this player. */
+  private readonly localId = this.plan.localId;
   // Copies, because the tuning panel changes them.
-  private readonly scene: ArenaScene = createArenaScene(
-    useSetupStore.getState().arenaId
-  );
+  private readonly scene: ArenaScene = createArenaScene(this.plan.arenaId);
   private readonly arena: ArenaData = this.scene.arena;
   /** The tuning of each truck type, by the name of its file. */
   private readonly truckTunings: Record<string, TruckTuning> =
@@ -92,16 +99,15 @@ export class Game {
   private readonly pointerTuning = structuredClone(pointerData);
   private readonly strikeTuning = structuredClone(strikeData);
   private readonly weather = createWeather(
-    DEFAULT_WEATHER,
-    useSetupStore.getState().arenaId
+    useSetupStore.getState().weather,
+    this.plan.arenaId
   );
   /** The garage sets the type, so it cannot change during a match. */
-  private readonly playerType = useSetupStore.getState().truckType;
+  private readonly playerType = this.plan.types[this.localId - 1];
   private readonly soundTuning = engineTuningOf(this.playerType);
   private readonly impactTuning = structuredClone(impactSoundData);
   private readonly truckSoundsTuning = truckSoundsTuningOf(this.playerType);
   private readonly aiTuning = structuredClone(aiData);
-  private readonly params = readMatchParams(window.location.search);
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
@@ -131,7 +137,7 @@ export class Game {
   private readonly touchTuning = structuredClone(touchData);
   private readonly command: InputCommand = {
     tick: 0,
-    entity: PLAYER_ID,
+    entity: this.localId,
     throttle: 0,
     steer: 0,
     brake: false,
@@ -144,7 +150,7 @@ export class Game {
   private sim: Sim | null = null;
   private bots: Bots | null = null;
   private strikes: StrikeTracker | null = null;
-  private spectator = createSpectator();
+  private spectator = createSpectator(this.localId);
   /** The colors of the trucks on the map and on the arrows, with the same index as the trucks. */
   private markers: readonly number[] = [];
   private readonly forward = { x: 0, y: 0, z: 0 };
@@ -156,6 +162,15 @@ export class Game {
   /** The tick when the match got a winner or a draw, or 0. */
   private endTick = 0;
   private finished = false;
+  /** Runs the sim of an online match. */
+  private session: RollbackSession | null = null;
+  /** The last tick of an online match, or 0. */
+  private stopTick = 0;
+  /** The confirmed events since the last tick, for the spectator of an online match. */
+  private readonly confirmedEvents: Readonly<SimEvent>[] = [];
+  /** The trucks for the spectator of an online match. Only a confirmed elimination changes `hp`, from 1 to 0. */
+  private confirmedTrucks: { id: EntityId; hp: number }[] = [];
+  private notice = "";
   private debugTools: DebugTools | null = null;
   private frameId = 0;
   private lastFrameMs: number | null = null;
@@ -191,12 +206,14 @@ export class Game {
     this.unsubscribePause = usePauseStore.subscribe(({ paused }) => {
       this.keyboard.setEnabled(!paused);
       this.gamepad.release();
+      // An online match continues behind the menu.
+      if (this.online) return;
       this.bus.setPaused(paused);
       this.music.setPaused(paused);
     });
     // The capture phase, because lil-gui stops the key events when its panel has the focus.
     window.addEventListener("keydown", this.onPauseKey, true);
-    window.addEventListener("blur", this.pause);
+    if (!this.online) window.addEventListener("blur", this.pause);
     window.addEventListener("gamepaddisconnected", this.onGamepadLost);
     document.addEventListener("visibilitychange", this.onVisibility);
   }
@@ -254,34 +271,29 @@ export class Game {
   };
 
   private readonly onVisibility = (): void => {
-    if (document.hidden) this.pause();
+    if (this.online) this.online.client.setPresent(!document.hidden);
+    else if (document.hidden) this.pause();
   };
 
   /** Starts a new sim with the current tuning. */
   private async respawn(): Promise<void> {
-    const setup = useSetupStore.getState();
+    const { seed, maxHp, difficulty, types } = this.plan;
     for (const tuning of Object.values(this.truckTunings)) {
-      tuning.maxHp = setup.maxHp;
+      tuning.maxHp = maxHp;
     }
     // AIDEV-NOTE: `?dummies` is a test match. The bots get the `dummySpawns` of `match.json` and never think.
-    const spawns = this.params.dummies
-      ? [this.arena.spawns[0], ...matchData.dummySpawns]
-      : this.arena.spawns.slice(0, setup.bots + 1);
-    // AIDEV-NOTE: The player selects a type. The types of the bots turn with the seed, because there are more
-    // types than spawn points.
-    const { trucks } = matchData;
-    const typeOf = (index: number): string =>
-      index === 0
-        ? setup.truckType
-        : trucks[(index + this.params.seed) % trucks.length].type;
+    const spawns =
+      this.params.dummies && !this.online
+        ? [this.arena.spawns[0], ...matchData.dummySpawns]
+        : this.arena.spawns.slice(0, types.length);
     const sim = await Sim.create({
-      seed: this.params.seed,
+      seed,
       arena: this.arena,
       combat: this.combatTuning,
       startTick: ticks(matchData.countdownSeconds),
       trucks: spawns.map((point, i) => ({
-        type: typeOf(i),
-        tuning: this.truckTunings[typeOf(i)],
+        type: types[i],
+        tuning: this.truckTunings[types[i]],
         point,
       })),
     });
@@ -297,35 +309,57 @@ export class Game {
     this.loadPowerSounds(sim.curr.trucks);
     this.loadTrapSound(sim.curr.trucks.length);
     const ids = sim.curr.trucks.map((t) => t.id);
-    const botIds = ids.filter((id) => id !== PLAYER_ID);
+    const botIds = ids.filter((id) => id !== this.localId);
     this.bots = new Bots(this.aiTuning, this.arena, {
-      seed: this.params.seed,
-      ids: botIds,
-      humanId: PLAYER_ID,
-      difficulty: setup.difficulty,
+      seed,
+      // AIDEV-NOTE: Online, a bot can take each truck, and the session tells it which trucks have a human.
+      ids: this.online ? ids : botIds,
+      humans: this.online ? [] : [this.localId],
+      difficulty,
       truckCount: ids.length,
     });
     this.commands = [this.command, ...this.bots.commands];
+    this.resetMatch();
+    if (this.online) this.startSession(sim, this.bots);
+  }
+
+  /** The start state of all that is not in the sim. */
+  private resetMatch(): void {
+    const { types } = this.plan;
     this.strikes = new StrikeTracker(
       this.strikeTuning,
-      PLAYER_ID,
-      this.truckTunings[typeOf(0)],
-      ids.length
+      this.localId,
+      this.truckTunings[this.playerType],
+      types.length
     );
-    this.spectator = createSpectator();
-    this.renderer.follow(PLAYER_ID);
+    this.spectator = createSpectator(this.localId);
+    this.renderer.follow(this.localId);
     // The store keeps the text of the previous match.
-    useHudStore.setState({ watching: "" });
+    useHudStore.setState({ watching: "", notice: "" });
+    this.notice = "";
     this.strikePaint.clear();
-    this.kos = ids.map(() => 0);
-    this.crushes = ids.map(() => 0);
-    this.damage = ids.map(() => 0);
-    this.eliminatedTick = ids.map(() => 0);
+    this.kos = types.map(() => 0);
+    this.crushes = types.map(() => 0);
+    this.damage = types.map(() => 0);
+    this.eliminatedTick = types.map(() => 0);
+    this.confirmedTrucks = types.map((_, i) => ({ id: i + 1, hp: 1 }));
+    this.confirmedEvents.length = 0;
     this.endTick = 0;
+    this.stopTick = 0;
     this.finished = false;
+    if (this.online) {
+      this.renderer.smoothing = new PoseSmoothing(
+        types.length,
+        netData.smoothSeconds
+      );
+    }
+    const ids = types.map((_, i) => i + 1);
     // The bots first, because the last spawn moves the camera.
-    for (const id of [...botIds, PLAYER_ID]) {
-      const type = typeOf(id - 1);
+    for (const id of [
+      ...ids.filter((id) => id !== this.localId),
+      this.localId,
+    ]) {
+      const type = types[id - 1];
       const {
         body,
         ignite,
@@ -358,7 +392,7 @@ export class Game {
 
   // AIDEV-NOTE: The DEV check must be in the function with the import. If it is not, the build keeps the chunk.
   private async loadDebugTools(): Promise<void> {
-    if (!import.meta.env.DEV) return;
+    if (!import.meta.env.DEV || this.online) return;
     const { DebugTools } = await import("@/debug/debug-tools");
     if (this.disposed) return;
     this.debugTools = new DebugTools(this.renderer, {
@@ -392,7 +426,8 @@ export class Game {
         ai: this.aiTuning,
       },
       weather: this.weather,
-      arenaId: useSetupStore.getState().arenaId,
+      weatherName: useSetupStore.getState().weather,
+      arenaId: this.plan.arenaId,
       arena: this.arena,
       onRespawn: () => {
         this.respawn().catch(console.error);
@@ -403,60 +438,184 @@ export class Game {
     });
   }
 
-  private readonly step = (): void => {
-    if (!this.sim || this.finished) return;
+  private startSession(sim: Sim, bots: Bots): void {
+    if (!this.online) return;
+    const { client, match } = this.online;
+    this.session = new RollbackSession(
+      sim,
+      bots,
+      match.log,
+      match.clock,
+      match.slot,
+      netData,
+      ticks(netData.relay.matchSeconds),
+      {
+        readInput: (out) => {
+          this.readInput();
+          Object.assign(out, this.command);
+        },
+        onInput: (tick, command) => client.setCommand(tick, command),
+        // These two change a lot on the screen, so they wait until they are certain.
+        onEvent: (event, tick) => {
+          if (event.t === "eliminated" || event.t === "pickup") return;
+          this.react(event, tick);
+        },
+        onTick: (tick) => {
+          this.updateSpectator(
+            this.confirmedTrucks,
+            this.confirmedEvents,
+            tick
+          );
+          this.confirmedEvents.length = 0;
+          this.showTick(tick);
+        },
+        onConfirmedEvent: (event, tick) => {
+          this.count(event, tick);
+          this.confirmedEvents.push(event);
+          if (event.t === "eliminated")
+            this.confirmedTrucks[event.e - 1].hp = 0;
+          else if (event.t !== "pickup") return;
+          if (!this.session?.behind) this.react(event, tick);
+        },
+        onEnd: (tick) => {
+          this.stopAt(tick + ticks(matchData.resultsDelaySeconds));
+        },
+        onHash: (tick, hash) => client.setHash(tick, hash),
+        beforeRollback: () => {
+          this.renderer.smoothing?.capture(sim.curr.trucks);
+        },
+        afterRollback: () => {
+          this.renderer.smoothing?.correct(sim.curr.trucks);
+        },
+        onReset: () => this.resetMatch(),
+      }
+    );
+  }
+
+  private stopAt(tick: number): void {
+    this.stopTick = tick;
+    this.session?.stopAt(tick);
+  }
+
+  /** Runs the online match until now. Returns the interpolation factor. */
+  private advanceOnline(nowMs: number): number {
+    const { online, session } = this;
+    if (!online || !session || this.finished) return 1;
+    if (online.resync) {
+      online.resync = false;
+      session.restart();
+    }
+    const alpha = session.update(nowMs, () => performance.now());
+    const lastTick = online.match.log.tick;
+    // The relay stopped before the results, for example at the time limit.
+    if (online.ended && (this.stopTick === 0 || lastTick < this.stopTick)) {
+      this.stopAt(lastTick);
+    }
+    online.client.setPresent(!document.hidden && !session.behind);
+    this.showNotice(session.behind);
+    if (session.finished) {
+      this.finish();
+      online.client.matchDone();
+    }
+    return alpha;
+  }
+
+  /** The state of the connection. The store gets it only when it changes. */
+  private showNotice(behind: boolean): void {
+    if (!this.online) return;
+    const { log, slot } = this.online.match;
+    const humans = log.rows.at(log.tick, log.rows.trucks);
+    let notice = "";
+    if (!useOnlineStore.getState().connected && !this.online.ended) {
+      notice = "NO CONNECTION";
+    } else if (behind) notice = "CATCHING UP";
+    else if (
+      log.tick > 0 &&
+      (humans & (1 << slot)) === 0 &&
+      this.confirmedTrucks[slot].hp > 0
+    ) {
+      notice = "BOT DRIVES";
+    }
+    if (notice === this.notice) return;
+    this.notice = notice;
+    useHudStore.setState({ notice });
+  }
+
+  private readInput(): void {
     this.keyboard.read(this.command);
     this.gamepad.addTo(this.command);
     readTouch(this.command, this.touchTuning);
+  }
+
+  private readonly step = (): void => {
+    if (!this.sim || this.finished) return;
+    this.readInput();
     this.command.tick = this.sim.curr.tick;
     if (!this.params.dummies) this.bots?.think(this.sim.curr, this.sim.events);
     this.sim.step(this.commands);
-    const { tick } = this.sim.curr;
-    // The spectator needs a press, and an analog stick changes its value in each tick.
-    const steer = Math.round(this.command.steer);
-    const { trucks } = this.sim.curr;
-    if (this.spectator.update(trucks, this.sim.events, steer, tick)) {
-      this.renderer.follow(this.spectator.watchedId);
-    }
-    for (const event of this.sim.events) {
+    const { events } = this.sim;
+    const { tick, trucks } = this.sim.curr;
+    this.updateSpectator(trucks, events, tick);
+    for (const event of events) {
       this.count(event, tick);
       this.react(event, tick);
     }
-    this.strike();
-    this.plowEnds();
-    this.ballWarning();
-    this.barrelFuses();
-    this.bladesEnd();
     if (this.endTick === 0 && winnerOf(this.sim.curr) !== 0) {
       this.endTick = tick;
     }
+    this.showTick(tick);
     if (
       this.endTick > 0 &&
       tick >= this.endTick + ticks(matchData.resultsDelaySeconds)
     ) {
       this.finish();
-      return;
-    }
-    if (tick % HUD_TICKS === 0) {
-      const { watchedId } = this.spectator;
-      const watched = trucks[watchedId - 1];
-      useHudStore.setState({
-        hp: watched.hp,
-        maxHp: watched.maxHp,
-        banner: this.banner(tick),
-        boost: watched.boostMeter,
-        shield: Math.ceil(watched.shieldTicks * DT),
-        speedBonus: Math.ceil(watched.speedTicks * DT),
-        speed: Math.abs(watched.speed),
-        power: this.powerText(watched),
-        powerMeter: this.powerMeter(watched),
-        flipped: watched.selfRightPhase === "lying",
-        watching: watchedId === PLAYER_ID ? "" : nameOf(watchedId),
-      });
-      this.writeMap();
-      this.updateMusic(trucks);
     }
   };
+
+  private updateSpectator(
+    trucks: Parameters<Spectator["update"]>[0],
+    events: readonly Readonly<SimEvent>[],
+    tick: number
+  ): void {
+    // The spectator needs a press, and an analog stick changes its value in each tick.
+    const steer = Math.round(this.command.steer);
+    if (this.spectator.update(trucks, events, steer, tick)) {
+      this.renderer.follow(this.spectator.watchedId);
+    }
+  }
+
+  /** The effects that have no event, and the HUD. Call it after each tick. */
+  private showTick(tick: number): void {
+    if (!this.sim) return;
+    this.strike();
+    this.plowEnds();
+    this.ballWarning();
+    this.barrelFuses();
+    this.bladesEnd();
+    if (tick % HUD_TICKS !== 0) return;
+    const { trucks } = this.sim.curr;
+    const { watchedId } = this.spectator;
+    const watched = trucks[watchedId - 1];
+    useHudStore.setState({
+      hp: watched.hp,
+      maxHp: watched.maxHp,
+      banner: this.banner(tick),
+      boost: watched.boostMeter,
+      shield: Math.ceil(watched.shieldTicks * DT),
+      speedBonus: Math.ceil(watched.speedTicks * DT),
+      speed: Math.abs(watched.speed),
+      power: this.powerText(watched),
+      powerMeter: this.powerMeter(watched),
+      flipped: watched.selfRightPhase === "lying",
+      watching: watchedId === this.localId ? "" : this.nameOf(watchedId),
+    });
+    this.writeMap();
+    this.updateMusic(trucks);
+  }
+
+  private nameOf(id: EntityId): string {
+    return this.plan.names[id - 1];
+  }
 
   /** The music follows the match, but it never changes the match. */
   private updateMusic(trucks: readonly Readonly<TruckState>[]): void {
@@ -464,7 +623,8 @@ export class Game {
     for (const truck of trucks) if (truck.hp > 0) alive += 1;
     this.musicState.alive = alive;
     this.musicState.startCount = trucks.length;
-    this.musicState.health = trucks[0].hp / trucks[0].maxHp;
+    const local = trucks[this.localId - 1];
+    this.musicState.health = local.hp / local.maxHp;
     this.music.update(this.musicState);
   }
 
@@ -545,7 +705,7 @@ export class Game {
     const rows: ResultRow[] = this.sim.curr.trucks
       .map((truck, i) => ({
         id: truck.id,
-        name: nameOf(truck.id),
+        name: this.nameOf(truck.id),
         place: 0,
         kos: this.kos[i],
         crushes: this.crushes[i],
@@ -558,8 +718,8 @@ export class Game {
       )
       .map((row, i) => ({ ...row, place: i + 1 }));
     useResultsStore.setState({
-      winner: winner > 0 ? nameOf(winner) : "",
-      playerWon: winner === PLAYER_ID,
+      winner: winner > 0 ? this.nameOf(winner) : "",
+      playerWon: winner === this.localId,
       rows,
     });
     useScreenStore.getState().goTo("results");
@@ -587,7 +747,7 @@ export class Game {
       const power = powerOf(tuning);
       if (!power) continue;
       const recipe = POWER_SOUNDS[power].recipe(loopSecondsOf(tuning));
-      if (truck.id === PLAYER_ID && this.playerLoop?.type !== truck.type) {
+      if (truck.id === this.localId && this.playerLoop?.type !== truck.type) {
         this.playerLoop?.sound.dispose();
         const takes = { ...recipe.takes, strike: 0 };
         const sound = new PowerSound(context, input, { ...recipe, takes });
@@ -661,7 +821,7 @@ export class Game {
     const spec = POWER_SOUNDS[event.power];
     if (!sound) return;
     const distance = this.watchedDistance(event.pos);
-    const own = event.e === PLAYER_ID;
+    const own = event.e === this.localId;
     if (own && spec.strikeEndsLoop) this.playerLoop?.sound.stop();
     sound.strike(distance, muted);
     if (!own && distance > event.radius) return;
@@ -759,7 +919,7 @@ export class Game {
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
     this.renderer.ballHit(a, b, pos, Math.max(dmg, largeHitDamage), tick);
     this.strikeSounds.wreckingBall?.strike(this.watchedDistance(pos), muted);
-    if (a !== PLAYER_ID && b !== PLAYER_ID) return;
+    if (a !== this.localId && b !== this.localId) return;
     const { duck } = POWER_SOUNDS.wreckingBall;
     this.engineSound.duck(duck.db, duck.seconds);
     this.impact(0.2);
@@ -772,7 +932,7 @@ export class Game {
     pos,
     radius,
   }: Readonly<Extract<SimEvent, { t: "power" }>>): void {
-    if (e !== PLAYER_ID && this.watchedDistance(pos) > radius) return;
+    if (e !== this.localId && this.watchedDistance(pos) > radius) return;
     this.impact(1);
     this.hitstopUntilMs = this.nowMs + this.cameraTuning.hitstopSeconds * 1000;
   }
@@ -798,7 +958,7 @@ export class Game {
     if (!breaksIce(cryo, a, this.sim.prev.trucks[b - 1], dmg)) return;
     this.renderer.shatter(a, pos, tick);
     this.strikeSounds.cryo?.extra(distance, muted);
-    if (a !== PLAYER_ID && b !== PLAYER_ID) return;
+    if (a !== this.localId && b !== this.localId) return;
     const { duck } = POWER_SOUNDS.cryo;
     this.engineSound.duck(duck.db, duck.seconds);
   }
@@ -806,7 +966,7 @@ export class Game {
   /** Effects and sounds. Only presentation: nothing here changes the sim. */
   private react(event: Readonly<SimEvent>, tick: number): void {
     const { muted } = useSoundStore.getState();
-    if (event.t === "landed" && event.e === PLAYER_ID) {
+    if (event.t === "landed" && event.e === this.localId) {
       this.truckSounds.land(event.fallSpeed, muted);
       const { minFallSpeed, fullFallSpeed } = this.gamepadTuning.vibration;
       this.gamepad.rumble(
@@ -826,13 +986,13 @@ export class Game {
       if (pos) this.truckSounds.destroyed(this.watchedDistance(pos), muted);
     }
     if (event.t === "wallHit") {
-      if (event.e === PLAYER_ID) this.truckSounds.contact(event.impulse);
+      if (event.e === this.localId) this.truckSounds.contact(event.impulse);
       const distance = this.watchedDistance(event.pos);
       this.impactSound.wallHit(-1 - event.e, event.impulse, distance, muted);
       // Only the crusher gives a truck this much damage without another truck.
       if (event.dmg >= this.cameraTuning.largeHitDamage) {
         this.renderer.hit(event.pos, event.dmg, tick);
-        if (event.e === PLAYER_ID) this.impact(1);
+        if (event.e === this.localId) this.impact(1);
       }
     }
     if (event.t === "explosion") this.explosion(event, muted, tick);
@@ -843,7 +1003,7 @@ export class Game {
       this.trapSound?.hit(event.trap, distance, muted);
       if (event.trap === "spikes") {
         this.renderer.hit(event.pos, event.dmg, tick);
-        if (event.e === PLAYER_ID) this.impact(1);
+        if (event.e === this.localId) this.impact(1);
       }
     }
     if (event.t === "powerHit") {
@@ -864,9 +1024,9 @@ export class Game {
     this.music.hit(distance);
     this.spikesHit(event.b, distance, muted);
     if (!event.crush) this.shatter(event, distance, muted, tick);
-    if (event.a === PLAYER_ID) this.cryoPunch(event.dmg);
+    if (event.a === this.localId) this.cryoPunch(event.dmg);
     const { largeHitDamage, hitstopSeconds } = this.cameraTuning;
-    const player = event.a === PLAYER_ID || event.b === PLAYER_ID;
+    const player = event.a === this.localId || event.b === this.localId;
     if (player) {
       this.truckSounds.contact(event.impulse);
       const { fullHitDamage } = this.gamepadTuning.vibration;
@@ -889,7 +1049,7 @@ export class Game {
     const { id, stars } = strike;
     this.strikePaint.show(this.strikeTuning.strikes[id], stars, curr.tick);
     // A cut is small and occurs often, so it has no shake and no hitstop (D093).
-    const { blades } = this.truckTunings[curr.trucks[PLAYER_ID - 1].type];
+    const { blades } = this.truckTunings[curr.trucks[this.localId - 1].type];
     if (id === "powerHit" && blades) return;
     const { shakePx, hitStopFrames } = this.strikeTuning.callout[stars];
     this.renderer.shake(shakePx);
@@ -910,17 +1070,19 @@ export class Game {
     this.nowMs = nowMs;
     // AIDEV-NOTE: A pause makes no sim step, so it cannot change the match. The drawing continues for a resize.
     const { paused } = usePauseStore.getState();
-    const deltaSeconds = paused
+    const still = paused && !this.online;
+    const deltaSeconds = still
       ? 0
       : (nowMs - (this.lastFrameMs ?? nowMs)) / 1000;
     this.lastFrameMs = nowMs;
     if (!paused) this.gamepad.poll();
-    const alpha = paused
-      ? this.clock.hold()
-      : this.clock.advance(nowMs, this.step);
+    let alpha: number;
+    if (this.online) alpha = this.advanceOnline(nowMs);
+    else if (paused) alpha = this.clock.hold();
+    else alpha = this.clock.advance(nowMs, this.step);
     this.debugTools?.update(this.sim);
-    const [prevTruck] = this.sim.prev.trucks;
-    const [truck] = this.sim.curr.trucks;
+    const prevTruck = this.sim.prev.trucks[this.localId - 1];
+    const truck = this.sim.curr.trucks[this.localId - 1];
     const { muted } = useSoundStore.getState();
     const silent = muted || truck.hp === 0;
     this.engineSound.update(prevTruck, truck, this.command.throttle, silent);

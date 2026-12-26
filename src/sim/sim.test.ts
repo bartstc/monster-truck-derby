@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import aiData from "@/data/ai.json";
 import junkyard from "@/data/arenas/junkyard.json";
 import combatData from "@/data/combat.json";
 import truckData from "@/data/trucks/junkburner.json";
@@ -11,6 +12,8 @@ import {
   seconds,
 } from "@/test-lib/run-sim";
 
+import { Bots } from "./ai/bots";
+import { hashBytes } from "./serialize/hash-bytes";
 import { Sim } from "./sim";
 
 const RAMP = {
@@ -205,5 +208,44 @@ describe("save and restore", () => {
     expect(hashMaterial(restored)).toEqual(hashMaterial(original));
     original.dispose();
     restored.dispose();
+  }, 30_000);
+
+  it("a sim and its bots go back in place and continue with the same hashes", async () => {
+    const { botMatchOptions } = await import("@/test-lib/determinism");
+    const options = botMatchOptions(3);
+    const ids = options.trucks.map((_, i) => i + 1);
+    const sim = await Sim.create(options);
+    const bots = new Bots(aiData, options.arena, {
+      seed: 3,
+      ids,
+      humans: [],
+      difficulty: "normal",
+      truckCount: ids.length,
+    });
+    const run = (count: number) => {
+      for (let i = 0; i < count; i++) {
+        bots.think(sim.curr, sim.events);
+        sim.step(bots.commands);
+      }
+      // The events are not in the bytes, so the bots read them before the save.
+      bots.think(sim.curr, sim.events);
+      return [sim.hashOf(sim.save()), hashBytes(bots.save())];
+    };
+
+    for (const count of [13, 200, 31, 170, 59]) {
+      run(count);
+      const saved = sim.save();
+      const savedBots = bots.save();
+      const continueRun = () => {
+        sim.step(bots.commands);
+        return run(40);
+      };
+      const first = continueRun();
+      sim.restore(saved);
+      bots.restore(savedBots);
+
+      expect(continueRun()).toEqual(first);
+    }
+    sim.dispose();
   }, 30_000);
 });

@@ -116,7 +116,7 @@ export const runBotMatch = async (
   const bots = new Bots(aiData, junkyard, {
     seed,
     ids: sim.curr.trucks.map((t) => t.id),
-    humanId: 0,
+    humans: [],
     difficulty: "normal",
     truckCount: count,
   });

@@ -3,7 +3,7 @@ import RAPIER, {
   type DynamicRayCastVehicleController,
   type RigidBody,
   type World,
-} from "@dimforge/rapier3d-compat";
+} from "@dimforge/rapier3d-deterministic-compat";
 
 import { type SpawnPoint } from "../arena";
 import { NO_CONTACT_GROUPS, TRUCK_GROUPS } from "../collision-groups";
@@ -311,7 +311,11 @@ export interface Truck {
   readonly vehicle: DynamicRayCastVehicleController;
   /** The entry in the current `SimState`. */
   readonly state: TruckState;
+  /** The wheel turns before the last restore, in rad. A new controller starts at 0. */
+  readonly spinOffsets: readonly number[];
 }
+
+export const NO_SPIN: readonly number[] = [0, 0, 0, 0];
 
 export const WHEEL_COUNT = 4;
 export const isFrontWheel = (index: number): boolean => index < 2;
@@ -501,7 +505,7 @@ export const createTruck = (
 
   const vehicle = createVehicle(world, body, tuning);
 
-  return { tuning, body, vehicle, state };
+  return { tuning, body, vehicle, state, spinOffsets: NO_SPIN };
 };
 
 /** Changes the mass of the truck to `massKg` multiplied by `factor`. The center of mass stays. */
@@ -517,7 +521,12 @@ export const setMassFactor = (
 };
 
 /** Copies the result of the physics step to the state. */
-export const readTruck = ({ body, vehicle, state }: Truck): void => {
+export const readTruck = ({
+  body,
+  vehicle,
+  state,
+  spinOffsets,
+}: Truck): void => {
   body.translation(state.pos);
   body.rotation(state.rot);
   body.linvel(state.vel);
@@ -531,7 +540,7 @@ export const readTruck = ({ body, vehicle, state }: Truck): void => {
     wheel.suspensionLength =
       vehicle.wheelSuspensionLength(i) ?? wheel.suspensionLength;
     wheel.steerRad = vehicle.wheelSteering(i) ?? 0;
-    wheel.spinRad = vehicle.wheelRotation(i) ?? 0;
+    wheel.spinRad = spinOffsets[i] + (vehicle.wheelRotation(i) ?? 0);
   }
 };
 

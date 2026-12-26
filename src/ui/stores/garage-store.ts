@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 export type SetupPage =
-  "truck" | "arena" | "bots" | "difficulty" | "hp" | "sound";
+  "truck" | "arena" | "weather" | "bots" | "difficulty" | "hp" | "sound";
 
 interface GarageStore {
   /** The page had its first input. The title screen shows only before it. */

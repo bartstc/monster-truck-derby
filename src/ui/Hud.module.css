@@ -25,6 +25,15 @@
   transform: translateX(-50%);
 }
 
+.notice {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  fill: var(--volt-1);
+  filter: drop-shadow(3px 3px 0 var(--ink-0));
+  transform: translateX(-50%);
+}
+
 /* The bars and the texts share one grid of 3 px cells. The texts are above the bars, so the bars never move. */
 .gauges {
   position: absolute;

@@ -1,0 +1,29 @@
+{
+  "maxPlayers": 8,
+  "minPlayers": 2,
+  "arenas": ["junkyard", "parking"],
+  "nameLength": 12,
+  "windowTicks": 12,
+  "inputDelayTicks": 2,
+  "inputEveryTicks": 2,
+  "marginTicks": 2,
+  "snapshotTicks": 3,
+  "hashEveryTicks": 60,
+  "heartbeatMs": 1000,
+  "clockSamples": 8,
+  "maxClockSpeedChange": 0.1,
+  "catchUpFrameMs": 30,
+  "smoothSeconds": 0.12,
+  "eventToleranceTicks": 12,
+  "relay": {
+    "batchMs": 33,
+    "loadMs": 3000,
+    "matchSeconds": 360,
+    "endGraceSeconds": 5,
+    "lostSeconds": 10,
+    "idleSeconds": 20,
+    "lobbyIdleSeconds": 600,
+    "maxMessageBytes": 1024,
+    "maxMessagesPerSecond": 70
+  }
+}

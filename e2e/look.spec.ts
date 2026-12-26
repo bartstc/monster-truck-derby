@@ -2,7 +2,7 @@ import neonNight from "../src/data/palettes/neon-night.json" with { type: "json"
 
 import { expect, test } from "./fixtures";
 
-for (const weather of ["sunny", "rain"]) {
+for (const weather of ["sunny", "rain", "night"]) {
   test(`draws the weather "${weather}" only with colors of the palette`, async ({
     page,
     menuPage,

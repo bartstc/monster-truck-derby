@@ -5,8 +5,9 @@ import styles from "./PauseMenu.module.css";
 
 interface PauseMenuProps {
   onResume: () => void;
-  onRestart: () => void;
   onQuit: () => void;
+  /** An online match has no restart, and it does not stop. */
+  onRestart?: () => void;
   /** The settings, between Restart and Quit. */
   children?: ReactNode;
 }
@@ -32,9 +33,9 @@ export const PauseMenu = ({
       tabIndex={-1}
       className={styles.menu}
     >
-      <h2 className={styles.title}>{"Pause"}</h2>
+      <h2 className={styles.title}>{onRestart ? "Pause" : "Menu"}</h2>
       <Button label="Resume" onClick={onResume} />
-      <Button label="Restart" onClick={onRestart} />
+      {onRestart && <Button label="Restart" onClick={onRestart} />}
       {children}
       <Button label="Quit to garage" onClick={onQuit} />
     </div>

@@ -5,7 +5,7 @@ points from design reasoning, not from measurement. Expect changes in the playte
 
 ## Decision: Rapier
 
-We use `@dimforge/rapier3d-compat` and not cannon-es. Rapier documents that its WASM build is deterministic across
+We use `@dimforge/rapier3d-deterministic-compat` and not cannon-es. Rapier documents that its WASM build is deterministic across
 platforms, and `world.takeSnapshot()` serializes the world. Multiplayer needs both. Rapier also has a vehicle
 controller and full support for triangle meshes.
 
@@ -221,5 +221,4 @@ Ragdolls (stick figures of 6–10 points) are in `src/render/fx/`, not in the si
 
 ## Open Questions
 
-- It is not verified that a vehicle controller continues after `World.restoreSnapshot()`. It is probably necessary to
-  create it again on the restored chassis. Phase 6 tests this.
+None at this time.

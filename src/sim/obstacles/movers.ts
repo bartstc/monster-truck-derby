@@ -1,4 +1,4 @@
-import { type RigidBody } from "@dimforge/rapier3d-compat";
+import { type RigidBody } from "@dimforge/rapier3d-deterministic-compat";
 
 import obstacles from "@/data/obstacles.json";
 import { roundFloorHeight } from "@/lib/round-arena";

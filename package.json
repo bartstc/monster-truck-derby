@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "relay": "node server/relay/start.mjs",
+    "relay:cloudflare": "pnpm dlx wrangler@4 dev --config server/relay/wrangler.jsonc",
+    "relay:deploy": "pnpm dlx wrangler@4 deploy --config server/relay/wrangler.jsonc",
     "test": "vitest",
     "test:unit": "vitest --project=unit --project=ui",
     "test:visual": "playwright test --project=visual",
@@ -31,7 +34,7 @@
     "usage:week": "npx -y ccusage@latest daily --since $(date -d '6 days ago' +%Y%m%d)"
   },
   "dependencies": {
-    "@dimforge/rapier3d-compat": "0.21.0",
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "lil-gui": "0.21.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -50,6 +53,7 @@
     "@types/react-dom": "19.2.3",
     "@types/stats.js": "0.17.4",
     "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
     "@vitejs/plugin-react": "6.0.4",
     "@vitest/coverage-istanbul": "4.1.10",
     "@vitest/eslint-plugin": "1.6.24",
@@ -73,7 +77,8 @@
     "typescript-eslint": "8.65.0",
     "vite": "8.1.5",
     "vite-plugin-checker": "0.14.5",
-    "vitest": "4.1.10"
+    "vitest": "4.1.10",
+    "ws": "8.21.1"
   },
   "browserslist": {
     "production": [

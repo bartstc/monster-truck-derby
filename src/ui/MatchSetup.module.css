@@ -144,7 +144,14 @@
   }
 
   .list {
+    /* The center of the space between the sound button and Start. */
+    top: calc(50% - 62px);
     width: calc(230px * var(--zoom));
+  }
+
+  .row {
+    /* All 8 rows have place above Start, also in the smallest window of this menu (600px). */
+    min-height: min(36px, calc((100vh - 284px) / 10));
   }
 
   .page {
@@ -156,6 +163,14 @@
   .list,
   .page {
     right: 48px;
+  }
+
+  .list {
+    top: calc(50% - 75px);
+  }
+
+  .row {
+    min-height: 36px;
   }
 }
 
@@ -175,7 +190,7 @@
 
   .row {
     /* The list ends above Start, also when the canvas has its smallest height (270px). */
-    min-height: min(34px, calc((50dvh + 50px) / 7));
+    min-height: min(34px, calc((50dvh + 46px) / 8));
     padding: 0 10px;
     font-size: 10px;
   }

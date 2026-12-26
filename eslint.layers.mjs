@@ -11,12 +11,13 @@ const layers = {
   lib: ["types"],
   data: ["lib", "types"],
   sim: shared,
+  net: ["sim", ...shared],
   input: ["sim", ...shared],
   render: ["sim", ...shared],
   audio: ["sim", ...shared],
   ui: shared,
   debug: ["sim", "render", ...shared],
-  game: ["sim", "input", "render", "audio", "ui", "debug", ...shared],
+  game: ["sim", "net", "input", "render", "audio", "ui", "debug", ...shared],
   app: ["game", "ui", ...shared],
 };
 
@@ -36,7 +37,7 @@ const testFiles = ["src/**/*.test.{ts,tsx}", "src/test-lib/**"];
 
 const libraryOwners = {
   three: ["render", "debug"],
-  "@dimforge/rapier3d-compat": ["sim"],
+  "@dimforge/rapier3d-deterministic-compat": ["sim"],
   react: ["app", "ui"],
   "react-dom": ["app", "ui"],
   zustand: ["ui"],

@@ -48,6 +48,7 @@ export default defineConfig(
       "**/dist",
       "**/reports/**",
       "**/coverage/**",
+      "**/.wrangler/**",
       "specs/**",
       "scripts/render-nitro-layers.mjs",
     ],
@@ -233,8 +234,8 @@ export default defineConfig(
   },
   {
     // AIDEV-NOTE: Tooling (Vite/Vitest/Playwright configs) requires
-    // default exports; everything else uses named exports.
-    files: ["**/*.config.ts"],
+    // default exports; everything else uses named exports. A Cloudflare Worker also requires one.
+    files: ["**/*.config.ts", "server/relay/worker.ts"],
     rules: { "import-x/no-default-export": "off" },
   },
   {
@@ -247,6 +248,7 @@ export default defineConfig(
       "@typescript-eslint/no-unsafe-member-access": "off",
       "@typescript-eslint/no-unsafe-spread": "off",
       "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
     },
   },
   {

@@ -39,7 +39,8 @@
     "eslint.config.mjs",
     "eslint.layers.mjs",
     "e2e/**/*",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "server/**/*"
   ],
   "references": [
     {

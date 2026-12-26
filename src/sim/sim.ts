@@ -1,4 +1,7 @@
-import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
+import RAPIER, {
+  type Collider,
+  type World,
+} from "@dimforge/rapier3d-deterministic-compat";
 
 import { type ArenaData, createArena } from "./arena";
 import { WHEEL_RAY_GROUPS } from "./collision-groups";
@@ -46,6 +49,7 @@ import {
   deserializeGameState,
   serializeGameState,
 } from "./serialize/game-state";
+import { hashBytes } from "./serialize/hash-bytes";
 import { fromInt8, toInt8 } from "./serialize/quantize";
 import { type InputCommand, type SimEvent, type SimState } from "./types";
 import { applyAssists } from "./vehicle/assists";
@@ -58,6 +62,7 @@ import {
   readTruck,
   type Truck,
   type TruckSpawn,
+  WHEEL_COUNT,
 } from "./vehicle/truck";
 
 const GRAVITY = -9.81;
@@ -110,7 +115,7 @@ export class Sim {
   static async create(options: SimOptions, saved?: Uint8Array): Promise<Sim> {
     await initRapier();
     const sim = new Sim(options);
-    if (saved) sim.load(saved);
+    if (saved) sim.restore(saved);
     return sim;
   }
 
@@ -270,17 +275,36 @@ export class Sim {
   }
 
   /**
-   * The physics world and the match state as bytes. Not the internal state of the vehicle controllers: Rapier has no
-   * setter for the last suspension length. A restored match can differ a little in the first ticks.
+   * The physics world, the match state and the wheel turns as bytes. A restored match continues exactly.
+   * AIDEV-NOTE: The wheel turns are the last `spinBytes`. They are only for the picture, and a restore changes their
+   * rounding, so a hash must not include them (`hashOf`).
    */
   save(): Uint8Array {
     const world = this.world.takeSnapshot();
     const game = serializeGameState(this.curr);
-    const out = new Uint8Array(4 + world.length + game.length);
-    new DataView(out.buffer).setUint32(0, world.length);
+    const spinStart = 4 + world.length + game.length;
+    const out = new Uint8Array(spinStart + this.spinBytes);
+    const view = new DataView(out.buffer);
+    view.setUint32(0, world.length);
     out.set(world, 4);
     out.set(game, 4 + world.length);
+    let at = spinStart;
+    for (const { wheels } of this.curr.trucks) {
+      for (const { spinRad } of wheels) {
+        view.setFloat64(at, spinRad);
+        at += 8;
+      }
+    }
     return out;
+  }
+
+  /** A hash of the bytes from `save()`, without the wheel turns. Two browsers compare it. */
+  hashOf(saved: Uint8Array): number {
+    return hashBytes(saved.subarray(0, saved.length - this.spinBytes));
+  }
+
+  private get spinBytes(): number {
+    return this.trucks.length * WHEEL_COUNT * 8;
   }
 
   /** The complete physics world as bytes, for the golden hash. */
@@ -331,23 +355,29 @@ export class Sim {
     copyBarrels(this.curr.barrels, this.prev.barrels);
   }
 
-  /** Replaces the world with the saved one, builds the vehicle controllers again and loads the match state. */
-  private load(saved: Uint8Array): void {
-    const worldLength = new DataView(saved.buffer, saved.byteOffset).getUint32(
-      0
-    );
+  /**
+   * Continues from the bytes of `save()`. The bytes must come from a sim with the same `SimOptions`. The world is a new
+   * one, so the vehicle controllers are new too.
+   */
+  restore(saved: Uint8Array): void {
+    const view = new DataView(saved.buffer, saved.byteOffset, saved.length);
+    const worldLength = view.getUint32(0);
+    const spinStart = saved.length - this.spinBytes;
     const restored = RAPIER.World.restoreSnapshot(
       saved.subarray(4, 4 + worldLength)
     );
     // The bodies and colliders keep their handles, because the new sim made them in the same order.
     this.obstacles = this.obstacles.map((c) => restored.getCollider(c.handle));
-    this.trucks = this.trucks.map(({ tuning, body, state }) => {
+    this.trucks = this.trucks.map(({ tuning, body, state }, i) => {
       const restoredBody = restored.getRigidBody(body.handle);
       return {
         tuning,
         body: restoredBody,
         vehicle: createVehicle(restored, restoredBody, tuning),
         state,
+        spinOffsets: state.wheels.map((_, wheel) =>
+          view.getFloat64(spinStart + (i * WHEEL_COUNT + wheel) * 8)
+        ),
       };
     });
     this.movables = this.movables.map(({ tuning, body, state }) => ({
@@ -361,7 +391,11 @@ export class Sim {
     }));
     this.world.free();
     this.world = restored;
-    deserializeGameState(saved.subarray(4 + worldLength), this.curr);
+    deserializeGameState(saved.subarray(4 + worldLength, spinStart), this.curr);
+    for (const { state, spinOffsets } of this.trucks) {
+      state.wheels.forEach((wheel, i) => (wheel.spinRad = spinOffsets[i]));
+    }
+    this.events.length = 0;
     this.copyToPrev();
   }
 }

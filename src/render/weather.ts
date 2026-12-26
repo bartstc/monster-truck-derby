@@ -1,4 +1,5 @@
 import overrides from "@/data/weather/arena-overrides.json";
+import night from "@/data/weather/night.json";
 import rain from "@/data/weather/rain.json";
 import sunny from "@/data/weather/sunny.json";
 
@@ -20,9 +21,13 @@ export type WeatherTuning = Pick<
   | "groundLight"
 >;
 
-export type WeatherName = "sunny" | "rain";
+export type WeatherName = "sunny" | "rain" | "night";
 
-const WEATHERS: Record<WeatherName, WeatherTuning> = { sunny, rain };
+const WEATHERS: Record<WeatherName, WeatherTuning> = {
+  sunny,
+  rain,
+  night,
+};
 
 type WeatherChange = {
   [Group in keyof WeatherTuning]?: Partial<WeatherTuning[Group]>;
@@ -31,8 +36,7 @@ type WeatherChange = {
 /** What an arena changes in a weather. The key is the id of the arena. */
 const OVERRIDES: Record<string, Record<WeatherName, WeatherChange>> = overrides;
 
-export const WEATHER_NAMES: readonly WeatherName[] = ["sunny", "rain"];
-export const DEFAULT_WEATHER: WeatherName = "sunny";
+export const WEATHER_NAMES: readonly WeatherName[] = ["sunny", "rain", "night"];
 
 /** A copy that you can change. */
 export const createWeather = (

@@ -5,9 +5,11 @@ import { useResultsStore } from "./stores/results-store";
 interface ResultsProps {
   onRematch: () => void;
   onMenu: () => void;
+  /** Online, the next match starts from the room. */
+  online?: boolean;
 }
 
-export const Results = ({ onRematch, onMenu }: ResultsProps) => {
+export const Results = ({ online, onRematch, onMenu }: ResultsProps) => {
   const { winner, playerWon, rows } = useResultsStore();
   const title = playerWon ? "You win!" : winner ? `${winner} wins` : "Draw";
 
@@ -37,7 +39,10 @@ export const Results = ({ onRematch, onMenu }: ResultsProps) => {
         </tbody>
       </table>
       <div className={styles.buttons}>
-        <Button label="Rematch" onClick={onRematch} />
+        <Button
+          label={online ? "Back to room" : "Rematch"}
+          onClick={onRematch}
+        />
         <Button label="Menu" onClick={onMenu} />
       </div>
     </main>

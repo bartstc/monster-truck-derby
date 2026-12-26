@@ -27,7 +27,9 @@ The memory and the timers are part of the serialized sim state. Angles use `src/
 ## Implementation
 
 `Bots` in `src/sim/ai/bots.ts` drives all bots (D049). `game/` calls `bots.think(sim.curr, sim.events)` before each
-`sim.step()`. The current code differs from the plan above:
+`sim.step()`. Online, `think` runs directly after each step, so that a rollback needs no old events (D122).
+`setHuman` changes a truck between player and bot at any tick. `save()` and `restore()` keep the full memory of the bots.
+The current code differs from the plan above:
 
 - The wall probes test points against the walls, the blocks and the crusher of the arena data. They do not use ray casts.
   Blocks below 0.3 m do not count. A block below the bot itself does not count, so that it can leave a deck.

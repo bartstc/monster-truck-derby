@@ -1,0 +1,20 @@
+{
+  // The relay on Cloudflare. Use only the Free plan, and add no payment card (D120).
+  "name": "monster-truck-derby-relay",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  // For each internet address: requests to create or join a room.
+  "ratelimits": [
+    {
+      "name": "LIMITER",
+      "namespace_id": "1",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+  // The Free plan permits only Durable Objects with SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+}

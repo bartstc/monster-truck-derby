@@ -22,6 +22,8 @@ interface HudStore {
   flipped: boolean;
   /** The name of the truck that an eliminated player watches, or an empty text. */
   watching: string;
+  /** The state of the connection of an online match, or an empty text. */
+  notice: string;
 }
 
 export const useHudStore = create<HudStore>(() => ({
@@ -36,4 +38,5 @@ export const useHudStore = create<HudStore>(() => ({
   powerMeter: -1,
   flipped: false,
   watching: "",
+  notice: "",
 }));

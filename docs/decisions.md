@@ -1690,3 +1690,99 @@ Bots almost never have a shield, and in Junkyard and Parking they get a repair o
 **Rejected:** a repair in the center of Stadium, because the sweeper pushes most trucks away from it. Random types, and a nitro refill as the speed powerup.
 
 **Look at it again when:** the dev plays the arenas, or the bots learn to aim a jump.
+
+## D117 — The player selects the weather, and the third weather is a clear night
+
+2026-12-25 · Accepted
+
+**Why:** the menu had no weather, so each match was sunny. The dev selected the night from four ideas.
+
+- The setup list has a "Weather" row: Sunny (the default), Rain and Night. The browser does not keep the choice after a reload.
+- The night is dry and dark. Lamps, light shafts and the light of the trucks are stronger. It needed only a data file, and Stadium and
+  Parking have their own darker values in `arena-overrides.json`.
+- The weather changes only the look, not the grip, the bots or the hashes.
+
+**Rejected:** fog, because it hides trucks from the player but not from the bots. A dust storm and snow, because they need new effects.
+
+**Look at it again when:** the dev plays the night, or wants a weather that changes the grip.
+
+## D118 — Demolisher has a growling engine
+
+2026-12-25 · Proposed
+
+**Why:** the dev found the sound of Demolisher strange and wants an aggressive growl. The old engine ("Old crane, calm idle") had 78% of
+its energy below 80 Hz, and the rest was mostly clatter.
+
+- "Growling wrecker" is an odd-fire V6 from 650 to 3600 rpm with the full `growl`, more bark and dirt, little clatter, and no pump.
+- The trim gives it the same loudness as the other engines. The nitro did not change.
+- This changes the engine of Demolisher in D100. The old versions are still in the truck voice bench.
+
+**Look at it again when:** the dev hears it, or it is too similar to Mammoth, which also has the full `growl`.
+
+## D119 — Online play is a relay with rollback
+
+2026-12-25 · Accepted
+
+**Why:** the sim is deterministic, so the browsers need only the same commands. A server without physics is small and free.
+
+- Each browser runs the full sim, predicts the others for 12 ticks at most, and corrects a wrong prediction with a rollback.
+- The relay owns the clock and the confirmed commands. The new layer `src/net/` has the rules, and only `game/` imports it.
+- A player who returns gets the confirmed commands and calculates them again. The plan was a state from another player, but
+  this way is simpler, and no player must trust another one.
+
+**Cost:** a cheater can see the full state. Each snapshot online allocates approximately 370 KB, which is an exception to the rule
+of no allocation in each tick.
+
+**Rejected:** the old plan with Colyseus and physics on the server, because it needs a paid server.
+
+**Look at it again when:** matches need more than 8 players, or slow computers cannot calculate the rollback.
+
+## D120 — The relay runs on Cloudflare Free, and the host is easy to change
+
+2026-12-25 · Accepted
+
+**Why:** the dev does not want to pay, and wants to be able to change the server.
+
+- The rules of a room have no server API. Cloudflare and Node each have a small adapter, and the game knows only a URL.
+- No payment card, and never Workers Paid. Above a free limit, Cloudflare gives an error until 00:00 UTC. If it requires a card, stop.
+- The relay keeps names only while the room is open, and it keeps no IP address.
+- Cloudflare counts the room requests of each IP address, and refuses too many. A room accepts 16 connections at most.
+- Log in with `--scopes` and without `billing:write`, and log out of Wrangler after a deployment.
+
+**Look at it again when:** the free limit stops matches.
+
+## D121 — The deterministic build of Rapier
+
+2026-12-25 · Accepted
+
+**Why:** online play needs the same result on each processor. `@dimforge/rapier3d-deterministic-compat` 0.21.0 replaces
+`@dimforge/rapier3d-compat` 0.21.0.
+
+- Both hashes changed one time, with the approval of the dev. They are equal in Node, Chromium, Firefox and WebKit on arm64.
+
+**Cost:** Stadium is approximately 20% slower.
+
+## D122 — The sim and the bots are restorable
+
+2026-12-25 · Accepted
+
+**Why:** a rollback goes back to an old tick many times each second.
+
+- `Sim.restore(bytes)` is public. The save now also has the rotation of the wheels. `Bots` saves its memory, its generator and the
+  list of humans, so a bot can take a truck at any tick.
+- This replaces the limits of D049 and D063.
+
+## D123 — The rules of an online match
+
+2026-12-25 · Proposed
+
+**Why:** the dev wants at most 8, and a choice if bots fill the empty places.
+
+- 2 to 8 players. "Bots" fills the match to 8 trucks in total, or it is off. The host selects the arena, the bots, the difficulty
+  and the HP. Two players can have the same truck. When the host leaves, the next player is the host.
+- Junkyard and Parking only. A rollback in Stadium takes approximately 24 ms, which is too slow. The dev accepted this.
+- No pause, no restart and no debug tools online. Esc opens the menu, and the match continues.
+- The weather is only a look, so each player has the own setting.
+- A match stops after 6 minutes, and an unused lobby closes after 10 minutes.
+
+**Look at it again when:** the dev plays online with friends.

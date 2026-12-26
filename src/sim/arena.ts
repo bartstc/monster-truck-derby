@@ -1,4 +1,7 @@
-import RAPIER, { type Collider, type World } from "@dimforge/rapier3d-compat";
+import RAPIER, {
+  type Collider,
+  type World,
+} from "@dimforge/rapier3d-deterministic-compat";
 
 import { halfPipeStrips, pipeBanks } from "@/lib/half-pipe";
 import {

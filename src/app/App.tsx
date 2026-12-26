@@ -2,16 +2,28 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
 import { MenuGamepad } from "@/game/menu-gamepad";
+import {
+  createRoom,
+  joinRoom,
+  leaveRoom,
+  onlineEnabled,
+  openRoomFromAddress,
+  setReady,
+  setRoomSetup,
+  startRoomMatch,
+} from "@/game/online-room";
 import { enterFullscreen } from "@/ui/enter-fullscreen";
 import { Hud } from "@/ui/Hud";
 import { MainMenu } from "@/ui/MainMenu";
 import { MatchSetup } from "@/ui/MatchSetup";
 import { MuteButton } from "@/ui/MuteButton";
+import { OnlineMenu } from "@/ui/OnlineMenu";
 import { PauseMenu } from "@/ui/PauseMenu";
 import { Results } from "@/ui/Results";
 import { RotateMessage } from "@/ui/RotateMessage";
 import { SoundSettings } from "@/ui/SoundSettings";
 import { useGarageStore } from "@/ui/stores/garage-store";
+import { useOnlineStore } from "@/ui/stores/online-store";
 import { usePauseStore } from "@/ui/stores/pause-store";
 import { useScreenStore } from "@/ui/stores/screen-store";
 import { useSoundStore } from "@/ui/stores/sound-store";
@@ -37,6 +49,9 @@ export const App = () => {
   const endTest = useCallback(() => setTesting(false), [setTesting]);
   const entered = useGarageStore((state) => state.entered);
   const enter = useGarageStore((state) => state.enter);
+  const inRoom = useOnlineStore((state) => state.room !== null);
+  const onlineOpen = useOnlineStore((state) => state.open);
+  const setOnlineOpen = useOnlineStore((state) => state.setOpen);
   /** A new number makes a new `GameCanvas`, and thus a new match. */
   const [match, setMatch] = useState(0);
 
@@ -44,6 +59,15 @@ export const App = () => {
     const menuGamepad = new MenuGamepad();
     return () => menuGamepad.dispose();
   }, []);
+
+  useEffect(function openSharedRoom() {
+    openRoomFromAddress();
+  }, []);
+
+  const leaveToMenu = () => {
+    leaveRoom();
+    goTo("menu");
+  };
 
   const fillScreen = () => {
     if (touch) enterFullscreen().catch(console.error);
@@ -62,8 +86,8 @@ export const App = () => {
           {paused && (
             <PauseMenu
               onResume={() => setPaused(false)}
-              onRestart={() => setMatch(match + 1)}
-              onQuit={() => goTo("menu")}
+              onRestart={inRoom ? undefined : () => setMatch(match + 1)}
+              onQuit={leaveToMenu}
             >
               <SoundSettings />
             </PauseMenu>
@@ -71,7 +95,11 @@ export const App = () => {
         </>
       )}
       {screen === "results" && (
-        <Results onRematch={() => goTo("match")} onMenu={() => goTo("menu")} />
+        <Results
+          online={inRoom}
+          onRematch={() => goTo(inRoom ? "menu" : "match")}
+          onMenu={leaveToMenu}
+        />
       )}
       {screen === "menu" && (
         <GarageCanvas>
@@ -93,10 +121,37 @@ export const App = () => {
                 fillScreen();
                 goTo("match");
               }}
+              onOnline={
+                onlineEnabled
+                  ? () => {
+                      setTesting(false);
+                      setOnlineOpen(true);
+                    }
+                  : undefined
+              }
             >
-              <MatchSetup>
-                <SoundSettings />
-              </MatchSetup>
+              {onlineOpen ? (
+                <OnlineMenu
+                  onCreate={() => {
+                    createRoom().catch(console.error);
+                  }}
+                  onJoin={joinRoom}
+                  onLeave={leaveRoom}
+                  onReady={(ready) => {
+                    fillScreen();
+                    setReady(ready);
+                  }}
+                  onSetup={setRoomSetup}
+                  onStart={() => {
+                    fillScreen();
+                    startRoomMatch();
+                  }}
+                />
+              ) : (
+                <MatchSetup>
+                  <SoundSettings />
+                </MatchSetup>
+              )}
             </MainMenu>
           )}
         </GarageCanvas>

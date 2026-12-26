@@ -10,7 +10,7 @@ overrides:
 importers:
   .:
     dependencies:
-      "@dimforge/rapier3d-compat":
+      "@dimforge/rapier3d-deterministic-compat":
         specifier: 0.21.0
         version: 0.21.0
       lil-gui:
@@ -62,6 +62,9 @@ importers:
       "@types/three":
         specifier: 0.187.0
         version: 0.187.0
+      "@types/ws":
+        specifier: 8.18.2
+        version: 8.18.2
       "@vitejs/plugin-react":
         specifier: 6.0.4
         version: 6.0.4(vite@8.1.5(@types/node@26.1.1)(esbuild@0.28.1)(tsx@4.23.1)(yaml@2.9.0))
@@ -134,6 +137,9 @@ importers:
       vitest:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.1.1)(@vitest/coverage-istanbul@4.1.10)(jsdom@29.1.1)(vite@8.1.5(@types/node@26.1.1)(esbuild@0.28.1)(tsx@4.23.1)(yaml@2.9.0))
+      ws:
+        specifier: 8.21.1
+        version: 8.21.1
 
 packages:
   "@adobe/css-tools@4.5.0":
@@ -378,10 +384,10 @@ packages:
         integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==,
       }
 
-  "@dimforge/rapier3d-compat@0.21.0":
+  "@dimforge/rapier3d-deterministic-compat@0.21.0":
     resolution:
       {
-        integrity: sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==,
+        integrity: sha512-n7JuU62Obljlgq+OeH2DHhTmRSjRzwuJPl54tS9pFIzVQyvXsO5CH+a5KkIRBtnFWDbg1Zicv9BulG0jfBAopA==,
       }
 
   "@emnapi/core@1.11.1":
@@ -1241,6 +1247,12 @@ packages:
     resolution:
       {
         integrity: sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg==,
+      }
+
+  "@types/ws@8.18.2":
+    resolution:
+      {
+        integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==,
       }
 
   "@typescript-eslint/eslint-plugin@8.65.0":
@@ -5344,7 +5356,7 @@ snapshots:
 
   "@dimforge/rapier3d-compat@0.12.0": {}
 
-  "@dimforge/rapier3d-compat@0.21.0": {}
+  "@dimforge/rapier3d-deterministic-compat@0.21.0": {}
 
   "@emnapi/core@1.11.1":
     dependencies:
@@ -5762,6 +5774,10 @@ snapshots:
       meshoptimizer: 1.1.1
 
   "@types/webxr@0.5.24": {}
+
+  "@types/ws@8.18.2":
+    dependencies:
+      "@types/node": 26.1.1
 
   "@typescript-eslint/eslint-plugin@8.65.0(@typescript-eslint/parser@8.65.0(eslint@10.8.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3))(eslint@10.8.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3)":
     dependencies:
@@ -8336,8 +8352,7 @@ snapshots:
       strip-ansi: 6.0.1
     optional: true
 
-  ws@8.21.1:
-    optional: true
+  ws@8.21.1: {}
 
   xml-name-validator@5.0.0: {}
 

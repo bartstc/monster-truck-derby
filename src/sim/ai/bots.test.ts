@@ -22,7 +22,7 @@ const createStyledBot = async (
   const bots = new Bots({ ...aiData, styles: { junkburner: style } }, arena, {
     seed: 1,
     ids: [1],
-    humanId: 0,
+    humans: [],
     difficulty: "normal",
     truckCount: targets.length + 1,
   });
@@ -47,7 +47,7 @@ describe("Bots", () => {
       const bots = new Bots(aiData, createFlatArena(), {
         seed,
         ids: [1],
-        humanId: 0,
+        humans: [],
         difficulty: "normal",
         truckCount: 2,
       });
@@ -68,7 +68,7 @@ describe("Bots", () => {
     const bots = new Bots(aiData, junkyard, {
       seed: 1,
       ids,
-      humanId: 0,
+      humans: [],
       difficulty: "normal",
       truckCount: ids.length,
     });
@@ -96,7 +96,7 @@ describe("Bots", () => {
       const bots = new Bots(aiData, junkyard, {
         seed,
         ids: sim.curr.trucks.map((t) => t.id),
-        humanId: 0,
+        humans: [],
         difficulty: "normal",
         truckCount: sim.curr.trucks.length,
       });
@@ -213,7 +213,7 @@ describe("Bots and traps", () => {
     const bots = new Bots({ ...aiData, difficulties }, arena, {
       seed: 1,
       ids: [1],
-      humanId: 0,
+      humans: [],
       difficulty: "normal",
       truckCount: 3,
     });
@@ -254,7 +254,7 @@ describe("Bots and traps", () => {
     const bots = new Bots(aiData, arena, {
       seed: 1,
       ids: [1],
-      humanId: 0,
+      humans: [],
       difficulty: "normal",
       truckCount: 2,
     });

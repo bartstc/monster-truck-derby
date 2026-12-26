@@ -78,6 +78,6 @@ last_updated: YYYY-MM-DD
 
 <!-- Example:
 - Import `three` or `react` in `src/sim/`
-- Change the version of `@dimforge/rapier3d-compat`
+- Change the version of `@dimforge/rapier3d-deterministic-compat`
 - Remove or disable existing tests
 -->

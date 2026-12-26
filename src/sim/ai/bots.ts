@@ -4,6 +4,7 @@ import { type ArenaData } from "../arena";
 import { DT } from "../constants";
 import { forwardOf, leftOf } from "../math/vec";
 import { nextRandom, type RngState } from "../rng";
+import { Codec } from "../serialize/game-state";
 import {
   type BarrelState,
   type EntityId,
@@ -133,9 +134,10 @@ interface BotMemory {
 
 export interface BotsOptions {
   seed: number;
+  /** The trucks that can have a bot. A bot does not think while its id is in `humans`. */
   ids: readonly EntityId[];
-  /** The id of the human player, or 0. */
-  humanId: EntityId;
+  /** The ids of the human players at the start. */
+  humans: readonly EntityId[];
   difficulty: Difficulty;
   /** The number of trucks in the sim. */
   truckCount: number;
@@ -183,6 +185,35 @@ const createZones = ({
   })),
 ];
 
+const createMemory = (id: EntityId): BotMemory => ({
+  id,
+  target: 0,
+  mode: "charge",
+  modeTicks: 0,
+  stuckTicks: 0,
+  stallTicks: 0,
+  unstickTries: 0,
+  lastAttacker: 0,
+  attackedTick: -1e9,
+  willBoost: false,
+  wantsTrap: false,
+  push: false,
+  noise: 0,
+  steer: 0,
+});
+
+const createNeutral = (id: EntityId): InputCommand => ({
+  tick: 0,
+  entity: id,
+  throttle: 0,
+  steer: 0,
+  brake: false,
+  handbrake: false,
+  boost: false,
+  power: false,
+  flip: false,
+});
+
 const forward: Vec3 = { x: 0, y: 0, z: 0 };
 const left: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -190,7 +221,7 @@ const left: Vec3 = { x: 0, y: 0, z: 0 };
  * The bots. Each bot reads the sim state and writes an `InputCommand`, the same as the keyboard. A bot never calls the
  * physics API. Refer to `docs/game/bot-ai.md`.
  */
-// AIDEV-TODO: The memory, the observations and the generator are not in `SimState`. Phase 6 serializes them.
+// AIDEV-NOTE: The memory, the observations and the generator are not in `SimState`. `save()` and `restore()` keep them.
 export class Bots {
   readonly commands: InputCommand[];
   private readonly memories: BotMemory[];
@@ -201,46 +232,86 @@ export class Bots {
   private readonly ringSize: number;
   private readonly frame: number;
   private readonly zones: readonly Zone[];
+  /** For each truck, a human drives it. The index is the id - 1. */
+  private readonly human: boolean[];
 
   constructor(
     private readonly tuning: AiTuning,
     private readonly arena: ArenaData,
     private readonly options: BotsOptions
   ) {
-    const { ids, seed, truckCount, difficulty } = options;
+    const { ids, humans, seed, truckCount, difficulty } = options;
+    this.human = Array.from({ length: truckCount }, (_, i) =>
+      humans.includes(i + 1)
+    );
     this.zones = createZones(arena);
     this.rng = { seed: seed ^ 0x5bd1e995 };
     this.delay = tuning.difficulties[difficulty].reactionTicks;
     this.ringSize = this.delay + 1;
     this.frame = truckCount * FIELDS;
     this.ring = new Float64Array(this.ringSize * this.frame);
-    this.memories = ids.map((id) => ({
-      id,
-      target: 0,
-      mode: "charge",
-      modeTicks: 0,
-      stuckTicks: 0,
-      stallTicks: 0,
-      unstickTries: 0,
-      lastAttacker: 0,
-      attackedTick: -1e9,
-      willBoost: false,
-      wantsTrap: false,
-      push: false,
-      noise: 0,
-      steer: 0,
-    }));
-    this.commands = ids.map((id) => ({
-      tick: 0,
-      entity: id,
-      throttle: 0,
-      steer: 0,
-      brake: false,
-      handbrake: false,
-      boost: false,
-      power: false,
-      flip: false,
-    }));
+    this.memories = ids.map(createMemory);
+    this.commands = ids.map(createNeutral);
+  }
+
+  /** A human leaves the truck or takes it back. The bot of the truck starts with an empty memory. */
+  setHuman(id: EntityId, human: boolean): void {
+    if (this.human[id - 1] === human) return;
+    this.human[id - 1] = human;
+    const index = this.memories.findIndex((m) => m.id === id);
+    if (index < 0) return;
+    this.memories[index] = createMemory(id);
+    Object.assign(this.commands[index], createNeutral(id));
+  }
+
+  /** The complete state of the bots as bytes: the memories, the next commands, the observations and the generator. */
+  save(): Uint8Array {
+    const codec = new Codec(false);
+    this.serialize(codec);
+    return codec.bytes();
+  }
+
+  /** Continues from the bytes of `save()`. The bytes must come from bots with the same options. */
+  restore(bytes: Uint8Array): void {
+    this.serialize(new Codec(true, bytes));
+  }
+
+  private serialize(c: Codec): void {
+    this.rng.seed = c.num(this.rng.seed);
+    c.length(this.human.length);
+    for (let i = 0; i < this.human.length; i++) {
+      this.human[i] = c.flag(this.human[i]);
+    }
+    c.length(this.ring.length);
+    for (let i = 0; i < this.ring.length; i++) {
+      this.ring[i] = c.num(this.ring[i]);
+    }
+    c.length(this.memories.length);
+    for (let i = 0; i < this.memories.length; i++) {
+      const m = this.memories[i];
+      m.target = c.num(m.target);
+      m.mode = c.text(m.mode);
+      m.modeTicks = c.num(m.modeTicks);
+      m.stuckTicks = c.num(m.stuckTicks);
+      m.stallTicks = c.num(m.stallTicks);
+      m.unstickTries = c.num(m.unstickTries);
+      m.lastAttacker = c.num(m.lastAttacker);
+      m.attackedTick = c.num(m.attackedTick);
+      m.willBoost = c.flag(m.willBoost);
+      m.wantsTrap = c.flag(m.wantsTrap);
+      m.push = c.flag(m.push);
+      m.noise = c.num(m.noise);
+      m.steer = c.num(m.steer);
+      const command = this.commands[i];
+      command.tick = c.num(command.tick);
+      command.throttle = c.num(command.throttle);
+      command.steer = c.num(command.steer);
+      command.brake = c.flag(command.brake);
+      command.handbrake = c.flag(command.handbrake);
+      command.boost = c.flag(command.boost);
+      command.power = c.flag(command.power);
+      command.flip = c.flag(command.flip);
+    }
   }
 
   /** Call it one time before each `sim.step()`, with the state and the events of the last tick. */
@@ -249,6 +320,7 @@ export class Bots {
     for (const event of events) this.remember(event, state);
     // Ascending ids, because `ids` comes in spawn order.
     for (let i = 0; i < this.memories.length; i++) {
+      if (this.human[this.memories[i].id - 1]) continue;
       const command = this.commands[i];
       command.tick = state.tick;
       this.drive(this.memories[i], state, command);
@@ -622,12 +694,6 @@ export class Bots {
     const { weights, attackMemorySeconds, maxOnHuman, retargetMargin } =
       this.tuning;
     const difficulty = this.tuning.difficulties[this.options.difficulty];
-    const { humanId } = this.options;
-    let onHuman = 0;
-    for (const other of this.memories) {
-      if (other !== m && other.target === humanId) onHuman += 1;
-    }
-    const humanFull = difficulty.capOnHuman && onHuman >= maxOnHuman;
     const recent = state.tick - m.attackedTick < ticks(attackMemorySeconds);
 
     let best = 0;
@@ -638,7 +704,10 @@ export class Bots {
       const o = this.seen(state.tick, i);
       const hp = this.ring[o + 4];
       if (id === m.id || hp <= 0) continue;
-      if (id === humanId && humanFull && m.target !== humanId) continue;
+      const human = this.human[i];
+      const full =
+        human && difficulty.capOnHuman && this.botsOn(id, m) >= maxOnHuman;
+      if (full && m.target !== id) continue;
       const dx = this.ring[o] - self.pos.x;
       const dz = this.ring[o + 1] - self.pos.z;
       const dist = Math.sqrt(dx * dx + dz * dz) || 1;
@@ -646,7 +715,7 @@ export class Bots {
       let score = weights.distance / dist;
       score += weights.hp * (1 - hp / truck.maxHp);
       if (recent && m.lastAttacker === id) score += weights.attacksMe;
-      if (id === humanId) score += weights.human * difficulty.humanBias;
+      if (human) score += weights.human * difficulty.humanBias;
       if (this.canPush(m, state, self, id)) {
         score += this.tuning.trapPush.weight;
       }
@@ -662,7 +731,16 @@ export class Bots {
     m.target = keep ? m.target : best;
   }
 
-  /** A trap is behind the truck `id`, on the line from the bot. Only one bot at a time does this to the human. */
+  /** The number of the other bots that have the truck `id` as their target. */
+  private botsOn(id: EntityId, self: Readonly<BotMemory>): number {
+    let count = 0;
+    for (const other of this.memories) {
+      if (other !== self && other.target === id) count += 1;
+    }
+    return count;
+  }
+
+  /** A trap is behind the truck `id`, on the line from the bot. Only one bot at a time does this to a human. */
   private canPush(
     m: Readonly<BotMemory>,
     state: Readonly<SimState>,
@@ -670,7 +748,7 @@ export class Bots {
     id: EntityId
   ): boolean {
     if (!m.wantsTrap) return false;
-    if (id === this.options.humanId) {
+    if (this.human[id - 1]) {
       for (const other of this.memories) {
         if (other !== m && other.push && other.target === id) return false;
       }

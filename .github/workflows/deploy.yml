@@ -40,6 +40,10 @@ jobs:
 
       - name: Build for the GitHub Pages path
         run: pnpm build --base=/monster-truck-derby/
+        env:
+          # AIDEV-NOTE: A repository variable, not a secret. Without it, the menu has no online mode (D120).
+          VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
+          VITE_BUILD_ID: ${{ github.sha }}
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3

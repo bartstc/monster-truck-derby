@@ -28,6 +28,7 @@ export const Hud = () => {
   const power = useHudStore((state) => state.power);
   const powerMeter = useHudStore((state) => state.powerMeter);
   const watching = useHudStore((state) => state.watching);
+  const notice = useHudStore((state) => state.notice);
 
   return (
     <div className={styles.layer}>
@@ -65,6 +66,11 @@ export const Hud = () => {
         <div className={styles.watching}>
           <PixelText text={watching} scale={WATCHING_SCALE} />
           <PixelText text="A/D SWITCH" scale={STATUS_SCALE} />
+        </div>
+      )}
+      {notice && (
+        <div className={styles.notice} role="status">
+          <PixelText text={notice} scale={STATUS_SCALE} />
         </div>
       )}
       {banner && (

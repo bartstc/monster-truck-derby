@@ -451,6 +451,17 @@ export const TRUCKS = [
           calm: 1,
         })
       ),
+      eng(
+        "Growling wrecker",
+        "A rough animal growl, a hard bark and little clatter.",
+        "v6odd",
+        [650, 3600],
+        P(1, 0.9, 0.45, 0.6, 0, 0.3, 0.4, 0.85, 0.6, 0.85, {
+          growl: 1,
+          clatter: 0.2,
+          calm: 1,
+        })
+      ),
     ],
     nitros: [
       nit("Air hammer", "Nine blows a second, then a valve.", 0, 7, {
@@ -517,6 +528,6 @@ export const PICKS = {
   nomad: ["Desert convoy", "Steel inside"],
   bully: ["Pure brute", "Eight flames"],
   hornet: ["Flat-plane screamer", "Needle jet"],
-  demolisher: ["Old crane, calm idle", "Full hydraulics"],
+  demolisher: ["Growling wrecker", "Full hydraulics"],
   gladiator: ["Odd-fire six", "Six-pipe spit"],
 };

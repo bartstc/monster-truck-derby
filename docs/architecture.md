@@ -2,12 +2,12 @@
 
 Monster Truck Derby is a browser game with a deterministic simulation at its center. The simulation does not know how
 the game looks or sounds. All other layers read it. This makes three things possible: tests without a browser, replays,
-and online multiplayer later without a rewrite.
+and online multiplayer.
 
 ## Core Technologies
 
 - **Three.js** for rendering, without react-three-fiber
-- **Rapier** (`@dimforge/rapier3d-compat`) for physics
+- **Rapier** (`@dimforge/rapier3d-deterministic-compat`) for physics
 - **React 19** for the menus, the HUD and the shell
 - **Zustand** for the state of the UI
 - **TypeScript**, **Vite 8**
@@ -23,6 +23,7 @@ Folders with a star do not exist yet. The phase that needs them creates them.
 .
 ├── e2e/               # Playwright journeys, visual tests, page objects
 ├── public/assets/ *   # models, audio, fonts, each pack with its License.txt
+├── server/relay/      # The online relay: adapters for Cloudflare and Node
 ├── specs/             # Feature specs and lessons
 └── src/
     ├── app/           # React root, GameCanvas
@@ -33,6 +34,7 @@ Folders with a star do not exist yet. The phase that needs them creates them.
     │   ├── ai/ *      # Bots
     │   ├── modes/ *   # Round flow, winner
     │   └── math/      # det.ts, deterministic math
+    ├── net/           # Online: rules of the relay, messages, prediction, rollback
     ├── render/        # Three.js: scene, passes, camera, effects
     ├── audio/         # Web Audio
     ├── input/         # Keyboard, gamepad, touch, key bindings
@@ -46,31 +48,32 @@ Folders with a star do not exist yet. The phase that needs them creates them.
 
 ## Dependency Rule
 
-| Layer     | Can import from                                                |
-| --------- | -------------------------------------------------------------- |
-| `app/`    | `game/`, `ui/`, shared                                         |
-| `game/`   | `sim/`, `input/`, `render/`, `audio/`, `ui/`, `debug/`, shared |
-| `debug/`  | `sim/`, `render/`, shared                                      |
-| `input/`  | `sim/`, shared                                                 |
-| `render/` | `sim/`, shared                                                 |
-| `audio/`  | `sim/`, shared                                                 |
-| `ui/`     | shared                                                         |
-| `sim/`    | shared                                                         |
-| `data/`   | `lib/`, `types/`                                               |
-| `lib/`    | `types/`                                                       |
-| `types/`  | nothing                                                        |
+| Layer     | Can import from                                                        |
+| --------- | ---------------------------------------------------------------------- |
+| `app/`    | `game/`, `ui/`, shared                                                 |
+| `game/`   | `sim/`, `net/`, `input/`, `render/`, `audio/`, `ui/`, `debug/`, shared |
+| `debug/`  | `sim/`, `render/`, shared                                              |
+| `net/`    | `sim/`, shared                                                         |
+| `input/`  | `sim/`, shared                                                         |
+| `render/` | `sim/`, shared                                                         |
+| `audio/`  | `sim/`, shared                                                         |
+| `ui/`     | shared                                                                 |
+| `sim/`    | shared                                                                 |
+| `data/`   | `lib/`, `types/`                                                       |
+| `lib/`    | `types/`                                                               |
+| `types/`  | nothing                                                                |
 
 "Shared" is `data/`, `lib/` and `types/`.
 
 Each library has an owner. Only the owner can import it:
 
-| Library                     | Owner               |
-| --------------------------- | ------------------- |
-| `three`                     | `render/`, `debug/` |
-| `@dimforge/rapier3d-compat` | `sim/`              |
-| `react`, `react-dom`        | `app/`, `ui/`       |
-| `zustand`                   | `ui/`               |
-| `lil-gui`, `stats.js`       | `debug/`            |
+| Library                                   | Owner               |
+| ----------------------------------------- | ------------------- |
+| `three`                                   | `render/`, `debug/` |
+| `@dimforge/rapier3d-deterministic-compat` | `sim/`              |
+| `react`, `react-dom`                      | `app/`, `ui/`       |
+| `zustand`                                 | `ui/`               |
+| `lil-gui`, `stats.js`                     | `debug/`            |
 
 [`eslint.layers.mjs`](../eslint.layers.mjs) enforces the two tables. Tests and `src/test-lib/` are exempt, because a
 test can need more than one layer. `madge` finds circular dependencies.

@@ -13,9 +13,9 @@ export const GAME_STATE_VERSION = 7;
 /**
  * One class reads and writes. Each field goes through `num`, `flag` or `text` in one fixed order, so the writer and the
  * reader cannot differ. When it writes, the methods return the value. When it reads, they return the stored value.
- * AIDEV-NOTE: Each number is a float64. The format is simple, not compact. A compact format can come with Phase 8.
+ * AIDEV-NOTE: Each number is a float64. The format is simple, not compact.
  */
-class Codec {
+export class Codec {
   private view: DataView;
   private offset = 0;
 
@@ -120,7 +120,7 @@ const truck = (c: Codec, t: TruckState): void => {
     w.contact = c.flag(w.contact);
     w.suspensionLength = c.num(w.suspensionLength);
     w.steerRad = c.num(w.steerRad);
-    // AIDEV-NOTE: `spinRad` is not saved. It only turns the wheel model, and a new controller starts at 0 after a restore.
+    // AIDEV-NOTE: `spinRad` is not here. It only turns the wheel model, and `Sim.save()` keeps it outside of the hash.
   }
   t.brakeLights = c.flag(t.brakeLights);
   t.boostMeter = c.num(t.boostMeter);

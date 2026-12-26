@@ -5,7 +5,11 @@ import renderData from "@/data/render.json";
 import { type CameraTuning } from "@/render/follow-camera";
 import { Renderer } from "@/render/renderer";
 import { TitlePaint } from "@/render/title-paint";
-import { createWeather, DEFAULT_WEATHER } from "@/render/weather";
+import {
+  applyWeather,
+  createWeather,
+  type WeatherTuning,
+} from "@/render/weather";
 import { type ArenaData } from "@/sim/arena";
 import { DT } from "@/sim/constants";
 import { createBarrelStates } from "@/sim/obstacles/barrels";
@@ -52,6 +56,7 @@ export class Garage {
     viewHeight: garageData.viewHeight,
     fastViewHeight: garageData.viewHeight,
   };
+  private readonly weather: WeatherTuning;
   private readonly title: TitlePaint;
   private readonly prev: SimState;
   private readonly curr: SimState;
@@ -92,9 +97,11 @@ export class Garage {
   constructor(container: HTMLElement, arenaId: string) {
     const scene = createArenaScene(arenaId);
     this.arena = scene.arena;
+    const setup = useSetupStore.getState();
+    this.weather = createWeather(setup.weather, arenaId);
     this.renderer = new Renderer(container, scene, this.camera, {
       ...structuredClone(renderData),
-      ...createWeather(DEFAULT_WEATHER, arenaId),
+      ...this.weather,
     });
     // After the renderer, because this canvas must be above the scene.
     this.title = new TitlePaint(container, scene.palette.ramps);
@@ -114,10 +121,11 @@ export class Garage {
     });
     this.prev = state();
     this.curr = state();
-    this.show(useSetupStore.getState().truckType);
-    this.unsubscribe = useSetupStore.subscribe((setup) =>
-      this.show(setup.truckType)
-    );
+    this.show(setup.truckType);
+    this.unsubscribe = useSetupStore.subscribe(({ truckType, weather }) => {
+      this.show(truckType);
+      applyWeather(this.weather, weather, arenaId);
+    });
     this.placeTruck();
     this.desktop.addEventListener("change", this.placeTruck);
     this.unsubscribeTest = useGarageStore.subscribe(({ testing }) => {

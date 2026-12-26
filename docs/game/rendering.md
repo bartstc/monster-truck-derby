@@ -131,14 +131,15 @@ A strength, darkness or intensity of 0 removes an effect. This is also correct f
 
 ## Weather
 
-Each weather is one file in `src/data/weather/`: `sunny.json` (the default) and `rain.json` (D043). It has the values for
+Each weather is one file in `src/data/weather/`: `sunny.json` (the default), `rain.json` (D043) and
+`night.json` (D117). The player selects it in the setup list, and the garage shows it immediately. It has the values for
 light, exposure, bloom, fog, rain, lamps, shafts, clouds, puddles, the light of the trucks on the floor, and the tone of the
 ground. All files have the same groups, so a change of the weather replaces all of them. `src/render/weather.ts` does it in
 place, because the renderer keeps the groups. `ground.toneShift` moves the tones of the ground, and
 `ground.obstacleBrightness` changes the walls, the ramps and the props. `arena-overrides.json` changes single values for one
 arena.
 
-To add a weather, add a file and its name in `weather.ts`. The folder "weather" of the tuning panel then shows it.
+To add a weather, add a file and its name in `weather.ts`, in `setup-store.ts` and in `MatchSetup.tsx`. The folder "weather" of the tuning panel then shows it.
 A change of the weather there removes the changes that you made with the sliders.
 
 ## Atmosphere

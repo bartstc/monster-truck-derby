@@ -6,7 +6,8 @@
         "toneShift": -2,
         "obstacleBrightness": 1
       }
-    }
+    },
+    "night": {}
   },
   "stadium": {
     "sunny": {},
@@ -25,6 +26,16 @@
         "puddleShare": 0.36,
         "puddleSize": 5
       }
+    },
+    "night": {
+      "light": {
+        "sunIntensity": 1.3,
+        "ambientIntensity": 1.2
+      },
+      "ground": {
+        "toneShift": -2,
+        "obstacleBrightness": 0.45
+      }
     }
   },
   "parking": {
@@ -41,6 +52,16 @@
       },
       "wetFloor": {
         "puddleShare": 0.42
+      }
+    },
+    "night": {
+      "light": {
+        "sunIntensity": 1.2,
+        "ambientIntensity": 1.1
+      },
+      "ground": {
+        "toneShift": -2,
+        "obstacleBrightness": 0.4
       }
     }
   }

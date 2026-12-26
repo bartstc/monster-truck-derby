@@ -15,11 +15,14 @@ A browser game: one arena, monster trucks, the player against bots, and the last
 
 ## Stack
 
-TypeScript, Vite 8, Three.js, Rapier (`@dimforge/rapier3d-compat`), React 19, Zustand. Debug tools: lil-gui, stats.js. Testing: Vitest, Playwright. The test strategy is in `docs/tests/README.md`.
+TypeScript, Vite 8, Three.js, Rapier (`@dimforge/rapier3d-deterministic-compat`), React 19, Zustand. Debug tools: lil-gui, stats.js. Testing: Vitest, Playwright. The test strategy is in `docs/tests/README.md`.
 
 ## Commands
 
 - `pnpm dev` — start the dev server (port 5173)
+- `pnpm relay` — start the online relay for local play (port 8787)
+- `pnpm relay:cloudflare` — start the Cloudflare version of the relay on this computer
+- `pnpm relay:deploy` — deploy the relay to Cloudflare, only when the dev asks
 - `pnpm typecheck` — do a type check of all sources (src, e2e, tests)
 - `pnpm lint --fix` — run lint and fix automatically
 - `pnpm test` — run the unit, sim and component tests
