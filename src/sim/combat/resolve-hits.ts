@@ -111,11 +111,22 @@ const extremeY = (
   return pos.y + sign * extreme;
 };
 
+/**
+ * AIDEV-NOTE: Do not use `collider.parent()`. After a restore, Rapier gives the first body (truck 1) as the parent of a
+ * collider without a body, for example the ground.
+ */
+const hasCollider = ({ body }: Truck, { handle }: Collider): boolean => {
+  for (let i = 0; i < body.numColliders(); i++) {
+    if (body.collider(i).handle === handle) return true;
+  }
+  return false;
+};
+
 /** The ray of a wheel touches the other truck before the colliders do. Then this writes the point to `contact.pos`. */
 const standsOn = ({ vehicle }: Truck, other: Truck): boolean => {
   for (let i = 0; i < WHEEL_COUNT; i++) {
-    const ground = vehicle.wheelGroundObject(i)?.parent();
-    if (ground?.handle !== other.body.handle) continue;
+    const ground = vehicle.wheelGroundObject(i);
+    if (!ground || !hasCollider(other, ground)) continue;
     if (!vehicle.wheelContactPoint(i, point)) continue;
     copyVec(point, contact.pos);
     return true;

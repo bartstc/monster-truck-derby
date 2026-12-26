@@ -634,14 +634,31 @@ export class Renderer {
   /** Writes the place of a truck in the last picture, in art pixels from the top left corner. */
   readonly placeOf = (id: EntityId, out: { x: number; y: number }): void => {
     const entry = this.trucks.get(id);
-    if (!entry) return;
+    if (entry) this.project(entry.view.object.position, out);
+  };
+
+  /** Writes the place of the HP bar of a truck on the art canvas. Returns false if the bar is not visible. */
+  readonly placeOfHpBar = (
+    id: EntityId,
+    out: { x: number; y: number }
+  ): boolean => {
+    const bar = this.trucks.get(id)?.hpBar.object;
+    if (!bar?.visible) return false;
+    this.project(bar.position, out);
+    return true;
+  };
+
+  private project(
+    position: Readonly<Vector3>,
+    out: { x: number; y: number }
+  ): void {
     const { x, y } = this.projected
-      .copy(entry.view.object.position)
+      .copy(position)
       .project(this.followCamera.camera);
     const border = this.pixelPipeline ? ART_BORDER : 0;
     out.x = ART_W / 2 + x * (ART_W / 2 + border);
     out.y = ART_H / 2 - y * (ART_H / 2 + border);
-  };
+  }
 
   /** Draws the state between `prev` and `curr`. Never changes the sim state. */
   draw(

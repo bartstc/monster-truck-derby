@@ -154,7 +154,7 @@ export class Sim {
       barrels: createBarrelStates(arena, trucks.length),
     };
     this.trucks = trucks.map(({ tuning }, i) =>
-      createTruck(this.world, this.curr.trucks[i], tuning)
+      createTruck(this.world, this.curr.trucks[i], tuning, !!arena.round)
     );
     this.movables = this.curr.movables.map((state) =>
       createMovable(this.world, state)

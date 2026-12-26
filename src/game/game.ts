@@ -26,6 +26,7 @@ import { RollbackSession } from "@/net/rollback-session";
 import { PoseSmoothing } from "@/render/pose-smoothing";
 import { type ArenaScene, Renderer } from "@/render/renderer";
 import { StrikePaint } from "@/render/strike-paint";
+import { TruckNames } from "@/render/truck-names";
 import { TruckPointers } from "@/render/truck-pointers";
 import { createWeather } from "@/render/weather";
 import { Bots } from "@/sim/ai/bots";
@@ -111,6 +112,7 @@ export class Game {
 
   private readonly clock = new FixedStepClock();
   private readonly renderer: Renderer;
+  private readonly truckNames: TruckNames;
   private readonly pointers: TruckPointers;
   private readonly strikePaint: StrikePaint;
   /** All sounds of this match go here. */
@@ -182,7 +184,8 @@ export class Game {
       ...this.renderTuning,
       ...this.weather,
     });
-    // After the renderer, because these two canvases must be above the scene.
+    // After the renderer, because these canvases must be above the scene.
+    this.truckNames = new TruckNames(container, this.scene.palette.ramps);
     this.pointers = new TruckPointers(
       container,
       this.scene.palette.ramps,
@@ -250,6 +253,7 @@ export class Game {
     this.trapSound?.dispose();
     this.engineSound.dispose();
     this.bus.dispose();
+    this.truckNames.dispose();
     this.pointers.dispose();
     this.strikePaint.dispose();
     this.renderer.dispose();
@@ -305,6 +309,7 @@ export class Game {
     this.sim?.dispose();
     this.sim = sim;
     this.markers = markersOf(sim.curr.trucks.map((t) => t.type));
+    this.truckNames.setNames(this.plan.names);
     this.music.startArena().catch(console.error);
     this.loadPowerSounds(sim.curr.trucks);
     this.loadTrapSound(sim.curr.trucks.length);
@@ -1112,6 +1117,7 @@ export class Game {
     if (nowMs < this.hitstopUntilMs) return;
     this.debugTools?.beginDraw();
     this.renderer.draw(this.sim.prev, this.sim.curr, alpha, deltaSeconds);
+    this.truckNames.draw(this.renderer.placeOfHpBar);
     this.pointers.draw(
       this.sim.curr.trucks,
       this.markers,

@@ -1758,7 +1758,7 @@ of no allocation in each tick.
 **Why:** online play needs the same result on each processor. `@dimforge/rapier3d-deterministic-compat` 0.21.0 replaces
 `@dimforge/rapier3d-compat` 0.21.0.
 
-- Both hashes changed one time, with the approval of the dev. They are equal in Node, Chromium, Firefox and WebKit on arm64.
+- Both hashes changed one time, with the approval of the dev. They are equal in Node, Chromium, Firefox and WebKit on arm64, and CI passes on x86.
 
 **Cost:** Stadium is approximately 20% slower.
 
@@ -1771,6 +1771,8 @@ of no allocation in each tick.
 - `Sim.restore(bytes)` is public. The save now also has the rotation of the wheels. `Bots` saves its memory, its generator and the
   list of humans, so a bot can take a truck at any tick.
 - This replaces the limits of D049 and D063.
+- After a restore, `collider.parent()` of Rapier gives truck 1 for a collider without a body. Thus the crush check compares the
+  colliders and does not use the parent. Before this correction, a truck on the ground near truck 1 could crush it online.
 
 ## D123 — The rules of an online match
 
@@ -1780,9 +1782,15 @@ of no allocation in each tick.
 
 - 2 to 8 players. "Bots" fills the match to 8 trucks in total, or it is off. The host selects the arena, the bots, the difficulty
   and the HP. Two players can have the same truck. When the host leaves, the next player is the host.
-- Junkyard and Parking only. A rollback in Stadium takes approximately 24 ms, which is too slow. The dev accepted this.
+- All three arenas. Stadium was too slow at first: a correction of 12 ticks took 33 ms, because Rapier needs much time for a wheel
+  cylinder on the triangle mesh of the bowl. In a round arena, each wheel collider is now a hull with 16 sides. The correction
+  takes 8.5 ms (p95 10 ms, desktop Chromium). The other arenas keep the cylinders, so their physics and the hashes do not change.
 - No pause, no restart and no debug tools online. Esc opens the menu, and the match continues.
 - The weather is only a look, so each player has the own setting.
 - A match stops after 6 minutes, and an unused lobby closes after 10 minutes.
+
+**Cost:** the 16-sided wheel is up to 1.3 cm smaller than the cylinder. This also applies to an offline match in Stadium.
+
+**Rejected:** more rings in the flat part of the bowl (only 20% faster), and round cylinders (not faster).
 
 **Look at it again when:** the dev plays online with friends.

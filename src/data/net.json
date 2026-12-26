@@ -1,7 +1,7 @@
 {
   "maxPlayers": 8,
   "minPlayers": 2,
-  "arenas": ["junkyard", "parking"],
+  "arenas": ["junkyard", "parking", "stadium"],
   "nameLength": 12,
   "windowTicks": 12,
   "inputDelayTicks": 2,

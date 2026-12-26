@@ -93,6 +93,7 @@ and on flat ground the truck drives the same as without them.
 - **Wheels:** one cylinder for each wheel, at the place of the shortest suspension. It stops a tire at a wall or at the
   side of a ramp. Its radius is smaller than the tire (0.65 m of 0.8 m), so that the ray touches the ground first.
   With 0.6 m or less, a tire goes into the side of a ramp.
+  In a round arena (Stadium), the wheel is a hull with 16 sides, because a cylinder is slow on a triangle mesh (D123).
 
 ## Throttle and Brake
 

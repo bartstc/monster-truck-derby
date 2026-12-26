@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import aiData from "@/data/ai.json";
+import junkyard from "@/data/arenas/junkyard.json";
+import stadium from "@/data/arenas/stadium.json";
 import net from "@/data/net.json";
 import { Bots } from "@/sim/ai/bots";
+import { type ArenaData } from "@/sim/arena";
 import { Sim } from "@/sim/sim";
 import { type InputCommand } from "@/sim/types";
 import { botMatchOptions } from "@/test-lib/determinism";
@@ -13,13 +16,19 @@ import { unpackCommand } from "./pack-command";
 import { RollbackSession } from "./rollback-session";
 import { type ClientMatch, RoomClient } from "./room-client";
 
+/** The arena of the next match. */
+let arena: ArenaData = junkyard;
+
 const createSim = async (trucks: number) => {
   const options = botMatchOptions(1);
   const sim = await Sim.create({
     ...options,
-    trucks: options.trucks.slice(0, trucks),
+    arena,
+    trucks: options.trucks
+      .slice(0, trucks)
+      .map((truck, i) => ({ ...truck, point: arena.spawns[i] })),
   });
-  const bots = new Bots(aiData, options.arena, {
+  const bots = new Bots(aiData, arena, {
     seed: 1,
     ids: sim.curr.trucks.map((t) => t.id),
     humans: [],
@@ -201,20 +210,28 @@ const NORMAL = { delayMs: 40, jitterMs: 15 };
 const BAD = { delayMs: 90, jitterMs: 60 };
 
 describe("online match", () => {
-  it("gives all players the state of a match without predictions", async () => {
-    const { network, players } = await start([GOOD, NORMAL, BAD]);
-    run(network, players, 25_000);
+  it.each([
+    ["Stadium", stadium],
+    ["Junkyard", junkyard],
+  ])(
+    "gives all players the state of a match without predictions in %s",
+    async (_, played) => {
+      arena = played;
+      const { network, players } = await start([GOOD, NORMAL, BAD]);
+      run(network, players, 25_000);
 
-    const hashes = finalHashes(network, players, 1400);
+      const hashes = finalHashes(network, players, 1400);
 
-    const match = players[0].match;
-    const expected = match ? await replay(match, 1400) : 0;
-    expect(hashes).toEqual([expected, expected, expected]);
-    expect(players.map((p) => p.resyncs)).toEqual([0, 0, 0]);
-    expect(players[2].rollbacks).toBeGreaterThan(10);
-    expect(players[1].events).toEqual(players[0].events);
-    expect(match?.start.slots).toHaveLength(8);
-  }, 60_000);
+      const match = players[0].match;
+      const expected = match ? await replay(match, 1400) : 0;
+      expect(hashes).toEqual([expected, expected, expected]);
+      expect(players.map((p) => p.resyncs)).toEqual([0, 0, 0]);
+      expect(players[2].rollbacks).toBeGreaterThan(10);
+      expect(players[1].events).toEqual(players[0].events);
+      expect(match?.start.slots).toHaveLength(8);
+    },
+    60_000
+  );
 
   it("runs with 8 players and without bots", async () => {
     const { network, players } = await start(

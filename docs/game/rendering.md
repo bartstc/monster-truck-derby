@@ -32,7 +32,8 @@ We use `WebGLRenderer`. WebGPU is a possible later path, not a v1 dependency.
    can make a new color.
 8. **Upscale.** `UpscalePass` crops the border, applies the sub-pixel offset and scales by an integer to the canvas.
 
-Phase 4 adds the overlay: name tags, HP bars and damage numbers in a pixel font, with the same scale.
+Phase 4 adds the overlay: name tags, HP bars and damage numbers in a pixel font, with the same scale. The names are in
+`truck-names.ts`: a canvas over the scene, because text in the scene does not stay on whole pixels.
 
 The graffiti callouts of the strikes are not in the pipeline (D095). `StrikePaint` draws them on a second 480×270 canvas over the
 scene, with the same integer scale. Its colors come from the ramps of the arena palette, and no pixel is half transparent. It

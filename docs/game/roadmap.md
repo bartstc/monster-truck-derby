@@ -46,11 +46,12 @@ The dev chose these items on 2026-12-23. Only a part of the arena traps is built
 
 ## Phase 8 — Online
 
-Built (D119 to D123): a relay without physics, rollback in each browser, and a lobby for 2 to 8 players. The relay is
-deployed, but the public game does not use it yet. The model is in `multiplayer.md`.
+Built (D119 to D123): a relay without physics, rollback in each browser, and a lobby for 2 to 8 players. The relay and
+the public game are deployed. The model is in `multiplayer.md`.
 
 - [x] Deploy the relay.
-- [ ] Connect the public game to the relay, and measure the free message count.
+- [x] Connect the public game to the relay.
+- [ ] Measure the free message count.
 - [ ] 4 players with a simulated latency of 100 ms see no correction larger than 0.5 m in normal driving.
 
 ## Ideas for Later

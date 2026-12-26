@@ -325,6 +325,30 @@ const HALF_SQRT = Math.sqrt(0.5);
 const AXLE = { x: -1, y: 0, z: 0 };
 const forward = { x: 0, y: 0, z: 0 };
 
+const WHEEL_SIDES = 16;
+
+/**
+ * AIDEV-NOTE: Rapier needs much time for a cylinder on a triangle mesh: 2.7 ms for each tick with 8 trucks. A hull with
+ * 16 sides needs 0.6 ms, and an online correction repeats up to 12 ticks in one frame (D123).
+ */
+const wheelShape = (
+  halfWidth: number,
+  radius: number,
+  meshFloor: boolean
+): ColliderDesc => {
+  if (!meshFloor) return RAPIER.ColliderDesc.cylinder(halfWidth, radius);
+
+  const points = Array.from({ length: WHEEL_SIDES }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / WHEEL_SIDES;
+    const x = radius * detCos(angle);
+    const z = radius * detSin(angle);
+    return [x, halfWidth, z, x, -halfWidth, z];
+  });
+  const hull = RAPIER.ColliderDesc.convexHull(new Float32Array(points.flat()));
+  if (!hull) throw new Error("The wheel of the truck has no volume.");
+  return hull;
+};
+
 /**
  * The shapes that the player sees outside of the chassis box. They have no mass, so they do not change the driving.
  * AIDEV-NOTE: The wheel cylinders stay where the suspension is shortest. A cylinder that follows the suspension would
@@ -333,7 +357,8 @@ const forward = { x: 0, y: 0, z: 0 };
 const addOuterColliders = (
   world: World,
   body: RigidBody,
-  { body: size, suspension }: TruckTuning
+  { body: size, suspension }: TruckTuning,
+  meshFloor: boolean
 ): void => {
   const add = (desc: ColliderDesc) =>
     world.createCollider(
@@ -355,10 +380,7 @@ const addOuterColliders = (
   for (const x of [size.wheelX, -size.wheelX]) {
     for (const z of [size.wheelZ, -size.wheelZ]) {
       add(
-        RAPIER.ColliderDesc.cylinder(
-          size.wheelWidth / 2,
-          size.wheelColliderRadius
-        )
+        wheelShape(size.wheelWidth / 2, size.wheelColliderRadius, meshFloor)
           .setTranslation(x, y, z)
           // The axis of a cylinder is Y. This turns it to X.
           .setRotation({ x: 0, y: 0, z: HALF_SQRT, w: HALF_SQRT })
@@ -472,10 +494,12 @@ export const createVehicle = (
   return vehicle;
 };
 
+/** `meshFloor`: the floor of the arena is a triangle mesh. */
 export const createTruck = (
   world: World,
   state: TruckState,
-  tuning: TruckTuning
+  tuning: TruckTuning,
+  meshFloor = false
 ): Truck => {
   const size = tuning.body;
   const body = world.createRigidBody(
@@ -501,7 +525,7 @@ export const createTruck = (
     body
   );
 
-  addOuterColliders(world, body, tuning);
+  addOuterColliders(world, body, tuning, meshFloor);
 
   const vehicle = createVehicle(world, body, tuning);
 
